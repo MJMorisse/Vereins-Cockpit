@@ -1,0 +1,57 @@
+# Betriebsprotokoll Vereins-Cockpit
+
+Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infrastruktur fest.
+
+## Regeln
+
+- Ein Eintrag pro Schritt, neue Einträge immer unten anfügen. Bestehende Einträge nicht umschreiben.
+- Keine Passwörter, Tokens oder privaten Schlüssel. Befehle ohne geheime Werte.
+- Änderungen an Systemdateien werden zusätzlich automatisch durch etckeeper in `/etc` als Git-Verlauf festgehalten (Befehl: `sudo etckeeper vcs log --oneline`).
+- Konfigurationsdateien, die im Repository unter `deploy/` liegen, sind der Sollstand. Abweichungen auf dem Server sind ein Fehler, bis sie hier nachgezogen wurden.
+
+## Vorlage für neue Einträge
+
+```
+### JJJJ-MM-TT, Kurztitel
+- **Ziel:** Was sollte erreicht werden?
+- **Schritte:** Befehle oder Vorgehen (ohne Geheimnisse)
+- **Ergebnis:** Was ist passiert, was wurde geprüft?
+- **Betroffene Dateien:** Pfade auf dem Server bzw. im Repository
+- **Asana:** Task-ID, falls zutreffend
+```
+
+## Einträge
+
+### 2026-12-10, Server bereitgestellt und abgesichert
+- **Ziel:** Betriebsbereiten Server für das Vereins-Cockpit aufsetzen.
+- **Schritte:** VPS M+ bei IONOS bestellt (Ubuntu 24.04, Standort Deutschland). Anmeldung per SSH-Schlüssel, Root-Login per Passwort deaktiviert, Benutzer `markus` mit sudo angelegt. Firewall (ufw) mit OpenSSH, 80 und 443 aktiviert.
+- **Ergebnis:** Anmeldung per Schlüssel ohne Passwort erfolgreich. Firewall aktiv.
+- **Betroffene Dateien:** `/etc/ssh/sshd_config.d/99-vc-hardening.conf`
+
+### 2026-12-10, Stack installiert
+- **Ziel:** Laufzeitumgebung für die Anwendung.
+- **Schritte:** Nginx, PHP 8.3-FPM mit Erweiterungen, MariaDB 10.11 installiert. `mysql_secure_installation` ausgeführt.
+- **Ergebnis:** PHP 8.3.6 läuft, MariaDB aktiv.
+
+### 2026-12-10, Datenbank angelegt
+- **Ziel:** Eigene Datenbank und Benutzer für die Anwendung.
+- **Schritte:** Datenbank `vc_app` (utf8mb4) und Benutzer `vc_app` mit Rechten nur auf `vc_app` angelegt.
+- **Ergebnis:** Login als `vc_app` erfolgreich, `SELECT 1` liefert Ergebnis.
+
+### 2026-12-11, Domains und HTTPS
+- **Ziel:** Öffentliche Erreichbarkeit unter eigener Domain mit Verschlüsselung.
+- **Schritte:** Domains `vereinscockpit.app` (Hauptdomain) und `vc-verein.de` (Weiterleitung) bei IONOS gesichert. A-Records für `@` und `www` auf 212.227.135.53 gesetzt. Nginx-Konfiguration `vereins-cockpit` aktiviert, Standard-Site deaktiviert. Certbot für alle vier Namen ausgeführt.
+- **Ergebnis:** Alle vier Namen über HTTPS erreichbar, Weiterleitung aktiv.
+- **Betroffene Dateien:** `/etc/nginx/sites-available/vereins-cockpit`
+
+### 2026-12-11, Tägliche Datenbanksicherung
+- **Ziel:** Schutz vor Datenverlust.
+- **Schritte:** Skript `/usr/local/bin/vc-backup.sh` angelegt, Cron-Job `/etc/cron.d/vc-backup` für 03:30 Uhr. Aufbewahrung 14 Tage. Testlauf erfolgreich.
+- **Ergebnis:** Erste Sicherung erstellt. Hinweis: Sicherungen liegen nur auf dem Server, eine externe Kopie fehlt noch.
+- **Betroffene Dateien:** `/usr/local/bin/vc-backup.sh`, `/etc/cron.d/vc-backup`, `/var/backups/vc/`
+
+### 2026-12-11, Automatische Sicherheitsupdates und Änderungsprotokoll
+- **Ziel:** Systempflege ohne manuellen Aufwand, Nachvollziehbarkeit von Änderungen.
+- **Schritte:** `unattended-upgrades` installiert und konfiguriert. `etckeeper` installiert, `/etc` unter Git gestellt, Ausgangszustand committet.
+- **Ergebnis:** Dienst aktiv, Konfiguration in `20auto-upgrades` geprüft (beide Werte auf 1). Verlauf per `sudo etckeeper vcs log --oneline` abrufbar.
+- **Betroffene Dateien:** `/etc/apt/apt.conf.d/20auto-upgrades`, `/etc/.git` (durch etckeeper)
