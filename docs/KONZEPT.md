@@ -9,18 +9,19 @@ Eine modulare Plattform für Sportvereine. Ein Verein pflegt seine Daten einmal 
 ## 2. Grundprinzipien
 
 1. **Ein Besitzer, viele Sichten.** Jeder Datentyp hat genau ein Modul, das ihn speichert und ändert. Andere Module zeigen ihn an und bearbeiten ihn über dieselbe Schnittstelle. Daten werden nie kopiert.
-2. **Grunddaten gehören zum Kern.** Ein Verein kann Grunddaten (z. B. Mannschaften, Trainingszeiten, einfache Personendaten) auch ohne gebuchtes Fachmodul speichern. Fachmodule ergänzen Funktionen, nicht den Zugriff auf Daten.
+2. **Grunddaten gehören zum Kern.** Ein Verein kann Grunddaten (z. B. Mannschaften, Trainingszeiten, Personenbasis) auch ohne gebuchtes Fachmodul speichern. Fachmodule ergänzen Funktionen, nicht den Zugriff auf Daten.
 3. **Module sind Funktionen, keine Datensilos.** Ein Fachmodul bietet Planung, Auswertung und Automatik auf den gemeinsamen Daten.
-4. **Kontrollinstanzen sind Pflicht.** Siehe Abschnitt 5.
-5. **Die Gestaltung ist steuerbar, die Daten kommen aus dem Backend.** Siehe Abschnitt 4.
+4. **Eine Person, ein Datensatz.** Jede Person existiert nur einmal. Module ergänzen ihre eigenen Angaben zu dieser Person.
+5. **Kontrollinstanzen sind Pflicht.** Siehe Abschnitt 5.
+6. **Die Gestaltung ist steuerbar, die Daten kommen aus dem Backend.** Siehe Abschnitt 6.
 
 ## 3. Module
 
 Die Reihenfolge ist die Entwicklungsreihenfolge.
 
-1. **Kern:** Homepage-Gestaltung, Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personen)
-2. **Ehrenamtsverwaltung**
-3. **Mannschaftsverwaltung**
+1. **Kern:** Homepage-Gestaltung, Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
+2. **Ehrenamtsverwaltung** (Rollen, Funktionen, Einsätze zu einer Person, dazu weitere Funktionen)
+3. **Mannschaftsverwaltung** (Kader, Spielerangaben zu einer Person)
 4. **Platzverwaltung** inkl. Spielplan-Import
 5. **Medienbibliothek** (speichert Dateien, Galerie und Downloads sind Ansichten darauf)
 6. **Finanzverwaltung**
@@ -38,8 +39,10 @@ Sponsoren entfallen.
 
 | Datentyp | Besitzer | Sichten und Bearbeitung in anderen Modulen |
 |---|---|---|
-| Benutzer (Login) | Kern | alle Module (Rechte) |
-| Person | Ehrenamtsverwaltung (Grunddaten im Kern) | Mannschaften, Events, Schiedsrichter-Organisation, Aufgaben |
+| Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis |
+| Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
+| Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
+| Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
 | Mannschaft | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
 | Trainingszeit | Kern (Grunddaten), Trainingsverwaltung (Planung) | Mannschaften, Platzverwaltung |
 | Platz/Halle und Belegung | Platzverwaltung | Trainingsverwaltung, Events |
@@ -67,10 +70,12 @@ Die Zuordnung bei Trainingszeiten (Kern und Trainingsverwaltung) muss in der Ums
 2. **Bausteine:** Die Seite besteht aus Blöcken (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Daten aus dem Backend:** Die Bausteine lesen über eine Schnittstelle, sie enthalten keine Inhalte.
 
-## 7. Offene Entscheidungen
+## 7. Entscheidungen
 
-- Abgrenzung Grunddaten im Kern und Planung im Fachmodul (Trainingszeit, Person, Mannschaft)
-- Technische Umsetzung der Gestaltungsebene
-- Mailversand (Port 25 ist gesperrt, Dienst noch nicht gewählt)
-- Quelle der Wahrheit für Aufgaben (Asana oder GitHub-Issues)
-- Befragung von drei bis fünf Vereinen vor dem Bau der Fachmodule
+- **Entschieden:** Grunddaten im Kern, Fachmodule bieten Funktionen (Weg A).
+- **Entschieden:** Gemeinsame Personenbasis im Kern, Ehrenamt und Mannschaft ergänzen nur ihre eigenen Angaben.
+- **Offen:** Abgrenzung Trainingszeit zwischen Kern und Trainingsverwaltung (siehe Abschnitt 4)
+- **Offen:** Technische Umsetzung der Gestaltungsebene
+- **Offen:** Mailversand (Port 25 ist gesperrt, Dienst noch nicht gewählt)
+- **Offen:** Quelle der Wahrheit für Aufgaben (Asana oder GitHub-Issues)
+- **Offen:** Befragung von drei bis fünf Vereinen vor dem Bau der Fachmodule
