@@ -64,7 +64,7 @@ Die Zuordnung bei Trainingszeiten (Kern und Trainingsverwaltung) muss in der Ums
 ## 6. Frontend-Steuerung
 
 1. **Designwerte pro Verein:** Farben, Schriften, Logo, Abstände. Werden im Adminbereich gesetzt, mit Vorschau.
-2. **Bausteine:** Die Seite besteht aus Blöcken (z. B. Termine, Mannschaften, Sponsoren-Ersatz Partner, News). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
+2. **Bausteine:** Die Seite besteht aus Blöcken (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Daten aus dem Backend:** Die Bausteine lesen über eine Schnittstelle, sie enthalten keine Inhalte.
 
 ## 7. Offene Entscheidungen
