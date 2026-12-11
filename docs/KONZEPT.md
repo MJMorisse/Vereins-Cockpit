@@ -37,21 +37,23 @@ Sponsoren entfallen.
 
 ## 4. Besitzer der Datentypen
 
-| Datentyp | Besitzer | Sichten und Bearbeitung in anderen Modulen |
-|---|---|---|
-| Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis |
-| Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
-| Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
-| Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
-| Mannschaft | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
-| Trainingszeit (Wochentag, Uhrzeit, Ort) | Kern | Mannschaften, Platzverwaltung, Trainingsverwaltung |
-| Trainingsplanung (Serien, Trainer, Anwesenheit) | Trainingsverwaltung | Mannschaften, Dashboard |
-| Platz/Halle und Belegung | Platzverwaltung | Trainingsverwaltung, Events |
-| Spiel | Platzverwaltung (Spielplan-Import) | Mannschaften, Schiedsrichter-Organisation |
-| Termin/Event | Eventorganisation | Dashboard, News, Aufgaben |
-| Datei | Medienbibliothek | Galerie, Downloads, News |
-| Buchung | Finanzverwaltung | Events (Kosten) |
-| News, Umfrage, Aufgabe, Inventargegenstand, Chatbot-Anfrage | jeweiliges Modul | Dashboard |
+
+| Datentyp                                                    | Besitzer                                   | Sichten und Bearbeitung in anderen Modulen             |
+| ----------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| Benutzer (Login)                                            | Kern                                       | alle Module (Rechte), verweist auf Personenbasis       |
+| Personenbasis (Name, Kontakt, Mitgliedsstatus)              | Kern                                       | alle Module, die Personen brauchen                     |
+| Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter)      | Ehrenamtsverwaltung                        | Events, Schiedsrichter-Organisation, Aufgaben          |
+| Spielerangaben (Kader, Trikotnummer)                        | Mannschaftsverwaltung                      | Trainingsverwaltung, Spielplan-Import                  |
+| Mannschaft                                                  | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
+| Trainingszeit (Wochentag, Uhrzeit, Ort)                     | Kern                                       | Mannschaften, Platzverwaltung, Trainingsverwaltung     |
+| Trainingsplanung (Serien, Trainer, Anwesenheit)             | Trainingsverwaltung                        | Mannschaften, Dashboard                                |
+| Platz/Halle und Belegung                                    | Platzverwaltung                            | Trainingsverwaltung, Events                            |
+| Spiel                                                       | Platzverwaltung (Spielplan-Import)         | Mannschaften, Schiedsrichter-Organisation              |
+| Termin/Event                                                | Eventorganisation                          | Dashboard, News, Aufgaben                              |
+| Datei                                                       | Medienbibliothek                           | Galerie, Downloads, News                               |
+| Buchung                                                     | Finanzverwaltung                           | Events (Kosten)                                        |
+| News, Umfrage, Aufgabe, Inventargegenstand, Chatbot-Anfrage | jeweiliges Modul                           | Dashboard                                              |
+
 
 Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungsobjekte, die auf die Trainingszeit verweisen.
 
@@ -65,18 +67,21 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
 7. **Prüfagent:** Liest dieses Konzept und jede Änderung, meldet Abweichungen und ändert nichts selbst.
 
-## 6. Frontend-Steuerung
+## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
-1. **Designwerte pro Verein:** Farben, Schriften, Logo, Abstände. Werden im Adminbereich gesetzt, mit Vorschau.
-2. **Bausteine:** Die Seite besteht aus Blöcken (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
-3. **Daten aus dem Backend:** Die Bausteine lesen über eine Schnittstelle, sie enthalten keine Inhalte.
+1. **Designwerte pro Verein:** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
+2. **Bausteine:** Feste PHP-Vorlagen (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
+3. **Keine Freiform:** Vereine geben nur Werte ein, keinen HTML- oder CSS-Code. Freitext wird vor der Ausgabe bereinigt.
+4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
+5. **Vorschau auf Staging:** Änderungen werden dort geprüft, bevor sie live gehen.
+6. **Offen für später:** Dieselben Daten sollen über eine JSON-Schnittstelle auch für App und Chatbot nutzbar sein.
 
 ## 7. Entscheidungen
 
 - **Entschieden:** Grunddaten im Kern, Fachmodule bieten Funktionen (Weg A).
 - **Entschieden:** Gemeinsame Personenbasis im Kern, Ehrenamt und Mannschaft ergänzen nur ihre eigenen Angaben.
 - **Entschieden:** Trainingszeit (Wochentag, Uhrzeit, Ort) gehört dem Kern, Trainingsplanung der Trainingsverwaltung.
-- **Offen:** Technische Umsetzung der Gestaltungsebene
+- **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Offen:** Mailversand (Port 25 ist gesperrt, Dienst noch nicht gewählt)
 - **Offen:** Quelle der Wahrheit für Aufgaben (Asana oder GitHub-Issues)
 - **Offen:** Befragung von drei bis fünf Vereinen vor dem Bau der Fachmodule
