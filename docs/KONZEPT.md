@@ -95,4 +95,4 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 - **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
-- **Offen:** Befragung von drei bis fünf Vereinen vor dem Bau der Fachmodule
+- **Zurückgestellt:** Befragung von drei bis fünf Vereinen. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
