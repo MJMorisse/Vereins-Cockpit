@@ -67,3 +67,10 @@ Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infra
 - **Schritte:** Testseite `web/index.php` im Repository angelegt. Workflow „Deploy“ manuell gestartet, Lauf in Umgebung `production` vom Betreiber freigegeben.
 - **Ergebnis:** Lauf erfolgreich (Dauer 1 Minute 14 Sekunden). `https://vereinscockpit.app` zeigt die Testseite über HTTPS.
 - **Betroffene Dateien:** `web/index.php` (Repository), `/var/www/vereins-cockpit/public/index.php` (Server)
+
+### 2026-12-11, Asana-Stand aktualisiert und Protokoll-Agent
+- **Ziel:** Asana spiegelt den tatsächlichen Stand. Protokoll-Agent für die Dokumentation einrichten.
+- **Schritte:** Aufgaben „Eigenen Server beschaffen“, „Produkt-Domain registrieren“ und „Server absichern“ als erledigt markiert. Notizen zu den Aufgaben „Automatisches Backup“ (Wiederherstellungstest und externe Kopie offen) und „Deployment-Skript“ (Datenbankänderungen offen) ergänzt. Aufgabe zur Klärung des Protokoll-Agenten angelegt. Protokoll-Agent unter dem Dienst-Account „VC Automation“ angelegt: Lesen scheitert, weil der Dienst-Account keine GitHub-Verbindung sieht. Lesetest unter dem eigenen Konto erfolgreich.
+- **Ergebnis:** Asana aktuell. Der Dienst-Account-Agent ist noch aktiv und wird nach Ersatz deaktiviert. Die Berechtigung des Dienst-Accounts ist offen.
+- **Betroffene Dateien:** `docs/BETRIEB.md`
+- **Asana:** 1221371412504871, 1221371201525300, 1221371282003611 (erledigt); 1221371281988649, 1221371147535969 (Notiz); 1221430602517364 (neue Aufgabe zur Klärung)
