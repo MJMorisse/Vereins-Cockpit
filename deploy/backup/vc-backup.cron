@@ -1,0 +1,5 @@
+# Tägliche Datenbanksicherung um 03:30 Uhr
+
+# Sollstand. Auf dem Server unter /etc/cron.d/vc-backup
+
+30 3 \* \* \* root /usr/local/bin/vc-backup.sh
