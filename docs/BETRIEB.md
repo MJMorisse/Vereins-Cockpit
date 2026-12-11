@@ -74,3 +74,10 @@ Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infra
 - **Ergebnis:** Asana aktuell. Der Dienst-Account-Agent ist noch aktiv und wird nach Ersatz deaktiviert. Die Berechtigung des Dienst-Accounts ist offen.
 - **Betroffene Dateien:** `docs/BETRIEB.md`
 - **Asana:** 1221371412504871, 1221371201525300, 1221371282003611 (erledigt); 1221371281988649, 1221371147535969 (Notiz); 1221430602517364 (neue Aufgabe zur Klärung)
+
+### 2026-12-11, Wiederherstellungstest Datenbanksicherung
+- **Ziel:** Prüfen, ob die tägliche Sicherung importierbar ist.
+- **Schritte:** Neueste Sicherung `vc_app_2026-12-11_1014.sql.gz` in Testdatenbank `vc_restore_test` eingespielt, Tabellen verglichen, Testdatenbank gelöscht. Dateirechte auf 600 gesetzt. Zeile `umask 077` im Skript auf dem Server ergänzt.
+- **Ergebnis:** Import Exit-Code 0, Drop Exit-Code 0. Beide Datenbanken ohne Tabellen, daher ist nur die technische Lesbarkeit geprüft, nicht der Datenstand. Wiederholung des Tests, sobald Tabellen mit Daten existieren.
+- **Betroffene Dateien:** `/usr/local/bin/vc-backup.sh`, `/var/backups/vc/*.sql.gz`, `deploy/backup/vc-backup.sh` (Repository, Commit 17a3aad)
+- **Asana:** 1221371281988649 (Backup, Wiederherstellungstest als Notiz ergänzt)
