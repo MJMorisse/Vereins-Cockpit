@@ -81,12 +81,18 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 - **Versand:** SMTP über Port 587 oder HTTPS-API, da Port 25 bei IONOS gesperrt ist.
 - **Vor Inbetriebnahme:** AV-Vertrag mit dem Anbieter, DNS-Einträge SPF, DKIM und DMARC für `vereinscockpit.app`, Testversand auf ein eigenes Postfach.
 
-## 8. Entscheidungen
+## 8. Arbeitsweise
+
+- **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Dort werden Aufgaben angelegt, zugewiesen und abgeschlossen.
+- **Entscheidungen:** Stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
+- **Code:** GitHub. Pull Requests werden vor der Übernahme freigegeben.
+
+## 9. Entscheidungen
 
 - **Entschieden:** Grunddaten im Kern, Fachmodule bieten Funktionen (Weg A).
 - **Entschieden:** Gemeinsame Personenbasis im Kern, Ehrenamt und Mannschaft ergänzen nur ihre eigenen Angaben.
 - **Entschieden:** Trainingszeit (Wochentag, Uhrzeit, Ort) gehört dem Kern, Trainingsplanung der Trainingsverwaltung.
 - **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Entschieden:** Transaktionsmails über Lettermint.
-- **Offen:** Quelle der Wahrheit für Aufgaben (Asana oder GitHub-Issues)
+- **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
 - **Offen:** Befragung von drei bis fünf Vereinen vor dem Bau der Fachmodule
