@@ -55,3 +55,9 @@ Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infra
 - **Schritte:** `unattended-upgrades` installiert und konfiguriert. `etckeeper` installiert, `/etc` unter Git gestellt, Ausgangszustand committet.
 - **Ergebnis:** Dienst aktiv, Konfiguration in `20auto-upgrades` geprüft (beide Werte auf 1). Verlauf per `sudo etckeeper vcs log --oneline` abrufbar.
 - **Betroffene Dateien:** `/etc/apt/apt.conf.d/20auto-upgrades`, `/etc/.git` (durch etckeeper)
+
+### 2026-12-11, Deployment-Benutzer und GitHub-Anbindung
+- **Ziel:** Automatisches Ausrollen des Codes, ohne dass ein Mensch sich auf dem Server anmelden muss. Jede Veröffentlichung braucht eine Freigabe.
+- **Schritte:** Benutzer `deploy` ohne Passwort und ohne sudo auf dem Server angelegt. Webverzeichnis `/var/www/vereins-cockpit` dem Benutzer `deploy` (Gruppe `www-data`) zugeordnet. Schlüsselpaar `vc_deploy` nur für GitHub erzeugt, öffentlicher Teil auf dem Server hinterlegt. Server-Host-Schlüssel per Fingerprint gegenüber der ersten Anmeldung geprüft. GitHub-Secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`, `DEPLOY_USER` angelegt. Workflow `.github/workflows/deploy.yml` eingecheckt, Umgebung `production` mit Freigabe durch den Betreiber.
+- **Ergebnis:** Anmeldung als `deploy` per Schlüssel erfolgreich. Ein Testlauf des Workflows steht noch aus, bis Code im Ordner `web/` liegt.
+- **Betroffene Dateien:** `/home/deploy/.ssh/authorized_keys`, `/var/www/vereins-cockpit`, `.github/workflows/deploy.yml` (Repository)
