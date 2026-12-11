@@ -44,7 +44,8 @@ Sponsoren entfallen.
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
 | Mannschaft | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
-| Trainingszeit | Kern (Grunddaten), Trainingsverwaltung (Planung) | Mannschaften, Platzverwaltung |
+| Trainingszeit (Wochentag, Uhrzeit, Ort) | Kern | Mannschaften, Platzverwaltung, Trainingsverwaltung |
+| Trainingsplanung (Serien, Trainer, Anwesenheit) | Trainingsverwaltung | Mannschaften, Dashboard |
 | Platz/Halle und Belegung | Platzverwaltung | Trainingsverwaltung, Events |
 | Spiel | Platzverwaltung (Spielplan-Import) | Mannschaften, Schiedsrichter-Organisation |
 | Termin/Event | Eventorganisation | Dashboard, News, Aufgaben |
@@ -52,7 +53,7 @@ Sponsoren entfallen.
 | Buchung | Finanzverwaltung | Events (Kosten) |
 | News, Umfrage, Aufgabe, Inventargegenstand, Chatbot-Anfrage | jeweiliges Modul | Dashboard |
 
-Die Zuordnung bei Trainingszeiten (Kern und Trainingsverwaltung) muss in der Umsetzung genau festgelegt werden: Der Kern besitzt die Zeit, die Trainingsverwaltung besitzt die Planungsobjekte, die auf sie verweisen.
+Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungsobjekte, die auf die Trainingszeit verweisen.
 
 ## 5. Kontrollinstanzen
 
@@ -74,7 +75,7 @@ Die Zuordnung bei Trainingszeiten (Kern und Trainingsverwaltung) muss in der Ums
 
 - **Entschieden:** Grunddaten im Kern, Fachmodule bieten Funktionen (Weg A).
 - **Entschieden:** Gemeinsame Personenbasis im Kern, Ehrenamt und Mannschaft ergänzen nur ihre eigenen Angaben.
-- **Offen:** Abgrenzung Trainingszeit zwischen Kern und Trainingsverwaltung (siehe Abschnitt 4)
+- **Entschieden:** Trainingszeit (Wochentag, Uhrzeit, Ort) gehört dem Kern, Trainingsplanung der Trainingsverwaltung.
 - **Offen:** Technische Umsetzung der Gestaltungsebene
 - **Offen:** Mailversand (Port 25 ist gesperrt, Dienst noch nicht gewählt)
 - **Offen:** Quelle der Wahrheit für Aufgaben (Asana oder GitHub-Issues)
