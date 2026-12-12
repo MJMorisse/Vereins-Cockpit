@@ -14,6 +14,7 @@ Eine modulare Plattform für Sportvereine. Ein Verein pflegt seine Daten einmal 
 4. **Eine Person, ein Datensatz.** Jede Person existiert nur einmal. Module ergänzen ihre eigenen Angaben zu dieser Person.
 5. **Kontrollinstanzen sind Pflicht.** Siehe Abschnitt 5.
 6. **Die Gestaltung ist steuerbar, die Daten kommen aus dem Backend.** Siehe Abschnitt 6.
+7. **Entscheiden der Mensch, Ausführen die Agenten.** Der Betreiber trifft Entscheidungen und bewertet Ergebnisse. Agenten setzen um, prüfen und dokumentieren. Siehe Abschnitt 8.
 
 ## 3. Module
 
@@ -63,7 +64,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten.
 5. **Schutz vor gleichzeitigem Ändern:** Die zweite Speicherung eines Datensatzes wird abgelehnt, wenn sich der Stand inzwischen geändert hat.
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
-7. **Prüfagent:** Liest dieses Konzept und jede Änderung, meldet Abweichungen und ändert nichts selbst.
+7. **Prüfagent:** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
@@ -81,11 +82,29 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 - **Versand:** SMTP über Port 587 oder HTTPS-API, da Port 25 bei IONOS gesperrt ist.
 - **Vor Inbetriebnahme:** AV-Vertrag mit dem Anbieter, DNS-Einträge SPF, DKIM und DMARC für `vereinscockpit.app`, Testversand auf ein eigenes Postfach.
 
-## 8. Arbeitsweise
+## 8. Arbeitsweise und Pipeline
 
-- **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Dort werden Aufgaben angelegt, zugewiesen und abgeschlossen.
-- **Entscheidungen:** Stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
-- **Code:** GitHub. Pull Requests werden vor der Übernahme freigegeben.
+**Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Entscheidungen stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
+
+**Ablauf einer Umsetzung:**
+
+1. Der Betreiber legt eine Asana-Aufgabe an und beschreibt das Ergebnis.
+2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch, schreibt Code und Tests und öffnet einen Pull Request. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request.
+3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
+4. Der Prüfagent liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
+5. Nach dem Merge in `main` läuft die Änderung auf Staging.
+6. Der Betreiber bewertet Screenshots, Testseite und Berichte und entscheidet über die Freigabe für Produktion.
+
+**Agenten untereinander:** Sie arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare), nicht über direkte Nachrichten. So bleibt jeder Schritt nachvollziehbar.
+
+**Rechte der Agenten:**
+- Agenten arbeiten unter dem Konto des Betreibers mit eingeschränkten Rechten.
+- Agenten erstellen Branches und Pull Requests. Sie dürfen nicht in `main` schreiben und nicht selbst mergen.
+- Der Merge in `main` und die Freigabe für Produktion bleiben beim Betreiber.
+- Schreibende Aktionen in Asana bleiben freigabepflichtig.
+- Agenten sehen keine Geheimnisse (Deploy-Schlüssel, Passwörter).
+
+**Testumgebung:** Subdomain `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Produktion und Staging sind getrennt.
 
 ## 9. Entscheidungen
 
@@ -95,4 +114,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 - **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
-- **Zurückgestellt:** Befragung von drei bis fünf Vereinen. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
+- **Entschieden:** Agenten laufen unter dem Konto des Betreibers mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests, der Merge bleibt beim Betreiber.
+- **Entschieden:** Testumgebung als Subdomain `test.vereinscockpit.app` auf demselben Server.
+- **Offen:** Branch-Schutz für `main` in GitHub (durch den Betreiber einzurichten)
+- **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
