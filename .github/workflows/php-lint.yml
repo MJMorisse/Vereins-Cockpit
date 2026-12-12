@@ -1,4 +1,4 @@
-name: PHP-Syntaxpruefung
+name: PHP-Syntaxpruefung und Tests
 
 on:
   pull_request:
@@ -29,3 +29,13 @@ jobs:
           done < <(find . -path ./.git -prune -o -name '*.php' -print0)
           if [ "$found" -eq 0 ]; then echo 'Keine PHP-Dateien gefunden.'; fi
           echo 'PHP-Syntaxpruefung bestanden.'
+
+      - name: Tests ausfuehren
+        run: |
+          set -e
+          for t in tests/*.php; do
+            [ -f "$t" ] || continue
+            echo "Test: $t"
+            php "$t"
+          done
+          echo 'Tests abgeschlossen.'
