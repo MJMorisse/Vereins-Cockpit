@@ -81,3 +81,10 @@ Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infra
 - **Ergebnis:** Import Exit-Code 0, Drop Exit-Code 0. Beide Datenbanken ohne Tabellen, daher ist nur die technische Lesbarkeit geprüft, nicht der Datenstand. Wiederholung des Tests, sobald Tabellen mit Daten existieren.
 - **Betroffene Dateien:** `/usr/local/bin/vc-backup.sh`, `/var/backups/vc/*.sql.gz`, `deploy/backup/vc-backup.sh` (Repository, Commit 17a3aad)
 - **Asana:** 1221371281988649 (Backup, Wiederherstellungstest als Notiz ergänzt)
+
+### 2026-12-12, Staging-Einrichtung test.vereinscockpit.app
+- **Ziel:** Testumgebung auf demselben Server, getrennt von der Produktion. Die Live-Seite bleibt unverändert.
+- **Schritte:** DNS für `test.vereinscockpit.app` per nslookup auf 212.227.135.53 geprüft. Datenbank `vc_staging` mit eigenem Benutzer angelegt. Zugangsschutz per htpasswd eingerichtet. Nginx-Konfiguration `vc-staging` aus `deploy/nginx/vc-staging.conf` in `sites-available` abgelegt, Link in `sites-enabled` gesetzt, `nginx -t` erfolgreich. Zertifikat per Certbot ausgestellt. GitHub-Environment `staging` mit Secret `STAGING_DB_PASSWORD`, Branch-Beschränkung auf `main`, ohne Reviewer. Workflow `.github/workflows/deploy-staging.yml` über Pull Request #1 in `main` übernommen.
+- **Ergebnis:** Zertifikat gültig bis 12.03.2027, Erneuerung über Certbot eingerichtet. Workflow „Deploy Staging“ manuell gestartet, Läufe #1 und #2 erfolgreich. `index.php` liegt auf dem Server unter `/var/www/vc-staging/public/`. Sichtprüfung: Passwortschutz und Testseite erreichbar, Live-Seite unverändert.
+- **Offen:** Secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_USER`, `DEPLOY_HOST` im Environment `staging` nachprüfen, falls nicht im Lauf bereits verwendet. Node-20-Warnung bei `actions/checkout@v4` beobachten.
+- **Betroffene Dateien:** `/etc/nginx/sites-available/vc-staging`, `/etc/nginx/sites-enabled/vc-staging`, `/var/www/vc-staging/public/`, `deploy/nginx/vc-staging.conf` und `.github/workflows/deploy-staging.yml` (Repository)
