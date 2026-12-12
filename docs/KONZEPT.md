@@ -98,7 +98,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 **Agenten untereinander:** Sie arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare), nicht über direkte Nachrichten. So bleibt jeder Schritt nachvollziehbar.
 
 **Rechte der Agenten:**
-- Agenten arbeiten unter dem Konto des Betreibers mit eingeschränkten Rechten.
+- Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Merge und Freigabe ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
 - Agenten erstellen Branches und Pull Requests. Sie dürfen nicht in `main` schreiben und nicht selbst mergen.
 - Der Merge in `main` und die Freigabe für Produktion bleiben beim Betreiber.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
@@ -114,7 +114,8 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 - **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
-- **Entschieden:** Agenten laufen unter dem Konto des Betreibers mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests, der Merge bleibt beim Betreiber.
+- **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests, der Merge bleibt beim Betreiber.
 - **Entschieden:** Testumgebung als Subdomain `test.vereinscockpit.app` auf demselben Server.
-- **Offen:** Branch-Schutz für `main` in GitHub (durch den Betreiber einzurichten)
+- **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt. Wirksamkeit durch direkten Commit-Versuch bestätigt.
+- **Entschieden:** Erster Kern-Baustein ist die Gestaltung (Designwerte pro Verein mit Vorschau).
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
