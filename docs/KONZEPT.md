@@ -118,8 +118,6 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 5. Nach dem Merge auf `main` läuft die Änderung auf dem Test-Server.
 6. Der Betreiber prüft die Testseite und Berichte und gibt die Produktion in GitHub frei.
 
-Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 5 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
-
 **Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur, Dokumentation und Datenbank. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
 
 **Kette nach einem Start durch den Betreiber:**
