@@ -7,7 +7,10 @@ declare(strict_types=1);
  * Es werden nur feste Schlüssel mit validierten Werten akzeptiert.
  * Freiform-HTML oder -CSS durch Vereine ist nicht vorgesehen (Konzept, Abschnitt 6.3).
  *
- * Offen (siehe Pull Request): Farbkontrast-Prüfung, Logo-Datei (Medienbibliothek).
+ * Farbkontrast: Zu geringer Kontrast ist kein Fehler. Der Wert wird gespeichert,
+ * die Prüfung liefert zusätzlich Warnungen (Schlüssel 'warnungen' in pruefe()).
+ *
+ * Offen: Logo-Datei (Medienbibliothek).
  */
 final class DesignWerte
 {
@@ -45,6 +48,15 @@ final class DesignWerte
         'grosszuegig' => '1.5rem',
     ];
 
+    /** Mindestkontrast für Fliesstext nach WCAG 2.1 AA (Konzept, Abschnitt 6.1). */
+    public const KONTRAST_SCHWELLE = 4.5;
+
+    /** Zu prüfende Textfarben-Paare: [Textfarbe, Hintergrundfarbe]. */
+    private const KONTRAST_PAARE = [
+        ['farbe_text', 'farbe_hintergrund'],
+        ['farbe_text', 'farbe_primaer'],
+    ];
+
     private const FARBSCHLUESSEL = [
         'farbe_primaer',
         'farbe_sekundaer',
@@ -57,8 +69,12 @@ final class DesignWerte
      * Prüft Eingaben. Unbekannte Schlüssel, Nicht-Text-Werte und Werte außerhalb der
      * Whitelists werden abgelehnt. Gibt die bereinigten Werte und die Fehler je Schlüssel zurück.
      *
+     * Zusätzlich liefert 'warnungen' je Farbpaar (Schlüssel "text/hintergrund"), wenn der
+     * Kontrast unter KONTRAST_SCHWELLE liegt. Warnungen sind keine Fehler: Der Wert bleibt gültig.
+     * Die Kontrastprüfung läuft auf den um Standardwerte ergänzten Farben.
+     *
      * @param array<array-key, mixed> $eingabe
-     * @return array{werte: array<string, string>, fehler: array<string, string>}
+     * @return array{werte: array<string, string>, fehler: array<string, string>, warnungen: array<string, string>}
      */
     public static function pruefe(array $eingabe): array
     {
@@ -100,7 +116,11 @@ final class DesignWerte
             }
         }
 
-        return ['werte' => $werte, 'fehler' => $fehler];
+        return [
+            'werte' => $werte,
+            'fehler' => $fehler,
+            'warnungen' => self::kontrastWarnungen(self::vervollstaendigen($werte)),
+        ];
     }
 
     /**
@@ -112,5 +132,71 @@ final class DesignWerte
     public static function vervollstaendigen(array $werte): array
     {
         return array_merge(self::STANDARD, $werte);
+    }
+
+    /**
+     * Relative Leuchtdichte einer Farbe nach WCAG 2.1 (0.0 = Schwarz, 1.0 = Weiß).
+     *
+     * @param string $hex Farbe im Format #RRGGBB
+     */
+    public static function relativeLuminanz(string $hex): float
+    {
+        if (preg_match('/^#[0-9a-fA-F]{6}$/', $hex) !== 1) {
+            throw new InvalidArgumentException('Farbe muss im Format #RRGGBB angegeben werden.');
+        }
+
+        $kanaele = [
+            hexdec(substr($hex, 1, 2)) / 255,
+            hexdec(substr($hex, 3, 2)) / 255,
+            hexdec(substr($hex, 5, 2)) / 255,
+        ];
+
+        $linear = array_map(
+            static fn (float $c): float => $c <= 0.03928
+                ? $c / 12.92
+                : (($c + 0.055) / 1.055) ** 2.4,
+            $kanaele
+        );
+
+        return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+    }
+
+    /**
+     * Kontrastverhältnis nach WCAG 2.1, Wert zwischen 1.0 und 21.0. Reihenfolge der Farben egal.
+     *
+     * @param string $vordergrund Farbe im Format #RRGGBB
+     * @param string $hintergrund Farbe im Format #RRGGBB
+     */
+    public static function kontrastverhaeltnis(string $vordergrund, string $hintergrund): float
+    {
+        $l1 = self::relativeLuminanz($vordergrund);
+        $l2 = self::relativeLuminanz($hintergrund);
+
+        $hell = max($l1, $l2);
+        $dunkel = min($l1, $l2);
+
+        return ($hell + 0.05) / ($dunkel + 0.05);
+    }
+
+    /**
+     * @param array<string, string> $werte vollständige Werte
+     * @return array<string, string> Warnung je Paar, nur bei Unterschreitung der Schwelle
+     */
+    private static function kontrastWarnungen(array $werte): array
+    {
+        $warnungen = [];
+
+        foreach (self::KONTRAST_PAARE as [$text, $hintergrund]) {
+            $verhaeltnis = self::kontrastverhaeltnis($werte[$text], $werte[$hintergrund]);
+            if ($verhaeltnis < self::KONTRAST_SCHWELLE) {
+                $warnungen[$text . '/' . $hintergrund] = sprintf(
+                    'Kontrast %s:1 liegt unter %s:1 (WCAG AA, Fliesstext).',
+                    number_format($verhaeltnis, 2, ',', ''),
+                    number_format(self::KONTRAST_SCHWELLE, 1, ',', '')
+                );
+            }
+        }
+
+        return $warnungen;
     }
 }

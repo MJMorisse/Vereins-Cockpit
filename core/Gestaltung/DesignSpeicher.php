@@ -44,10 +44,14 @@ final class DesignSpeicher
      * Speichert die übergebenen Werte. Ungültige Eingaben werden vollständig abgelehnt,
      * nichts wird dann geschrieben.
      *
+     * Kontrastwarnungen verhindern das Speichern nicht. Sie werden zurückgegeben,
+     * damit der Adminbereich sie anzeigen kann.
+     *
      * @param array<string, mixed> $werte
+     * @return array<string, string> Kontrastwarnungen je Farbpaar (leer, wenn alles ausreicht)
      * @throws InvalidArgumentException bei ungültigen Werten
      */
-    public function speichere(int $vereinId, array $werte): void
+    public function speichere(int $vereinId, array $werte): array
     {
         $this->pruefeVereinId($vereinId);
 
@@ -78,6 +82,8 @@ final class DesignSpeicher
             $this->pdo->rollBack();
             throw $e;
         }
+
+        return $ergebnis['warnungen'];
     }
 
     private function pruefeVereinId(int $vereinId): void
