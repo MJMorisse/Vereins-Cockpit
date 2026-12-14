@@ -94,6 +94,50 @@ try {
     pruefe('CSS-Ausgabe verweigert ungueltige Werte', true);
 }
 
+// 12. Relative Luminanz mit bekannten Werten.
+pruefe('Luminanz Schwarz ist 0', abs(DesignWerte::relativeLuminanz('#000000') - 0.0) < 0.0001);
+pruefe('Luminanz Weiss ist 1', abs(DesignWerte::relativeLuminanz('#ffffff') - 1.0) < 0.0001);
+
+// 13. Kontrastverhaeltnis mit bekannten Werten.
+pruefe('Kontrast Schwarz auf Weiss ist 21:1', abs(DesignWerte::kontrastverhaeltnis('#000000', '#ffffff') - 21.0) < 0.01);
+pruefe('Kontrast ist reihenfolgeunabhaengig', abs(DesignWerte::kontrastverhaeltnis('#ffffff', '#000000') - 21.0) < 0.01);
+pruefe('Kontrast Gleiche Farben ist 1:1', abs(DesignWerte::kontrastverhaeltnis('#1f4e79', '#1f4e79') - 1.0) < 0.0001);
+
+// 14. Ausreichender Kontrast: keine Warnung, kein Fehler.
+$e = DesignWerte::pruefe(['farbe_text' => '#000000', 'farbe_hintergrund' => '#ffffff', 'farbe_primaer' => '#f0f0f0']);
+pruefe('Ausreichender Kontrast: keine Fehler', $e['fehler'] === []);
+pruefe('Ausreichender Kontrast: keine Warnungen', $e['warnungen'] === []);
+pruefe('Rueckgabe enthaelt Schluessel warnungen', array_key_exists('warnungen', $e));
+pruefe('Rueckgabe enthaelt weiterhin werte', ($e['werte']['farbe_text'] ?? null) === '#000000');
+
+// 15. Unter der Schwelle: Wert gespeichert, Warnung vorhanden, kein Fehler.
+$e = DesignWerte::pruefe(['farbe_text' => '#999999', 'farbe_hintergrund' => '#ffffff']);
+pruefe('Unter Schwelle: kein Fehler', $e['fehler'] === []);
+pruefe('Unter Schwelle: Wert bleibt erhalten', ($e['werte']['farbe_text'] ?? null) === '#999999');
+pruefe('Unter Schwelle: Warnung fuer Text/Hintergrund vorhanden', isset($e['warnungen']['farbe_text/farbe_hintergrund']));
+
+// 16. Grenzfall nahe 4,5:1. #767676 auf Weiss ca. 4,54:1 (besteht), #777777 ca. 4,48:1 (faellt durch).
+$verhaeltnis = DesignWerte::kontrastverhaeltnis('#767676', '#ffffff');
+pruefe('Grenzfall #767676 liegt bei ca. 4,54:1', $verhaeltnis >= 4.5 && $verhaeltnis < 4.6);
+$e = DesignWerte::pruefe(['farbe_text' => '#767676', 'farbe_hintergrund' => '#ffffff']);
+pruefe('Grenzfall #767676 ohne Warnung fuer Text/Hintergrund', !isset($e['warnungen']['farbe_text/farbe_hintergrund']));
+$e = DesignWerte::pruefe(['farbe_text' => '#777777', 'farbe_hintergrund' => '#ffffff']);
+pruefe('Grenzfall #777777 mit Warnung', isset($e['warnungen']['farbe_text/farbe_hintergrund']));
+
+// 17. Textfarbe gegen Primaerfarbe wird ebenfalls geprueft.
+$e = DesignWerte::pruefe(['farbe_text' => '#1a1a1a', 'farbe_primaer' => '#1f4e79']);
+pruefe('Text auf Primaerfarbe wird geprueft (Warnung bei Unterschreitung)', isset($e['warnungen']['farbe_text/farbe_primaer']));
+
+// 18. Fehlende Farben werden mit Standardwerten ergaenzt.
+// Standard-Hintergrund ist Weiss, Standard-Primaer ist dunkel: nur das Paar Text/Primaer wird gewarnt.
+$e = DesignWerte::pruefe(['farbe_text' => '#000000']);
+pruefe('Fehlende Farben: Hintergrund aus Standard (Weiss) ergaenzt, keine Warnung fuer Text/Hintergrund', !isset($e['warnungen']['farbe_text/farbe_hintergrund']));
+pruefe('Fehlende Farben: Primaer aus Standard ergaenzt, Warnung fuer Text/Primaer', isset($e['warnungen']['farbe_text/farbe_primaer']));
+
+// 19. Leere Eingabe: keine Fehler.
+$e = DesignWerte::pruefe([]);
+pruefe('Leere Eingabe: keine Fehler', $e['fehler'] === []);
+
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
