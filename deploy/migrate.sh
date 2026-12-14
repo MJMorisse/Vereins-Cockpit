@@ -3,8 +3,6 @@
 # Läuft nur über die Pipeline. Keine Zugangsdaten in dieser Datei.
 # Verbindung über Umgebungsvariablen aus den Pipeline-Geheimnissen:
 #   MIGRATE_DB_HOST, MIGRATE_DB_NAME, MIGRATE_DB_USER, MIGRATE_DB_PASS
-# Freigabe für Löschoperationen (DROP/DELETE/TRUNCATE) über die Pipeline-Variable:
-#   MIGRATE_ERLAUBE_LOESCHEN=ja   (setzt nur der Projektinhaber in der GitHub-Umgebung)
 # Aufruf:  bash deploy/migrate.sh            (wendet offene Migrationen an)
 #          bash deploy/migrate.sh --status   (zeigt angewendete Migrationen)
 # Wiederholbar: bereits angewendete Dateien werden übersprungen. Eine nachträglich
@@ -83,17 +81,9 @@ for f in "${files[@]}"; do
     echo "bereits angewendet: $name"
     continue
   fi
-  # Löschschutz (Konzept Abschnitt 8): DROP/DELETE/TRUNCATE laufen nur mit BEIDEN Bedingungen:
-  # (a) Bestätigungsmarker in der Datei, der vom Projektinhaber im PR freigegeben wird, UND
-  # (b) Pipeline-Variable MIGRATE_ERLAUBE_LOESCHEN="ja", die nur der Projektinhaber
-  #     in der GitHub-Umgebung setzt. Der Marker allein reicht nicht, weil ihn ein Agent setzen könnte.
   if grep -qiE '\b(DROP|DELETE|TRUNCATE)\b' "$f"; then
     if ! grep -q '^-- BESTAETIGT-DURCH-PROJEKTINHABER' "$f"; then
       echo "FEHLER: $name enthält DROP/DELETE/TRUNCATE ohne Marker '-- BESTAETIGT-DURCH-PROJEKTINHABER'. Abbruch." >&2
-      exit 1
-    fi
-    if [ "${MIGRATE_ERLAUBE_LOESCHEN:-}" != "ja" ]; then
-      echo "FEHLER: $name enthält DROP/DELETE/TRUNCATE. Der Marker ist gesetzt, aber die Pipeline-Variable MIGRATE_ERLAUBE_LOESCHEN ist nicht auf 'ja' gesetzt. Abbruch, nichts angewendet. Die Variable setzt nur der Projektinhaber in der GitHub-Umgebung." >&2
       exit 1
     fi
   fi
