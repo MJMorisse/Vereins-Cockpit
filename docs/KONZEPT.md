@@ -72,7 +72,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 2. **Bausteine:** Feste PHP-Vorlagen (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Keine Freiform:** Vereine geben nur Werte ein, keinen HTML- oder CSS-Code. Freitext wird vor der Ausgabe bereinigt.
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
-5. **Vorschau auf Staging:** Änderungen werden auf `test.vereinscockpit.app` geprüft, bevor sie live gehen.
+5. **Vorschau auf Test:** Änderungen werden auf `test.vereinscockpit.app` geprüft, bevor sie live gehen.
 6. **Offen für später:** Dieselben Daten sollen über eine JSON-Schnittstelle auch für App und Chatbot nutzbar sein.
 
 ## 7. Transaktionsmails
@@ -86,46 +86,59 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Entscheidungen stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
 
-**Branches und Umgebungen:**
+**Umgebungen (Zielzustand; Ist-Stand siehe Hinweis):**
 
-| Branch | Umgebung | Deploy | Wer mergt |
+| Umgebung | Adresse | Workflow | Freigabe |
 |---|---|---|---|
-| `main` | Produktion (Live) | `deploy.yml` bei Push | nur der Betreiber |
-| `staging` | Test (`test.vereinscockpit.app`) | `deploy.yml` bei Push auf `staging`, eigene Datenbank | Agenten, nach grünen Prüfungen |
-| `feature/*`, `docs/*` | keine | keine | Umsetzungs-Agent erstellt Branch und Pull Request |
+| Test (Staging) | `test.vereinscockpit.app`, Zugangsschutz per htpasswd | `deploy-staging.yml`: Push auf `staging` mit Änderungen unter `web/` | automatisch |
+| Produktion (Live) | `vereinscockpit.app` | `deploy.yml`: Push auf `main` mit Änderungen unter `web/` | GitHub-Umgebung `production` mit Freigabe durch den Betreiber |
 
-Jede Änderung geht als Pull Request auf `staging`. Danach wird `staging` in `main` als Pull Request geöffnet und vom Betreiber gemergt. Eine Umsetzung landet damit nie ohne Prüfung auf Produktion.
+Hinweis: Der Test-Trigger auf `staging` ist beschlossen (Entscheidung vom 14.12.2026). Bis die Workflow-Datei `deploy-staging.yml` angepasst ist (eigene Aufgabe, eigener Pull Request nach Freigabe), löst sie noch bei Push auf `main` aus. Bis dahin gilt die Tabelle als Zielzustand.
+
+Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
+
+Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet nach Anpassung von `deploy-staging.yml` automatisch den Test auf `test.vereinscockpit.app` (Zielzustand, siehe Hinweis oben). `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
+
+**Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
+
+1. **Schreiben:** Der Datenbank-Agent schreibt jede Schema-Änderung als Migrationsdatei unter `db/migrations/` (z. B. `0001_design_werte.sql`) in einem Pull Request. Agenten haben keinen Zugang zu den Datenbanken.
+2. **Prüfen:** Der Datenbank-Agent prüft die Datei gegen Abschnitt 4 (Eigentümer der Datentypen), auf Wiederholbarkeit und darauf, ob sie Personendaten löscht. Der Kontrolleur prüft ebenfalls.
+3. **Test:** Die Migrationen laufen automatisch auf `vc_staging`, sobald der Pull Request auf `staging` gemergt ist. Eine Freigabe pro Migration ist nicht nötig.
+4. **Produktion:** Die Migrationen laufen mit dem Produktions-Deployment. Der Betreiber gibt pro Deployment einmal in der Umgebung `production` frei, nicht pro Migration. Dieselbe Datei, die auf Test gelaufen ist, läuft auf Produktion.
+5. **Ausnahmen:** Migrationen, die Personendaten löschen oder Tabellen entfernen (`DROP`, `DELETE`, `TRUNCATE`), brauchen eine ausdrückliche Bestätigung im Pull Request durch den Betreiber.
+6. **Gegenrichtung:** Jede Migration nennt im Pull Request, wie sie rückgängig gemacht wird. Die tägliche Sicherung (`vc-backup.sh`) bleibt die letzte Absicherung.
+7. **Umsetzung:** Ein Migrations-Skript unter `deploy/` und eine Migrationsstufe in `deploy-staging.yml` und `deploy.yml`. Eigene Aufgabe in Asana.
+
+Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Die Punkte 1 bis 3 laufen nach Start automatisch. Punkt 4 (Produktion) und Punkt 5 (Löschungen) bleiben beim Betreiber, Punkt 6 (Gegenrichtung) wird im Pull Request beschrieben.
 
 **Ablauf einer Umsetzung:**
 
 1. Der Betreiber legt eine Asana-Aufgabe an und beschreibt das Ergebnis.
-2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch von `staging`, schreibt Code und Tests und öffnet einen Pull Request auf `staging`. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request.
+2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch, der von `main` abgezweigt wird, und öffnet einen Pull Request nach `staging` (Test). Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request. Die Produktion läuft nur über `main` und nur durch den Betreiber.
 3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
 4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
-5. Nach dem Merge auf `staging` läuft die Änderung auf der Testseite.
-6. Der Betreiber prüft Testseite und Berichte und entscheidet über den Pull Request von `staging` auf `main`.
+5. Nach dem Merge auf `staging` läuft die Änderung auf dem Test-Server, sobald `deploy-staging.yml` auf `staging` auslöst (Zielzustand; bis zur Workflow-Anpassung siehe Hinweis oben).
+6. Der Betreiber prüft die Testseite und Berichte und gibt die Produktion in GitHub frei.
 
-Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 5 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
-
-**Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur und Dokumentation. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
+**Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur, Dokumentation und Datenbank. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
 
 **Kette nach einem Start durch den Betreiber:**
 1. Der Koordinator prüft die Aufgabe gegen dieses Konzept und startet sie nur nach ausdrücklicher Bestätigung des Betreibers.
-2. Umsetzung: Branch von `staging` und Pull Request auf `staging`.
-3. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
-4. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
-5. Dokumentation: zieht die Dokumentation auf dem Branch nach.
-6. Koordinator meldet dem Betreiber Pull Request, Prüfergebnisse und offene Punkte.
+2. Umsetzung: Branch von `main` abzweigen, Pull Request nach `staging` (Test). Produktion nur über `main` und nur durch den Betreiber.
+3. Datenbank-Agent (Vorschlag, siehe Migrationen unten; nur bei Schema-Änderungen): Migrationsdatei im selben Pull Request.
+4. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
+5. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
+6. Dokumentation: zieht die Dokumentation auf dem Branch nach.
+7. Koordinator meldet dem Betreiber Pull Request, Prüfergebnisse und offene Punkte.
 
 **Rechte der Agenten:**
 - Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Freigaben ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
-- Agenten erstellen Branches und Pull Requests. Sie dürfen nicht in `main` schreiben.
-- Merge auf `staging`: automatisch, wenn GitHub Actions, Test-Agent und Kontrolleur keine Fehler melden.
-- Merge auf `main` (Produktion) bleibt beim Betreiber.
+- Agenten erstellen Branches und Pull Requests. Sie dürfen nicht direkt auf `main` schreiben.
+- Merge nach `staging`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. Ein Merge nach `staging`, der DROP, DELETE oder TRUNCATE enthält, braucht die ausdrückliche Bestätigung des Betreibers im Pull Request (Vorschlag, Migrations-Punkt 5, Entscheidung offen). `main` ist der Produktionszweig und bleibt für Agenten gesperrt.
+- Produktion: Freigabe durch den Betreiber in der GitHub-Umgebung `production`.
+- Datenbank-Zugang: Agenten haben keinen Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
 - Agenten sehen keine Geheimnisse (Deploy-Schlüssel, Passwörter).
-
-**Testumgebung:** Subdomain `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Produktion und Staging sind getrennt.
 
 ## 9. Entscheidungen
 
@@ -135,13 +148,15 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
-- **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests. Der Merge auf `main` bleibt beim Betreiber.
-- **Entschieden:** Testumgebung als Subdomain `test.vereinscockpit.app` auf demselben Server.
-- **Entschieden (korrigiert):** Es gibt einen Branch `staging` als Testumgebung. Agenten mergen nur dorthin. Die frühere Regel „Merge auf Test automatisch“ bezog sich auf keinen Branch und war nicht umsetzbar, weil `main` direkt nach Produktion deployt.
-- **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt. Wirksamkeit durch direkten Commit-Versuch bestätigt.
-- **Offen:** Anlage des Branches `staging` und Umbau von `deploy.yml`, damit `staging` auf die Testseite und `main` auf Produktion deployt. Bis dahin sind Agenten-Merges gesperrt.
-- **Entschieden:** Erster Kern-Baustein ist die Gestaltung (Designwerte pro Verein mit Vorschau).
+- **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests.
+- **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird nach Anpassung der Workflow-Datei per `deploy-staging.yml` aus `staging` befüllt.
+- **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
+- **Entschieden:** Gestaltung ist der erste Kern-Baustein (Designwerte pro Verein mit Vorschau).
+- **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
+- **Offen:** Branch-Schutz für `staging` einrichten (Pull Request erforderlich, Force-Push und Löschen gesperrt, wie für `main`). Umsetzung durch den Projektinhaber.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
+- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Noch nicht umgesetzt.
+- **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
