@@ -2,43 +2,10 @@
 declare(strict_types=1);
 
 /*
- * Startseite. Vereinsdaten werden read-only aus kern_vereinsdaten gelesen
- * (Schema: db/migrations/0001_vereinsdaten.sql). Zugangsdaten: /etc/vc/web-db.env.
- * Fehler gehen nur ins error_log, die Seite zeigt dann Platzhalter.
+ * Startseite. Vereinsangaben kommen ausschliesslich ueber die Kern-Schnittstelle
+ * web/kern/vereinsdaten.php (Konzept Abschnitt 6.4). Diese Seite fuehrt kein eigenes SQL aus.
  */
-
-function vc_vereinsdaten(): array
-{
-    $daten = [];
-
-    $cfg = @parse_ini_file('/etc/vc/web-db.env');
-    if ($cfg === false) {
-        error_log('VC Startseite: /etc/vc/web-db.env nicht lesbar, Platzhalter werden angezeigt.');
-        return $daten;
-    }
-
-    try {
-        $dsn = 'mysql:host=' . ($cfg['DB_HOST'] ?? 'localhost')
-             . ';dbname=' . ($cfg['DB_NAME'] ?? '')
-             . ';charset=utf8mb4';
-        $pdo = new PDO($dsn, $cfg['DB_USER'] ?? '', $cfg['DB_PASS'] ?? '', [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
-        ]);
-
-        $stmt = $pdo->prepare("SELECT schluessel, wert FROM kern_vereinsdaten WHERE schluessel IN ('name', 'logo_pfad', 'kontakt_email', 'kontakt_telefon')");
-        $stmt->execute();
-
-        foreach ($stmt->fetchAll() as $zeile) {
-            $daten[$zeile['schluessel']] = $zeile['wert'];
-        }
-    } catch (PDOException $e) {
-        error_log('VC Startseite DB-Fehler: ' . $e->getMessage());
-    }
-
-    return $daten;
-}
+require_once __DIR__ . '/kern/vereinsdaten.php';
 
 /* Liefert den escapten Wert oder den Platzhalter, wenn der Wert fehlt oder leer ist. */
 function vc_wert(array $daten, string $schluessel, string $platzhalter): string
@@ -50,7 +17,8 @@ function vc_wert(array $daten, string $schluessel, string $platzhalter): string
     return htmlspecialchars((string) $wert, ENT_QUOTES, 'UTF-8');
 }
 
-$vd = vc_vereinsdaten();
+$vd = kern_vereinsdaten_lesen(['name', 'logo_pfad', 'kontakt_email', 'kontakt_telefon']);
+
 $vereinsname   = vc_wert($vd, 'name', 'Ihr Verein');
 $logoPfad      = trim((string) ($vd['logo_pfad'] ?? ''));
 $kontaktEmail  = trim((string) ($vd['kontakt_email'] ?? ''));
