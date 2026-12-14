@@ -42,6 +42,7 @@ Sponsoren entfallen.
 |---|---|---|
 | Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis |
 | Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
+| Vereinsangaben (Name, Logo, Kontakt) | Kern | – |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
 | Mannschaft | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
