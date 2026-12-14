@@ -1,6 +1,6 @@
 # Konzept Vereins-Cockpit (Entwurf)
 
-Status: Entwurf, Änderung an Abschnitt 8 und 9 zur Freigabe vorgeschlagen. Änderungen an diesem Dokument laufen über Pull Request und Freigabe durch den Betreiber.
+Status: Entwurf. Änderungen an diesem Dokument laufen über Pull Request und Freigabe durch den Betreiber.
 
 ## 1. Ziel
 
@@ -72,7 +72,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 2. **Bausteine:** Feste PHP-Vorlagen (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Keine Freiform:** Vereine geben nur Werte ein, keinen HTML- oder CSS-Code. Freitext wird vor der Ausgabe bereinigt.
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
-5. **Vorschau auf Staging:** Änderungen werden dort geprüft, bevor sie live gehen.
+5. **Vorschau auf Staging:** Änderungen werden auf `test.vereinscockpit.app` geprüft, bevor sie live gehen.
 6. **Offen für später:** Dieselben Daten sollen über eine JSON-Schnittstelle auch für App und Chatbot nutzbar sein.
 
 ## 7. Transaktionsmails
@@ -86,22 +86,32 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Entscheidungen stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
 
+**Branches und Umgebungen:**
+
+| Branch | Umgebung | Deploy | Wer mergt |
+|---|---|---|---|
+| `main` | Produktion (Live) | `deploy.yml` bei Push | nur der Betreiber |
+| `staging` | Test (`test.vereinscockpit.app`) | `deploy.yml` bei Push auf `staging`, eigene Datenbank | Agenten, nach grünen Prüfungen |
+| `feature/*`, `docs/*` | keine | keine | Umsetzungs-Agent erstellt Branch und Pull Request |
+
+Jede Änderung geht als Pull Request auf `staging`. Danach wird `staging` in `main` als Pull Request geöffnet und vom Betreiber gemergt. Eine Umsetzung landet damit nie ohne Prüfung auf Produktion.
+
 **Ablauf einer Umsetzung:**
 
 1. Der Betreiber legt eine Asana-Aufgabe an und beschreibt das Ergebnis.
-2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch, schreibt Code und Tests und öffnet einen Pull Request. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request.
+2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch von `staging`, schreibt Code und Tests und öffnet einen Pull Request auf `staging`. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request.
 3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
 4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
-5. Nach dem Merge auf Test läuft die Änderung auf Staging.
-6. Der Betreiber bewertet Screenshots, Testseite und Berichte und entscheidet über die Freigabe für Produktion.
+5. Nach dem Merge auf `staging` läuft die Änderung auf der Testseite.
+6. Der Betreiber prüft Testseite und Berichte und entscheidet über den Pull Request von `staging` auf `main`.
 
-Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 4 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
+Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 5 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
 
 **Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur und Dokumentation. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
 
 **Kette nach einem Start durch den Betreiber:**
 1. Der Koordinator prüft die Aufgabe gegen dieses Konzept und startet sie nur nach ausdrücklicher Bestätigung des Betreibers.
-2. Umsetzung: Branch und Pull Request.
+2. Umsetzung: Branch von `staging` und Pull Request auf `staging`.
 3. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
 4. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
 5. Dokumentation: zieht die Dokumentation auf dem Branch nach.
@@ -109,9 +119,9 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 
 **Rechte der Agenten:**
 - Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Freigaben ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
-- Agenten erstellen Branches und Pull Requests. Sie dürfen nicht in `main` direkt schreiben.
-- Merge auf Test (Staging): automatisch, wenn GitHub Actions, Test-Agent und Kontrolleur keine Fehler melden.
-- Merge auf Live (Produktion) und die Freigabe für Produktion bleiben beim Betreiber.
+- Agenten erstellen Branches und Pull Requests. Sie dürfen nicht in `main` schreiben.
+- Merge auf `staging`: automatisch, wenn GitHub Actions, Test-Agent und Kontrolleur keine Fehler melden.
+- Merge auf `main` (Produktion) bleibt beim Betreiber.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
 - Agenten sehen keine Geheimnisse (Deploy-Schlüssel, Passwörter).
 
@@ -125,12 +135,13 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
-- **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests, der Merge auf Live bleibt beim Betreiber.
+- **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests. Der Merge auf `main` bleibt beim Betreiber.
 - **Entschieden:** Testumgebung als Subdomain `test.vereinscockpit.app` auf demselben Server.
+- **Entschieden (korrigiert):** Es gibt einen Branch `staging` als Testumgebung. Agenten mergen nur dorthin. Die frühere Regel „Merge auf Test automatisch“ bezog sich auf keinen Branch und war nicht umsetzbar, weil `main` direkt nach Produktion deployt.
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt. Wirksamkeit durch direkten Commit-Versuch bestätigt.
+- **Offen:** Anlage des Branches `staging` und Umbau von `deploy.yml`, damit `staging` auf die Testseite und `main` auf Produktion deployt. Bis dahin sind Agenten-Merges gesperrt.
 - **Entschieden:** Erster Kern-Baustein ist die Gestaltung (Designwerte pro Verein mit Vorschau).
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
-- **Entschieden:** Merge auf Test (Staging) automatisch nach grünen Prüfungen. Merge auf Live bleibt beim Betreiber.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
