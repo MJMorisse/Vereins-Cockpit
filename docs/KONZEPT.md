@@ -115,7 +115,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch von `main` und öffnet einen Pull Request. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request.
 3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
 4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
-5. Nach dem Merge auf `main` läuft die Änderung auf dem Test-Server.
+5. Nach dem Merge auf `staging` läuft die Änderung auf dem Test-Server.
 6. Der Betreiber prüft die Testseite und Berichte und gibt die Produktion in GitHub frei.
 
 **Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur, Dokumentation und Datenbank. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
@@ -132,7 +132,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 **Rechte der Agenten:**
 - Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Freigaben ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
 - Agenten erstellen Branches und Pull Requests. Sie dürfen nicht direkt auf `main` schreiben.
-- Merge nach `main`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur.
+- Merge nach `staging`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig und bleibt für Agenten gesperrt.
 - Produktion: Freigabe durch den Betreiber in der GitHub-Umgebung `production`.
 - Datenbank-Zugang: Agenten haben keinen Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
@@ -147,7 +147,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
 - **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests.
-- **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird per `deploy-staging.yml` aus `main` befüllt.
+- **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird per `deploy-staging.yml` aus `staging` befüllt.
 - **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
 - **Entschieden:** Gestaltung ist der erste Kern-Baustein (Designwerte pro Verein mit Vorschau).
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
