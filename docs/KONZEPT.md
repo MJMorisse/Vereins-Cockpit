@@ -97,7 +97,7 @@ Hinweis: Der Test-Trigger auf `staging` ist beschlossen (Entscheidung vom 14.12.
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
-Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet automatisch den Test auf `test.vereinscockpit.app`. `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
+Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet nach Anpassung von `deploy-staging.yml` automatisch den Test auf `test.vereinscockpit.app` (Zielzustand, siehe Hinweis oben). `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
 
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
