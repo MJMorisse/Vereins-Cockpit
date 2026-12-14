@@ -90,18 +90,18 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 | Umgebung | Adresse | Workflow | Freigabe |
 |---|---|---|---|
-| Test (Staging) | `test.vereinscockpit.app`, Zugangsschutz per htpasswd | `deploy-staging.yml`: Push auf `main` mit Änderungen unter `web/` | automatisch |
+| Test (Staging) | `test.vereinscockpit.app`, Zugangsschutz per htpasswd | `deploy-staging.yml`: Push auf `staging` mit Änderungen unter `web/` | automatisch |
 | Produktion (Live) | `vereinscockpit.app` | `deploy.yml`: Push auf `main` mit Änderungen unter `web/` | GitHub-Umgebung `production` mit Freigabe durch den Betreiber |
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
-Agenten erstellen Branches und Pull Requests. Ein Merge nach `main` startet automatisch den Test. Die Produktion wartet auf die Freigabe des Betreibers in GitHub.
+Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet automatisch den Test auf `test.vereinscockpit.app`. `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
 
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
 1. **Schreiben:** Der Datenbank-Agent schreibt jede Schema-Änderung als Migrationsdatei unter `db/migrations/` (z. B. `0001_design_werte.sql`) in einem Pull Request. Agenten haben keinen Zugang zu den Datenbanken.
 2. **Prüfen:** Der Datenbank-Agent prüft die Datei gegen Abschnitt 4 (Eigentümer der Datentypen), auf Wiederholbarkeit und darauf, ob sie Personendaten löscht. Der Kontrolleur prüft ebenfalls.
-3. **Test:** Die Migrationen laufen automatisch auf `vc_staging`, sobald der Pull Request auf `main` gemergt ist. Eine Freigabe pro Migration ist nicht nötig.
+3. **Test:** Die Migrationen laufen automatisch auf `vc_staging`, sobald der Pull Request auf `staging` gemergt ist. Eine Freigabe pro Migration ist nicht nötig.
 4. **Produktion:** Die Migrationen laufen mit dem Produktions-Deployment. Der Betreiber gibt pro Deployment einmal in der Umgebung `production` frei, nicht pro Migration. Dieselbe Datei, die auf Test gelaufen ist, läuft auf Produktion.
 5. **Ausnahmen:** Migrationen, die Personendaten löschen oder Tabellen entfernen (`DROP`, `DELETE`, `TRUNCATE`), brauchen eine ausdrückliche Bestätigung im Pull Request durch den Betreiber.
 6. **Gegenrichtung:** Jede Migration nennt im Pull Request, wie sie rückgängig gemacht wird. Die tägliche Sicherung (`vc-backup.sh`) bleibt die letzte Absicherung.
@@ -148,7 +148,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
 - **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests.
 - **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird per `deploy-staging.yml` aus `main` befüllt.
-- **Entschieden:** Gestaltung ist der erste Kern-Baustein (Designwerte pro Verein mit Vorschau).
+- **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
