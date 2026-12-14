@@ -1,6 +1,6 @@
 # Konzept Vereins-Cockpit (Entwurf)
 
-Status: Entwurf, noch nicht freigegeben. Änderungen an diesem Dokument laufen über Pull Request und Freigabe durch den Betreiber.
+Status: Entwurf, Änderung an Abschnitt 8 und 9 zur Freigabe vorgeschlagen. Änderungen an diesem Dokument laufen über Pull Request und Freigabe durch den Betreiber.
 
 ## 1. Ziel
 
@@ -64,7 +64,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten.
 5. **Schutz vor gleichzeitigem Ändern:** Die zweite Speicherung eines Datensatzes wird abgelehnt, wenn sich der Stand inzwischen geändert hat.
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
-7. **Prüfagent:** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
+7. **Prüfagent (Kontrolleur):** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
@@ -91,16 +91,27 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 1. Der Betreiber legt eine Asana-Aufgabe an und beschreibt das Ergebnis.
 2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch, schreibt Code und Tests und öffnet einen Pull Request. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request.
 3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
-4. Der Prüfagent liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
-5. Nach dem Merge in `main` läuft die Änderung auf Staging.
+4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
+5. Nach dem Merge auf Test läuft die Änderung auf Staging.
 6. Der Betreiber bewertet Screenshots, Testseite und Berichte und entscheidet über die Freigabe für Produktion.
 
-**Agenten untereinander:** Sie arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare), nicht über direkte Nachrichten. So bleibt jeder Schritt nachvollziehbar.
+Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 4 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
+
+**Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur und Dokumentation. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
+
+**Kette nach einem Start durch den Betreiber:**
+1. Der Koordinator prüft die Aufgabe gegen dieses Konzept und startet sie nur nach ausdrücklicher Bestätigung des Betreibers.
+2. Umsetzung: Branch und Pull Request.
+3. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
+4. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
+5. Dokumentation: zieht die Dokumentation auf dem Branch nach.
+6. Koordinator meldet dem Betreiber Pull Request, Prüfergebnisse und offene Punkte.
 
 **Rechte der Agenten:**
-- Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Merge und Freigabe ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
-- Agenten erstellen Branches und Pull Requests. Sie dürfen nicht in `main` schreiben und nicht selbst mergen.
-- Der Merge in `main` und die Freigabe für Produktion bleiben beim Betreiber.
+- Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Freigaben ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
+- Agenten erstellen Branches und Pull Requests. Sie dürfen nicht in `main` direkt schreiben.
+- Merge auf Test (Staging): automatisch, wenn GitHub Actions, Test-Agent und Kontrolleur keine Fehler melden.
+- Merge auf Live (Produktion) und die Freigabe für Produktion bleiben beim Betreiber.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
 - Agenten sehen keine Geheimnisse (Deploy-Schlüssel, Passwörter).
 
@@ -114,8 +125,12 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 - **Entschieden:** Gestaltungsebene als PHP-Templates mit Designwerten (Weg A), kein getrenntes Frontend.
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
-- **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests, der Merge bleibt beim Betreiber.
+- **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests, der Merge auf Live bleibt beim Betreiber.
 - **Entschieden:** Testumgebung als Subdomain `test.vereinscockpit.app` auf demselben Server.
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt. Wirksamkeit durch direkten Commit-Versuch bestätigt.
 - **Entschieden:** Erster Kern-Baustein ist die Gestaltung (Designwerte pro Verein mit Vorschau).
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
+- **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
+- **Entschieden:** Merge auf Test (Staging) automatisch nach grünen Prüfungen. Merge auf Live bleibt beim Betreiber.
+- **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
+- **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
