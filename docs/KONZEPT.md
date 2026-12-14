@@ -136,7 +136,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - Agenten erstellen Branches und Pull Requests. Sie dürfen nicht direkt auf `main` schreiben.
 - Merge nach `staging`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. Ein Merge nach `staging`, der DROP, DELETE oder TRUNCATE enthält, braucht die ausdrückliche Bestätigung des Betreibers im Pull Request (Vorschlag, Migrations-Punkt 5, Entscheidung offen). `main` ist der Produktionszweig und bleibt für Agenten gesperrt.
 - Produktion: Freigabe durch den Betreiber in der GitHub-Umgebung `production`.
-- Datenbank-Zugang: Agenten haben keine Zugänge zu Datenbanken. Migrationen laufen nur über die Pipeline.
+- Datenbank-Zugang: Agenten haben keinen Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
 - Agenten sehen keine Geheimnisse (Deploy-Schlüssel, Passwörter).
 
@@ -152,6 +152,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird nach Anpassung der Workflow-Datei per `deploy-staging.yml` aus `staging` befüllt.
 - **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
 - **Entschieden:** Umsetzungs-Branches werden von `staging` abgezweigt, nicht von `main`. Begründung: `main` enthält Stände, die auf `staging` noch fehlen (z. B. Deploy-Trigger und Startseite). Ein Branch von `main` würde sie beim Merge zurücksetzen.
+- **Entschieden:** Gestaltung ist der erste Kern-Baustein (Designwerte pro Verein mit Vorschau).
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
 - **Offen:** Branch-Schutz für `staging` einrichten (Pull Request erforderlich, Force-Push und Löschen gesperrt, wie für `main`). Umsetzung durch den Projektinhaber.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
