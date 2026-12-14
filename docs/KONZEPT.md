@@ -97,6 +97,18 @@ Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/ww
 
 Agenten erstellen Branches und Pull Requests. Ein Merge nach `main` startet automatisch den Test. Die Produktion wartet auf die Freigabe des Betreibers in GitHub.
 
+**Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
+
+1. **Schreiben:** Der Datenbank-Agent schreibt jede Schema-Änderung als Migrationsdatei unter `db/migrations/` (z. B. `0001_design_werte.sql`) in einem Pull Request. Agenten haben keinen Zugang zu den Datenbanken.
+2. **Prüfen:** Der Datenbank-Agent prüft die Datei gegen Abschnitt 4 (Eigentümer der Datentypen), auf Wiederholbarkeit und darauf, ob sie Personendaten löscht. Der Kontrolleur prüft ebenfalls.
+3. **Test:** Die Migrationen laufen automatisch auf `vc_staging`, sobald der Pull Request auf `main` gemergt ist. Eine Freigabe pro Migration ist nicht nötig.
+4. **Produktion:** Die Migrationen laufen mit dem Produktions-Deployment. Der Betreiber gibt pro Deployment einmal in der Umgebung `production` frei, nicht pro Migration. Dieselbe Datei, die auf Test gelaufen ist, läuft auf Produktion.
+5. **Ausnahmen:** Migrationen, die Personendaten löschen oder Tabellen entfernen (`DROP`, `DELETE`, `TRUNCATE`), brauchen eine ausdrückliche Bestätigung im Pull Request durch den Betreiber.
+6. **Gegenrichtung:** Jede Migration nennt im Pull Request, wie sie rückgängig gemacht wird. Die tägliche Sicherung (`vc-backup.sh`) bleibt die letzte Absicherung.
+7. **Umsetzung:** Ein Migrations-Skript unter `deploy/` und eine Migrationsstufe in `deploy-staging.yml` und `deploy.yml`. Eigene Aufgabe in Asana.
+
+Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 5 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
+
 **Ablauf einer Umsetzung:**
 
 1. Der Betreiber legt eine Asana-Aufgabe an und beschreibt das Ergebnis.
@@ -108,21 +120,23 @@ Agenten erstellen Branches und Pull Requests. Ein Merge nach `main` startet auto
 
 Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 5 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
 
-**Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur und Dokumentation. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
+**Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur, Dokumentation und Datenbank. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
 
 **Kette nach einem Start durch den Betreiber:**
 1. Der Koordinator prüft die Aufgabe gegen dieses Konzept und startet sie nur nach ausdrücklicher Bestätigung des Betreibers.
 2. Umsetzung: Branch von `main` und Pull Request.
-3. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
-4. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
-5. Dokumentation: zieht die Dokumentation auf dem Branch nach.
-6. Koordinator meldet dem Betreiber Pull Request, Prüfergebnisse und offene Punkte.
+3. Datenbank-Agent (nur bei Schema-Änderungen): Migrationsdatei im selben Pull Request.
+4. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
+5. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
+6. Dokumentation: zieht die Dokumentation auf dem Branch nach.
+7. Koordinator meldet dem Betreiber Pull Request, Prüfergebnisse und offene Punkte.
 
 **Rechte der Agenten:**
 - Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Freigaben ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
 - Agenten erstellen Branches und Pull Requests. Sie dürfen nicht direkt auf `main` schreiben.
 - Merge nach `main`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur.
 - Produktion: Freigabe durch den Betreiber in der GitHub-Umgebung `production`.
+- Datenbank-Zugang: Agenten haben keinen Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
 - Agenten sehen keine Geheimnisse (Deploy-Schlüssel, Passwörter).
 
@@ -140,6 +154,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
-- **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Das Betriebsprotokoll sagt ja, es ist aber nicht in GitHub bestätigt.
+- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Noch nicht umgesetzt.
+- **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
