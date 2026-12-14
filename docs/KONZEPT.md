@@ -1,3 +1,5 @@
+### KONZEPT.md
+
 # Konzept Vereins-Cockpit (Entwurf)
 
 Status: Entwurf. Änderungen an diesem Dokument laufen über Pull Request und Freigabe durch den Betreiber.
@@ -86,7 +88,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Entscheidungen stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
 
-**Umgebungen (Stand laut `docs/BETRIEB.md`):**
+**Umgebungen (Zielzustand; Ist-Stand siehe Hinweis):**
 
 | Umgebung | Adresse | Workflow | Freigabe |
 |---|---|---|---|
@@ -125,7 +127,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 **Kette nach einem Start durch den Betreiber:**
 1. Der Koordinator prüft die Aufgabe gegen dieses Konzept und startet sie nur nach ausdrücklicher Bestätigung des Betreibers.
 2. Umsetzung: Branch von `main` abzweigen, Pull Request nach `staging` (Test). Produktion nur über `main` und nur durch den Betreiber.
-3. Datenbank-Agent (nur bei Schema-Änderungen): Migrationsdatei im selben Pull Request.
+3. Datenbank-Agent (Vorschlag, siehe Migrationen unten; nur bei Schema-Änderungen): Migrationsdatei im selben Pull Request.
 4. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
 5. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
 6. Dokumentation: zieht die Dokumentation auf dem Branch nach.
@@ -134,7 +136,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 **Rechte der Agenten:**
 - Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Freigaben ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
 - Agenten erstellen Branches und Pull Requests. Sie dürfen nicht direkt auf `main` schreiben.
-- Merge nach `staging`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. Ein Merge nach `staging`, der DROP, DELETE oder TRUNCATE enthält, braucht die ausdrückliche Bestätigung des Betreibers im Pull Request (Migrations-Punkt 5). `main` ist der Produktionszweig und bleibt für Agenten gesperrt.
+- Merge nach `staging`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. Ein Merge nach `staging`, der DROP, DELETE oder TRUNCATE enthält, braucht die ausdrückliche Bestätigung des Betreibers im Pull Request (Vorschlag, Migrations-Punkt 5, Entscheidung offen). `main` ist der Produktionszweig und bleibt für Agenten gesperrt.
 - Produktion: Freigabe durch den Betreiber in der GitHub-Umgebung `production`.
 - Datenbank-Zugang: Agenten haben keinen Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
