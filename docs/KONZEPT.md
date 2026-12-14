@@ -117,7 +117,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch, der von `main` abgezweigt wird, und öffnet einen Pull Request nach `staging` (Test). Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request. Die Produktion läuft nur über `main` und nur durch den Betreiber.
 3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
 4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
-5. Nach dem Merge auf `staging` läuft die Änderung auf dem Test-Server.
+5. Nach dem Merge auf `staging` läuft die Änderung auf dem Test-Server, sobald `deploy-staging.yml` auf `staging` auslöst (Zielzustand; bis zur Workflow-Anpassung siehe Hinweis oben).
 6. Der Betreiber prüft die Testseite und Berichte und gibt die Produktion in GitHub frei.
 
 **Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur, Dokumentation und Datenbank. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
