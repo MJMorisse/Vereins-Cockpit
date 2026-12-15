@@ -204,9 +204,9 @@ function kern_vereinsdaten_aenderungen(array $alt, array $neu): array
  * Aenderungen ermitteln, nur dann INSERT ... ON DUPLICATE KEY UPDATE und Protokollzeile.
  * Nur INSERT und UPDATE. Fehlerdetails gehen ins error_log, der Aufrufer bekommt nur eine allgemeine Meldung.
  */
-function kern_vereinsdaten_speichern(array $werte, ?string $benutzer = null): array
+function kern_vereinsdaten_speichern(array $werte, string $benutzer): array
 {
-    $benutzer = $benutzer === null ? '' : trim($benutzer);
+    $benutzer = trim($benutzer);
     if ($benutzer === '') {
         return ['ok' => false, 'fehler' => ['Benutzer fehlt: Die Aenderung wurde nicht gespeichert.']];
     }
