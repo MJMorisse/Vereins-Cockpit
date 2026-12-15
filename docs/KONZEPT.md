@@ -154,7 +154,6 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird nach Anpassung der Workflow-Datei per `deploy-staging.yml` aus `staging` befüllt.
 - **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
 - **Entschieden:** Umsetzungs-Branches werden von `staging` abgezweigt, nicht von `main`. Begründung: `main` enthält Stände, die auf `staging` noch fehlen (z. B. Deploy-Trigger und Startseite). Ein Branch von `main` würde sie beim Merge zurücksetzen.
-- **Entschieden:** Gestaltung ist der erste Kern-Baustein (Designwerte pro Verein mit Vorschau).
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
 - **Entschieden:** Branch-Schutz für `staging`. Merge nach `staging` nur über Pull Request, nur nach grüner CI und nach Prüfkommentaren von Test-Agent und Kontrolleur. Force-Push und Löschen gesperrt, wie für `main`. Die Einrichtung im GitHub-Menü macht der Projektinhaber.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
