@@ -12,7 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/vereinsdaten.php';
 
 const KERN_LOGO_MAX_BYTES = 2097152; // 2 MB
-const KERN_LOGO_ERLAUBTE_ENDUNGEN = ['png', 'jpg', 'jpeg', 'webp'];
+const KERN_LOGO_ERLAUBTE_ENDUNGEN = ['png', 'jpg', 'webp'];
 
 /** Speicherort: Ordner uploads/ neben dem Webroot (auf dem Server: /var/www/vc-staging/uploads). */
 function kern_logo_speicherordner(): string
@@ -54,6 +54,8 @@ function kern_logo_erkennen(string $inhalt): ?string
 
 /**
  * Reine Pruefung von Name, Groesse und Inhalt. Schreibt nichts.
+ * Endung und erkannter Bildtyp muessen zusammenpassen (z. B. .jpg mit PNG-Inhalt wird abgelehnt).
+ * Die Fehlermeldungen enthalten weder Dateinamen noch Pfade.
  * @return array{ok:bool,fehler:list<string>,endung:?string}
  */
 function kern_logo_pruefen(string $dateiname, int $groesse, string $inhalt): array
@@ -71,12 +73,17 @@ function kern_logo_pruefen(string $dateiname, int $groesse, string $inhalt): arr
     if ($endung === null) {
         return ['ok' => false, 'fehler' => ['Die Datei ist kein gültiges PNG, JPG oder WebP.'], 'endung' => null];
     }
+    $dateiendung = strtolower(pathinfo($dateiname, PATHINFO_EXTENSION));
+    if ($dateiendung !== $endung) {
+        return ['ok' => false, 'fehler' => ['Die Dateiendung passt nicht zum Bildinhalt.'], 'endung' => null];
+    }
     return ['ok' => true, 'fehler' => [], 'endung' => $endung];
 }
 
 /**
  * Speichert die geprueften Bytes unter zufaelligem Namen und traegt den Pfad ueber die Kern-Schnittstelle ein.
- * Schlaegt das Eintragen fehl, wird die neue Datei wieder entfernt.
+ * Reihenfolge: neue Datei sichern, Datenbank und Protokoll in einer Transaktion, erst nach erfolgreichem
+ * Commit die alte Datei loeschen. Schlaegt das Eintragen fehl, wird die neue Datei wieder entfernt.
  * @return array{ok:bool,fehler:list<string>}
  */
 function kern_logo_speichern(string $inhalt, string $endung, string $benutzer): array
@@ -92,11 +99,37 @@ function kern_logo_speichern(string $inhalt, string $endung, string $benutzer): 
         error_log('VC Kern Logo: Schreiben der Datei fehlgeschlagen.');
         return ['ok' => false, 'fehler' => ['Das Logo konnte nicht gespeichert werden.']];
     }
-    $ergebnis = kern_vereinsdaten_speichern(['logo_pfad' => 'uploads/' . $name], $benutzer);
+    $neu = 'uploads/' . $name;
+    $ergebnis = kern_vereinsdaten_speichern(['logo_pfad' => $neu], $benutzer);
     if ($ergebnis['ok'] !== true) {
         @unlink($ziel);
+        return ['ok' => false, 'fehler' => $ergebnis['fehler']];
     }
-    return $ergebnis;
+    $alt = $ergebnis['alt']['logo_pfad'] ?? null;
+    kern_logo_alte_datei_loeschen(is_string($alt) ? $alt : null, $neu);
+    return ['ok' => true, 'fehler' => []];
+}
+
+/**
+ * Loescht die bisherige Logo-Datei nach erfolgreichem Ersetzen.
+ * Nur wenn der alte Pfad gueltig ist und die Datei direkt im Upload-Ordner liegt (kern_logo_datei_pfad).
+ * Der neue Pfad wird nie geloescht. Rueckgabe: true, wenn eine Datei geloescht wurde.
+ */
+function kern_logo_alte_datei_loeschen(?string $alt, string $neu): bool
+{
+    if ($alt === null || $alt === '' || $alt === $neu) {
+        return false;
+    }
+    $pfad = kern_logo_datei_pfad($alt);
+    if ($pfad === null) {
+        error_log('VC Kern Logo: alte Datei nicht gelöscht (Pfad außerhalb des Upload-Ordners oder nicht vorhanden).');
+        return false;
+    }
+    if (!@unlink($pfad)) {
+        error_log('VC Kern Logo: alte Datei konnte nicht gelöscht werden.');
+        return false;
+    }
+    return true;
 }
 
 /**
@@ -131,7 +164,7 @@ function kern_logo_mime(string $endung): string
 {
     return match ($endung) {
         'png' => 'image/png',
-        'jpg', 'jpeg' => 'image/jpeg',
+        'jpg' => 'image/jpeg',
         'webp' => 'image/webp',
         default => 'application/octet-stream',
     };
