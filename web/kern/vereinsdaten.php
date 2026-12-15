@@ -249,6 +249,7 @@ function kern_vereinsdaten_auswirkungen(array $schluessel): array
  * Stand-Pruefung (Konzept 5, Punkt 5): $erwartet ist Pflicht. Die Werte werden unter der Zeilensperre
  * mit $erwartet verglichen. Weicht ein Schluessel ab, wird nichts geschrieben und ok=false mit konflikt=true zurueckgegeben.
  * Ein leeres $erwartet wird abgelehnt, bevor eine Verbindung aufgebaut wird: ohne Stand wird nicht geschrieben.
+ * Jeder geschriebene Schluessel muss im Stand enthalten sein; sonst wird vor jeder Verbindung abgelehnt.
  * Ablauf: erst pruefen, bei Fehlern nichts schreiben. Dann eine Transaktion: alte Werte mit FOR UPDATE lesen,
  * Stand pruefen, Aenderungen ermitteln, nur dann INSERT ... ON DUPLICATE KEY UPDATE und Protokollzeile.
  * Rueckgabe bei Erfolg: 'alt' enthaelt die Werte vor der Aenderung (schluessel => wert oder null).
@@ -278,6 +279,13 @@ function kern_vereinsdaten_speichern(array $werte, string $benutzer, array $erwa
     $pruefung = kern_vereinsdaten_pruefen($werte);
     if ($pruefung['fehler'] !== []) {
         return ['ok' => false, 'fehler' => $pruefung['fehler']];
+    }
+
+    // Jeder geschriebene Schluessel muss im Stand enthalten sein. Sonst wuerde ungeprueft geschrieben.
+    foreach (array_keys($pruefung['werte']) as $schluessel) {
+        if (!array_key_exists($schluessel, $erwartet)) {
+            return ['ok' => false, 'fehler' => ['Der Stand fuer ' . $schluessel . ' fehlt: Die Aenderung wurde nicht gespeichert. Bitte laden Sie die Seite neu.']];
+        }
     }
 
     $pdo = null;
