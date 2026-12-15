@@ -24,49 +24,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $meldung = VC_ADMIN_MELDUNG_CSRF;
     } else {
         $name = kern_admin_benutzername_normalisieren($benutzerEingabe);
-        $gueltigerName = $name !== '' && kern_admin_benutzername_pruefen($name) === [];
-        $versuche = $_SESSION['anmeldung_versuche'] ?? [];
-        if (!is_array($versuche)) {
-            $versuche = [];
-        }
-        $jetzt = time();
+        // Nur ein gueltiger Name wird als Schluessel in der Versuchstabelle gespeichert.
+        $gueltigerName = $name !== ''
+            && strlen($name) <= VC_ADMIN_BENUTZERNAME_MAX_BYTES
+            && kern_admin_benutzername_pruefen($name) === [];
 
-        if (!$gueltigerName || $passwort === null) {
+        if (!$gueltigerName) {
             $meldung = VC_ADMIN_MELDUNG_FALSCH;
-        } elseif (vc_admin_sperre_aktiv($versuche, $name, $jetzt)) {
-            $meldung = VC_ADMIN_MELDUNG_GESPERRT;
         } else {
+            $jetzt = time();
             $konfig = vc_admin_db_konfig();
             if ($konfig === null) {
                 $meldung = VC_ADMIN_MELDUNG_NICHT_VERFUEGBAR;
             } else {
-                $zeile = null;
                 $dbFehler = false;
                 try {
                     $pdo = vc_admin_db_verbinden($konfig);
-                    $stmt = $pdo->prepare(
-                        'SELECT id, benutzername, passwort_hash, aktiv FROM kern_admin_benutzer WHERE benutzername = ? LIMIT 1'
-                    );
-                    $stmt->execute([$name]);
-                    $zeile = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                    if (vc_admin_sperre_pruefen($pdo, $name, $jetzt)) {
+                        vc_admin_versuch_eintragen($pdo, $name, false, $jetzt);
+                        $meldung = VC_ADMIN_MELDUNG_GESPERRT;
+                    } else {
+                        $stmt = $pdo->prepare(
+                            'SELECT id, benutzername, passwort_hash, aktiv FROM kern_admin_benutzer WHERE benutzername = ? LIMIT 1'
+                        );
+                        $stmt->execute([$name]);
+                        $zeile = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+                        $erlaubt = vc_admin_anmeldung_erlaubt($zeile, $passwort ?? '');
+                        // Versuch wird vor der Entscheidung eingetragen, auch bei unbekanntem Namen.
+                        vc_admin_versuch_eintragen($pdo, $name, $erlaubt, $jetzt);
+
+                        if ($erlaubt) {
+                            session_regenerate_id(true);
+                            $_SESSION['admin_benutzername'] = $name;
+                            unset($_SESSION['csrf_token']);
+                            vc_admin_weiterleiten('index.php');
+                        }
+                        $meldung = VC_ADMIN_MELDUNG_FALSCH;
+                    }
                 } catch (PDOException) {
                     $dbFehler = true;
                 }
 
                 if ($dbFehler) {
                     $meldung = VC_ADMIN_MELDUNG_NICHT_VERFUEGBAR;
-                } elseif (vc_admin_anmeldung_erlaubt($zeile, $passwort)) {
-                    session_regenerate_id(true);
-                    $_SESSION['admin_benutzername'] = $name;
-                    $_SESSION['anmeldung_versuche'] = vc_admin_fehlversuche_loeschen($versuche, $name);
-                    unset($_SESSION['csrf_token']);
-                    vc_admin_weiterleiten('index.php');
-                } else {
-                    $versuche = vc_admin_fehlversuch_verbuchen($versuche, $name, $jetzt);
-                    $_SESSION['anmeldung_versuche'] = $versuche;
-                    $meldung = vc_admin_sperre_aktiv($versuche, $name, $jetzt)
-                        ? VC_ADMIN_MELDUNG_GESPERRT
-                        : VC_ADMIN_MELDUNG_FALSCH;
                 }
             }
         }
