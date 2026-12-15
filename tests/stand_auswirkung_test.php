@@ -57,6 +57,12 @@ pruefe('Stand mit unbekanntem Schluessel: keine Konfliktmarkierung', !isset($r['
 $r = kern_vereinsdaten_speichern(['logo_pfad' => 'uploads/a.png'], 'ci-test', ['logo_pfad' => ['kein', 'String']]);
 pruefe('Stand mit ungueltigem Wert-Typ: ok=false', $r['ok'] === false);
 
+// 2a. Geschriebener Schluessel fehlt im Stand: abgelehnt, vor jeder Verbindung.
+$r = kern_vereinsdaten_speichern(['logo_pfad' => 'uploads/a.png'], 'ci-test', ['name' => null]);
+pruefe('Schluessel wird geschrieben, fehlt aber im Stand: ok=false', $r['ok'] === false);
+pruefe('Schluessel wird geschrieben, fehlt aber im Stand: keine Konfliktmarkierung', !isset($r['konflikt']));
+pruefe('Schluessel wird geschrieben, fehlt aber im Stand: Meldung nennt den Schluessel', str_contains(implode(' ', $r['fehler']), 'logo_pfad'));
+
 // 2b. Stand fehlt: Pflichtargument. Ohne Angabe bricht PHP ab (ArgumentCountError), vor jeder Verbindung.
 $ohneStand = false;
 try {
