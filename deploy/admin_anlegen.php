@@ -63,13 +63,14 @@ function env_lesen(string $datei): array
 $werte = env_lesen(ADMIN_ENV_DATEI);
 
 fwrite(STDOUT, 'Benutzername: ');
-$benutzername = trim((string) fgets(STDIN));
+// Benutzername wird klein geschrieben, bevor er geprueft und gespeichert wird.
+$benutzername = kern_admin_benutzername_normalisieren(trim((string) fgets(STDIN)));
 $fehler = kern_admin_benutzername_pruefen($benutzername);
 if ($fehler !== []) {
     abbruch(implode("\n", $fehler));
 }
 
-$passwort = eingabe_ohne_echo('Passwort (mindestens 12 Zeichen): ');
+$passwort = eingabe_ohne_echo('Passwort (mindestens 12 Zeichen, hoechstens 72 Bytes): ');
 $fehler = kern_admin_passwort_pruefen($passwort);
 if ($fehler !== []) {
     abbruch(implode("\n", $fehler));
