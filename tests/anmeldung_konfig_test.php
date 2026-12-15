@@ -33,6 +33,7 @@ pruefe('nur ein oeffnendes Anfuehrungszeichen bleibt', vc_admin_wert_bereinigen(
 pruefe('ungleiche Anfuehrungszeichen bleiben', vc_admin_wert_bereinigen('"Testwert1\'') === '"Testwert1\'');
 pruefe('einzelnes Anfuehrungszeichen bleibt', vc_admin_wert_bereinigen('"') === '"');
 pruefe('leere Anfuehrungszeichen ergeben leeren Wert', vc_admin_wert_bereinigen('""') === '');
+pruefe('Randfall: Wert in gleichen Anfuehrungszeichen am Anfang und Ende wird als Paar entfernt', vc_admin_wert_bereinigen('"abc"') === 'abc');
 
 // 2. Einlesen der Konfigurationsdatei (temporaere Datei, Fehlerprotokoll in temporaere Datei umgeleitet)
 $pfad = tempnam(sys_get_temp_dir(), 'vcadmkonf');
