@@ -15,7 +15,8 @@ const KERN_VEREINSDATEN_ERLAUBT = ['name', 'logo_pfad', 'kontakt_email', 'kontak
 
 /*
  * Pruefregel fuer logo_pfad (Konzept 6.3, Keine Freiform).
- * Gueltig ist nur ein relativer Pfad unter uploads/ mit einer der Endungen png, jpg, jpeg, svg, webp.
+ * Gueltig ist nur ein relativer Pfad unter uploads/ mit einer der Endungen png, jpg, jpeg, svg, webp
+ * (Gross- und Kleinschreibung der Endung sind erlaubt, z. B. LOGO.PNG oder Logo.Jpg).
  * Erlaubte Zeichen: Buchstaben, Ziffern, Bindestrich, Unterstrich, Punkt, Schraegstrich.
  * Verboten sind: ".." (Verzeichnissprung), fuehrender Schraegstrich (absoluter Pfad),
  * jedes Protokoll wie http:, https:, data:, javascript: (Doppelpunkt ist kein erlaubtes Zeichen).
@@ -28,7 +29,7 @@ function kern_logo_pfad_gueltig(string $pfad): bool
     if (str_contains($pfad, '..')) {
         return false;
     }
-    return preg_match('#^uploads/[A-Za-z0-9_\-./]+\.(png|jpg|jpeg|svg|webp)\z#', $pfad) === 1;
+    return preg_match('#^uploads/[A-Za-z0-9_\-./]+\.(?i:png|jpg|jpeg|svg|webp)\z#', $pfad) === 1;
 }
 
 /*
