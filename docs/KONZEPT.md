@@ -20,7 +20,7 @@ Eine modulare Plattform für Sportvereine. Ein Verein pflegt seine Daten einmal 
 
 Die Reihenfolge ist die Entwicklungsreihenfolge.
 
-1. **Kern:** Homepage-Gestaltung, Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
+1. **Kern:** Homepage (Phase 1: nur Vereinsdaten auf der Startseite; Gestaltung und Designwerte in Phase 2, siehe Abschnitt 9), Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
 2. **Ehrenamtsverwaltung** (Rollen, Funktionen, Einsätze zu einer Person, dazu weitere Funktionen)
 3. **Mannschaftsverwaltung** (Kader, Spielerangaben zu einer Person)
 4. **Platzverwaltung** inkl. Spielplan-Import
@@ -62,7 +62,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 1. **Eigentümer-Register:** Die Tabelle in Abschnitt 4 ist verbindlich. Ein automatischer Test prüft, dass kein Modul direkt auf Daten eines anderen schreibt.
 2. **Ein Schreibweg pro Datentyp:** Änderungen laufen über die Schnittstelle des Besitzers.
 3. **Auswirkungsanzeige vor dem Speichern:** Der Benutzer sieht, an welchen Stellen eine Änderung erscheint.
-4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten.
+4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten sowie bei allen Vereinsangaben (Abschnitt 9).
 5. **Schutz vor gleichzeitigem Ändern:** Die zweite Speicherung eines Datensatzes wird abgelehnt, wenn sich der Stand inzwischen geändert hat.
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
 7. **Prüfagent (Kontrolleur):** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
@@ -70,7 +70,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
-1. **Designwerte pro Verein:** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
+1. **Designwerte pro Verein (Phase 2, siehe Abschnitt 9):** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
 2. **Bausteine:** Feste PHP-Vorlagen (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Keine Freiform:** Vereine geben nur Werte ein, keinen HTML- oder CSS-Code. Freitext wird vor der Ausgabe bereinigt.
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
@@ -154,17 +154,22 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird nach Anpassung der Workflow-Datei per `deploy-staging.yml` aus `staging` befüllt.
 - **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
 - **Entschieden:** Umsetzungs-Branches werden von `staging` abgezweigt, nicht von `main`. Begründung: `main` enthält Stände, die auf `staging` noch fehlen (z. B. Deploy-Trigger und Startseite). Ein Branch von `main` würde sie beim Merge zurücksetzen.
-- **Entschieden:** Gestaltung ist der erste Kern-Baustein (Designwerte pro Verein mit Vorschau).
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
-- **Offen:** Branch-Schutz für `staging` einrichten (Pull Request erforderlich, Force-Push und Löschen gesperrt, wie für `main`). Umsetzung durch den Projektinhaber.
+- **Entschieden:** Branch-Schutz für `staging`. Merge nach `staging` nur über Pull Request, nur nach grüner CI und nach Prüfkommentaren von Test-Agent und Kontrolleur. Force-Push und Löschen gesperrt, wie für `main`. Die Einrichtung im GitHub-Menü macht der Projektinhaber.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
 - **Entschieden (15.12.2026):** Adminbereich: Anmeldung mit eigenem Passwort, Passwort-Hashing und Sitzungen mit den Standardfunktionen von PHP. Kein Fremddienst.
 - **Entschieden (15.12.2026):** Adminbereich: Logo-Upload im Adminbereich (Weg A). Erlaubt sind png, jpg und webp (Groß- und Kleinschreibung egal). Kein SVG. Maximal 2 MB. Der Inhalt der Datei wird geprüft, nicht nur die Endung. Der Upload-Ordner führt keine Skripte aus.
 - **Entschieden (15.12.2026):** Adminbereich: zum Start zwei Konten mit der Rolle Admin. Feinere Rollen später.
 - **Entschieden (15.12.2026):** Adminbereich: Designwerte (Farben, Schriften, Abstände) kommen in Phase 2, nicht in Phase 1.
+- **Entschieden:** Designwerte sind Phase 2. Der Gestaltungs-Code auf `staging` (`core/Gestaltung/`) wird nicht weiterentwickelt und ist in Phase 1 nicht in Benutzung, bis Phase 2 beginnt. Die Schema-Datei kommt bei Wiederaufnahme nach `db/migrations/`. Der Eigentümer der Designwerte (Abschnitt 4) wird bei Phase 2 festgelegt, sofern nicht schon erledigt.
 - **Entschieden (15.12.2026):** Adminbereich: Zuerst nur auf dem Test-Server. Die Produktion bekommt ihn erst nach Abnahme durch den Betreiber und nur über `main`.
-- **Entschieden (15.12.2026):** Datenbank-Benutzer: `vc_web` nur SELECT auf `kern_vereinsdaten` (Startseite). `vc_admin` SELECT, INSERT und UPDATE auf `kern_vereinsdaten` (Adminbereich). `vc_migrate` nur für Migrationen über die Pipeline.
+- **Entschieden (Ergänzung zum Eintrag vom 15.12.2026):** Datenbank-Benutzer (vier):
+  - `vc_web`: nur SELECT auf `kern_vereinsdaten` (Startseite).
+  - `vc_admin`: SELECT, INSERT und UPDATE auf `kern_vereinsdaten` (Adminbereich).
+  - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600).
+  - `vc_migrate`: nur für Migrationen über die Pipeline.
+- **Entschieden (Variante A):** Das Änderungsprotokoll gilt für alle Vereinsangaben (Name, Logo, Kontakt). Es hält Zeitpunkt, Benutzer, alten und neuen Wert fest. Der Protokolleintrag wird in derselben Transaktion geschrieben wie die Änderung.
 - **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Noch nicht umgesetzt.
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
