@@ -175,7 +175,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
-- **Adminbereich, Datenbankrechte (befristete Ausnahme zu Abschnitt 5.2):** `vc_admin` erhält zusätzlich SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse). Die Tabelle gehört dem Kern (Abschnitt 4). Der direkte Schreibzugriff aus dem Adminbereich gilt nur bis zur Kern-Schnittstelle.
+- **Adminbereich, Datenbankrechte (Ausnahme zu Abschnitt 5.2):** `vc_admin` erhält zusätzlich SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse). Die Tabelle gehört dem Kern (Abschnitt 4). Der direkte Schreibzugriff aus dem Adminbereich gilt nur bis zur Kern-Schnittstelle.
 - **Adminbereich, Ratenbremse Anmeldung (Option B, Entscheidung des Betreibers vom 15.12.2026):**
   - 5 Fehlversuche pro Benutzername innerhalb von 15 Minuten führen zu einer Sperre.
   - Die Sperre dauert genau 15 Minuten ab dem fünften Fehlversuch. Weitere Versuche während der Sperre verlängern sie nicht.
