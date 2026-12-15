@@ -69,19 +69,17 @@ pruefe('fuenf Fehlversuche nach Erfolg sperren wieder', vc_admin_sperre_aus_verl
 // 5. Ein Erfolg hebt eine laufende Sperre nicht auf (Sperrpruefung vor Passwortpruefung)
 pruefe('Sperre bleibt bei fuenf Fehlversuchen bis zum Ende bestehen', vc_admin_sperre_aus_verlauf(rb_fehlversuche($fuenf), $start + 900) === true);
 
-// 6. Versuche waehrend der Sperre verlaengern die Sperre nicht
-// Abgewiesene Versuche werden nicht gespeichert, der Verlauf bleibt gleich.
-$waehrendSperre = $fuenf; // Versuche bei $start + 500 und $start + 800 wuerden hier abgewiesen und nicht eingetragen
-pruefe('Sperre endet nicht spaeter, weil waehrend der Sperre Versuche kamen',
-    vc_admin_sperre_aus_verlauf(rb_fehlversuche($waehrendSperre), $sperreEnde - 1) === true);
-pruefe('Sperre endet genau 900 Sekunden nach dem fuenften Fehlversuch, auch mit Versuchen dazwischen',
-    vc_admin_sperre_aus_verlauf(rb_fehlversuche($waehrendSperre), $sperreEnde) === false);
+// 6. Das Sperrende haengt am fuenften Fehlversuch und bleibt dort stehen.
+// Hinweis: Dass abgewiesene Versuche waehrend der Sperre nicht gespeichert werden, prueft dieser
+// Test nicht. Das liegt im Ablauf (web/admin/login.php) und ist nur ueber DB/Testseite pruefbar.
+pruefe('Sperre ist bis 1 Sekunde vor dem Sperrende aktiv', vc_admin_sperre_aus_verlauf(rb_fehlversuche($fuenf), $sperreEnde - 1) === true);
+pruefe('Sperre endet genau 900 Sekunden nach dem fuenften Fehlversuch', vc_admin_sperre_aus_verlauf(rb_fehlversuche($fuenf), $sperreEnde) === false);
 
 // 7. Nach Ablauf von 15 Minuten ab dem fuenften Fehlversuch ist die Sperre beendet
-pruefe('Sperre ist 1 Sekunde vor Ablauf noch aktiv', vc_admin_sperre_aus_verlauf($fuenf, $sperreEnde - 1) === true);
-pruefe('Sperre ist genau nach 15 Minuten beendet', vc_admin_sperre_aus_verlauf($fuenf, $sperreEnde) === false);
-pruefe('Sperre ist nicht ab dem ersten Fehlversuch gerechnet', vc_admin_sperre_aus_verlauf($fuenf, $start + 900) === true);
-$nachAblauf = array_merge($fuenf, [rb_fehl($sperreEnde)]);
+pruefe('Sperre ist 1 Sekunde vor Ablauf noch aktiv', vc_admin_sperre_aus_verlauf(rb_fehlversuche($fuenf), $sperreEnde - 1) === true);
+pruefe('Sperre ist genau nach 15 Minuten beendet', vc_admin_sperre_aus_verlauf(rb_fehlversuche($fuenf), $sperreEnde) === false);
+pruefe('Sperre ist nicht ab dem ersten Fehlversuch gerechnet', vc_admin_sperre_aus_verlauf(rb_fehlversuche($fuenf), $start + 900) === true);
+$nachAblauf = array_merge(rb_fehlversuche($fuenf), [rb_fehl($sperreEnde)]);
 pruefe('nach Ablauf zaehlt ein neuer Fehlversuch allein nicht', vc_admin_sperre_aus_verlauf($nachAblauf, $sperreEnde) === false);
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
