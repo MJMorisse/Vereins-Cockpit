@@ -17,7 +17,7 @@ const KERN_VEREINSDATEN_ERLAUBT = ['name', 'logo_pfad', 'kontakt_email', 'kontak
 
 /*
  * Pruefregel fuer logo_pfad (Konzept 6.3, Keine Freiform).
- * Gueltig ist nur ein relativer Pfad unter uploads/ mit einer der Endungen png, jpg, jpeg, webp
+ * Gueltig ist nur ein relativer Pfad unter uploads/ mit einer der Endungen png, jpg, webp
  * (Gross- und Kleinschreibung der Endung sind erlaubt, z. B. LOGO.PNG oder Logo.Jpg).
  * SVG ist seit 15.12.2026 nicht mehr erlaubt: SVG kann Skripte enthalten (Entscheidung 15.12.2026).
  * Erlaubte Zeichen: Buchstaben, Ziffern, Bindestrich, Unterstrich, Punkt, Schraegstrich.
@@ -32,7 +32,7 @@ function kern_logo_pfad_gueltig(string $pfad): bool
     if (str_contains($pfad, '..')) {
         return false;
     }
-    return preg_match('#^uploads/[A-Za-z0-9_\-./]+\.(?i:png|jpg|jpeg|webp)\z#', $pfad) === 1;
+    return preg_match('#^uploads/[A-Za-z0-9_\-./]+\.(?i:png|jpg|webp)\z#', $pfad) === 1;
 }
 
 /*
@@ -157,7 +157,7 @@ function kern_vereinsdaten_pruefen(array $werte): array
                 if ($text === '') {
                     $bereinigt[$schluessel] = '';
                 } elseif (!kern_logo_pfad_gueltig($text)) {
-                    $fehler[] = 'logo_pfad: ungueltiger Pfad (erlaubt: uploads/ mit png, jpg, jpeg oder webp).';
+                    $fehler[] = 'logo_pfad: ungueltiger Pfad (erlaubt: uploads/ mit png, jpg oder webp).';
                 } else {
                     $bereinigt[$schluessel] = $text;
                 }
@@ -202,6 +202,8 @@ function kern_vereinsdaten_aenderungen(array $alt, array $neu): array
  * kern_vereinsdaten_protokoll, in derselben Transaktion. Der Benutzer ist Pflicht.
  * Ablauf: erst pruefen, bei Fehlern nichts schreiben. Dann eine Transaktion: alte Werte mit FOR UPDATE lesen,
  * Aenderungen ermitteln, nur dann INSERT ... ON DUPLICATE KEY UPDATE und Protokollzeile.
+ * Rueckgabe bei Erfolg: 'alt' enthaelt die Werte vor der Aenderung (schluessel => wert oder null).
+ * Der Aufrufer nutzt sie, um z. B. eine ersetzte Logo-Datei nach dem Commit zu loeschen.
  * Nur INSERT und UPDATE. Fehlerdetails gehen ins error_log, der Aufrufer bekommt nur eine allgemeine Meldung.
  */
 function kern_vereinsdaten_speichern(array $werte, string $benutzer): array
@@ -248,7 +250,7 @@ function kern_vereinsdaten_speichern(array $werte, string $benutzer): array
         }
 
         $pdo->commit();
-        return ['ok' => true, 'fehler' => []];
+        return ['ok' => true, 'fehler' => [], 'alt' => $alt];
     } catch (Throwable $e) {
         if ($pdo instanceof PDO && $pdo->inTransaction()) {
             $pdo->rollBack();
