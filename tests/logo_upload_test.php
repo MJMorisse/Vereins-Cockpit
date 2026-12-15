@@ -170,6 +170,40 @@ pruefe('Alte Datei: absoluter Pfad wird nicht geloescht', kern_logo_alte_datei_l
 pruefe('Alte Datei: falsche Endung wird nicht geloescht', kern_logo_alte_datei_loeschen('uploads/alt.svg', 'uploads/neu.png') === false);
 pruefe('Alte Datei: nicht vorhandene Datei gibt false', kern_logo_alte_datei_loeschen('uploads/gibt_es_nicht.png', 'uploads/neu.png') === false);
 
+// 9b. Positivfall: vorhandene alte Logo-Datei im Upload-Ordner wird geloescht
+$ordner = kern_logo_speicherordner();
+$ordner_angelegt = false;
+if (!is_dir($ordner)) {
+    $ordner_angelegt = @mkdir($ordner, 0750, true);
+}
+pruefe('Test-Upload-Ordner ist verfuegbar', is_dir($ordner));
+if (is_dir($ordner)) {
+    $alt_name = 'ci-test-alt-' . bin2hex(random_bytes(8)) . '.png';
+    $alt_pfad = $ordner . '/' . $alt_name;
+    file_put_contents($alt_pfad, $png);
+    pruefe('Positivfall: Testdatei im Upload-Ordner angelegt', is_file($alt_pfad));
+    $geloescht = kern_logo_alte_datei_loeschen('uploads/' . $alt_name, 'uploads/neu.png');
+    pruefe('Positivfall: Loeschen meldet true', $geloescht === true);
+    pruefe('Positivfall: alte Datei ist danach weg', !file_exists($alt_pfad));
+    if (file_exists($alt_pfad)) {
+        @unlink($alt_pfad);
+    }
+    if ($ordner_angelegt) {
+        @rmdir($ordner);
+    }
+}
+
+// 9c. Negativfall: Pfad ausserhalb des Upload-Ordners wird nicht geloescht
+$aussen = tempnam(sys_get_temp_dir(), 'logo_test_');
+if ($aussen !== false) {
+    file_put_contents($aussen, 'kein Logo');
+    pruefe('Negativfall: absoluter Pfad ausserhalb wird nicht geloescht', kern_logo_alte_datei_loeschen($aussen, 'uploads/neu.png') === false);
+    pruefe('Negativfall: Datei ausserhalb existiert noch (absoluter Pfad)', is_file($aussen));
+    pruefe('Negativfall: Verzeichnissprung auf Datei ausserhalb wird nicht geloescht', kern_logo_alte_datei_loeschen('uploads/../' . basename($aussen), 'uploads/neu.png') === false);
+    pruefe('Negativfall: Datei ausserhalb existiert noch (Verzeichnissprung)', is_file($aussen));
+    @unlink($aussen);
+}
+
 // 10. Upload ohne echte Datei (kein is_uploaded_file) wird abgelehnt
 $r = kern_logo_hochladen(['error' => UPLOAD_ERR_NO_FILE, 'tmp_name' => '', 'name' => 'logo.png', 'size' => 0], 'ci-test');
 pruefe('Upload ohne Datei wird abgelehnt', $r['ok'] === false);
