@@ -14,6 +14,24 @@ declare(strict_types=1);
 const KERN_VEREINSDATEN_ERLAUBT = ['name', 'logo_pfad', 'kontakt_email', 'kontakt_telefon'];
 
 /*
+ * Pruefregel fuer logo_pfad (Konzept 6.3, Keine Freiform).
+ * Gueltig ist nur ein relativer Pfad unter uploads/ mit einer der Endungen png, jpg, jpeg, svg, webp.
+ * Erlaubte Zeichen: Buchstaben, Ziffern, Bindestrich, Unterstrich, Punkt, Schraegstrich.
+ * Verboten sind: ".." (Verzeichnissprung), fuehrender Schraegstrich (absoluter Pfad),
+ * jedes Protokoll wie http:, https:, data:, javascript: (Doppelpunkt ist kein erlaubtes Zeichen).
+ * Die Regex verlangt den Anfang "uploads/", daher sind absolute Pfade und Protokolle schon ausgeschlossen;
+ * das ".."-Verbot wird zusaetzlich ausdruecklich geprueft.
+ * Bei Verstoss wird logo_pfad nicht ausgegeben (die Startseite zeigt dann den Logo-Platzhalter).
+ */
+function kern_logo_pfad_gueltig(string $pfad): bool
+{
+    if (str_contains($pfad, '..')) {
+        return false;
+    }
+    return preg_match('#^uploads/[A-Za-z0-9_\-./]+\.(png|jpg|jpeg|svg|webp)\z#', $pfad) === 1;
+}
+
+/*
  * Liefert die Werte der angefragten Schluessel als Array schluessel => wert.
  * Fehler (Datei fehlt, pdo_mysql fehlt, Datenbank nicht erreichbar) werden ins error_log geschrieben,
  * die Funktion liefert dann ein leeres Array.
@@ -57,6 +75,10 @@ function kern_vereinsdaten_lesen(array $schluessel): array
 
         $ergebnis = [];
         foreach ($stmt->fetchAll() as $zeile) {
+            if ($zeile['schluessel'] === 'logo_pfad' && !kern_logo_pfad_gueltig((string) $zeile['wert'])) {
+                error_log('VC Kern Vereinsdaten: logo_pfad verworfen (Pruefregel verletzt).');
+                continue;
+            }
             if (in_array($zeile['schluessel'], KERN_VEREINSDATEN_ERLAUBT, true)) {
                 $ergebnis[$zeile['schluessel']] = (string) $zeile['wert'];
             }
