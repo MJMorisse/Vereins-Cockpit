@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 // Legt einen Adminzugang in kern_admin_benutzer an. Nur ueber die Kommandozeile.
 // Aufruf auf dem Server: php deploy/admin_anlegen.php
-// Datenbank-Zugang aus /etc/vc/admin-db.env, Schluessel: ADMIN_DB_HOST, ADMIN_DB_NAME,
-// ADMIN_DB_USER, ADMIN_DB_PASS. Keine Zugangsdaten in dieser Datei.
+// Datenbank-Zugang aus /etc/vc/anlegen-db.env (Benutzer vc_anlegen, Datenbank vc_staging).
+// Schluessel: DB_HOST, DB_NAME, DB_USER, DB_PASS. Keine Zugangsdaten in dieser Datei.
 // Das Passwort wird ohne Echo eingegeben, nie als Argument uebergeben und nicht gespeichert.
 
 if (PHP_SAPI !== 'cli') {
@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../web/kern/admin_passwort.php';
 
-const ADMIN_ENV_DATEI = '/etc/vc/admin-db.env';
+const ANLEGEN_ENV_DATEI = '/etc/vc/anlegen-db.env';
 
 function abbruch(string $meldung): void
 {
@@ -42,25 +42,29 @@ function eingabe_ohne_echo(string $aufforderung): string
 /** @return array<string, string> */
 function env_lesen(string $datei): array
 {
+    if (!file_exists($datei)) {
+        abbruch("Die Datei $datei fehlt. Zugang fuer vc_anlegen zuerst auf dem Server einrichten.");
+    }
     if (!is_readable($datei)) {
-        abbruch("Die Datei $datei ist nicht lesbar.");
+        abbruch("Die Datei $datei ist nicht lesbar. Rechte und Benutzer pruefen.");
     }
     if ((fileperms($datei) & 0077) !== 0) {
         fwrite(STDERR, "Warnung: $datei ist fuer andere Benutzer lesbar. Rechte auf 600 setzen.\n");
     }
-    $werte = parse_ini_file($datei, false, INI_SCANNER_RAW);
+    $werte = @parse_ini_file($datei, false, INI_SCANNER_RAW);
     if ($werte === false) {
-        abbruch("Die Datei $datei konnte nicht gelesen werden.");
+        abbruch("Die Datei $datei konnte nicht gelesen werden (Format pruefen).");
     }
-    foreach (['ADMIN_DB_HOST', 'ADMIN_DB_NAME', 'ADMIN_DB_USER', 'ADMIN_DB_PASS'] as $schluessel) {
+    foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $schluessel) {
         if (!isset($werte[$schluessel]) || $werte[$schluessel] === '') {
-            abbruch("In $datei fehlt $schluessel.");
+            // Nur der Schluessselname wird ausgegeben, niemals der Wert.
+            abbruch("In $datei fehlt der Schluessel $schluessel.");
         }
     }
     return $werte;
 }
 
-$werte = env_lesen(ADMIN_ENV_DATEI);
+$werte = env_lesen(ANLEGEN_ENV_DATEI);
 
 fwrite(STDOUT, 'Benutzername: ');
 // Benutzername wird klein geschrieben, bevor er geprueft und gespeichert wird.
@@ -83,8 +87,8 @@ $hash = kern_admin_passwort_hash($passwort);
 unset($passwort, $wiederholung);
 
 try {
-    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $werte['ADMIN_DB_HOST'], $werte['ADMIN_DB_NAME']);
-    $pdo = new PDO($dsn, $werte['ADMIN_DB_USER'], $werte['ADMIN_DB_PASS'], [
+    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $werte['DB_HOST'], $werte['DB_NAME']);
+    $pdo = new PDO($dsn, $werte['DB_USER'], $werte['DB_PASS'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
