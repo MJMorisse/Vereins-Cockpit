@@ -176,7 +176,12 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
 - **Adminbereich, Datenbankrechte (befristete Ausnahme zu Abschnitt 5.2):** `vc_admin` erhält zusätzlich SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse). Die Tabelle gehört dem Kern (Abschnitt 4). Der direkte Schreibzugriff aus dem Adminbereich gilt nur bis zur Kern-Schnittstelle.
-- **Adminbereich, Ratenbremse:** 5 Fehlversuche pro Benutzername innerhalb von 15 Minuten führen zu einer Sperre von 15 Minuten. Ein erfolgreicher Login setzt den Zähler zurück. Die Sperre gilt pro Benutzername, nicht pro IP. Dieser Punkt ist eine bekannte Einschränkung.
+- **Adminbereich, Ratenbremse Anmeldung (Option B, Entscheidung des Betreibers vom 15.12.2026):**
+  - 5 Fehlversuche pro Benutzername innerhalb von 15 Minuten führen zu einer Sperre.
+  - Die Sperre dauert genau 15 Minuten ab dem fünften Fehlversuch. Weitere Versuche während der Sperre verlängern sie nicht.
+  - Versuche während der Sperre werden abgewiesen, ohne als Fehlversuch gezählt zu werden. Das richtige Passwort wird während der Sperre ebenfalls abgewiesen.
+  - Ein erfolgreicher Login setzt den Zähler zurück. Ein Erfolg hebt eine laufende Sperre nicht auf.
+  - Die Sperre gilt pro Benutzername, nicht pro IP-Adresse.
 - **Adminbereich, bekannte Restrisiken Anmeldung:**
-  - Zählen und Eintragen der Fehlversuche sind nicht atomar (gleichzeitige Anfragen).
-  - Eine Sperre pro Benutzername kann von Dritten ausgelöst werden.
+  - Ein Dritter kann einen Benutzernamen sperren.
+  - Die Prüfung ist nicht atomar. Bei gleichzeitigen Versuchen sind Abweichungen möglich.
