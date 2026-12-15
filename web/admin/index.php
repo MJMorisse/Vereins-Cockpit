@@ -7,6 +7,7 @@ $benutzer = vc_admin_angemeldet();
 if ($benutzer === null) {
     vc_admin_weiterleiten('login.php');
 }
+$token = vc_admin_csrf_token();
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html>
@@ -19,6 +20,9 @@ header('Cache-Control: no-store');
 </head>
 <body>
 <p>Angemeldet als <?= htmlspecialchars($benutzer, ENT_QUOTES, 'UTF-8') ?></p>
-<p><a href="logout.php">Abmelden</a></p>
+<form method="post" action="logout.php">
+  <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+  <button type="submit">Abmelden</button>
+</form>
 </body>
 </html>
