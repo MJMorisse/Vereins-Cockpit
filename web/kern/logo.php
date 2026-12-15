@@ -7,6 +7,7 @@ declare(strict_types=1);
  * ueber web/logo_anzeigen.php, das den Inhaltstyp selbst setzt. Dadurch ist keine Aenderung an der
  * Webserver-Konfiguration noetig und im Upload-Ordner wird nichts ausgefuehrt.
  * Schreibweg fuer den Pfad: kern_vereinsdaten_speichern() in vereinsdaten.php (Protokoll in derselben Transaktion).
+ * Stand-Pruefung: $erwartet ist Pflicht und ist der logo_pfad, den der Benutzer beim Oeffnen gesehen hat (Konzept 5, Punkt 5).
  */
 
 require_once __DIR__ . '/vereinsdaten.php';
@@ -83,11 +84,16 @@ function kern_logo_pruefen(string $dateiname, int $groesse, string $inhalt): arr
 /**
  * Speichert die geprueften Bytes unter zufaelligem Namen und traegt den Pfad ueber die Kern-Schnittstelle ein.
  * Reihenfolge: neue Datei sichern, Datenbank und Protokoll in einer Transaktion, erst nach erfolgreichem
- * Commit die alte Datei loeschen. Schlaegt das Eintragen fehl, wird die neue Datei wieder entfernt.
- * @return array{ok:bool,fehler:list<string>}
+ * Commit die alte Datei loeschen. Schlaegt das Eintragen fehl (auch durch Stand-Abweichung), wird die neue Datei wieder entfernt.
+ * Ein leerer $erwartet wird abgelehnt, bevor eine Datei geschrieben wird.
+ * @param array $erwartet Stand beim Oeffnen, z. B. ['logo_pfad' => 'uploads/alt.png'] (Pflicht, nicht leer)
+ * @return array{ok:bool,fehler:list<string>,pfad?:string}
  */
-function kern_logo_speichern(string $inhalt, string $endung, string $benutzer): array
+function kern_logo_speichern(string $inhalt, string $endung, string $benutzer, array $erwartet): array
 {
+    if ($erwartet === []) {
+        return ['ok' => false, 'fehler' => ['Der Stand des Logos fehlt: Das Logo wurde nicht gespeichert. Bitte laden Sie die Seite neu.']];
+    }
     $ordner = kern_logo_speicherordner();
     if (!is_dir($ordner) || !is_writable($ordner)) {
         error_log('VC Kern Logo: Speicherordner fehlt oder ist nicht beschreibbar.');
@@ -100,14 +106,14 @@ function kern_logo_speichern(string $inhalt, string $endung, string $benutzer): 
         return ['ok' => false, 'fehler' => ['Das Logo konnte nicht gespeichert werden.']];
     }
     $neu = 'uploads/' . $name;
-    $ergebnis = kern_vereinsdaten_speichern(['logo_pfad' => $neu], $benutzer);
+    $ergebnis = kern_vereinsdaten_speichern(['logo_pfad' => $neu], $benutzer, $erwartet);
     if ($ergebnis['ok'] !== true) {
         @unlink($ziel);
         return ['ok' => false, 'fehler' => $ergebnis['fehler']];
     }
     $alt = $ergebnis['alt']['logo_pfad'] ?? null;
     kern_logo_alte_datei_loeschen(is_string($alt) ? $alt : null, $neu);
-    return ['ok' => true, 'fehler' => []];
+    return ['ok' => true, 'fehler' => [], 'pfad' => $neu];
 }
 
 /**
@@ -136,9 +142,10 @@ function kern_logo_alte_datei_loeschen(?string $alt, string $neu): bool
  * Vollstaendiger Upload-Ablauf fuer ein Element aus $_FILES.
  * Anmeldung und CSRF-Pruefung macht der Aufrufer (web/admin/logo.php).
  * @param array<string,mixed> $datei
- * @return array{ok:bool,fehler:list<string>}
+ * @param array $erwartet Stand beim Oeffnen (Pflicht, siehe kern_logo_speichern)
+ * @return array{ok:bool,fehler:list<string>,pfad?:string}
  */
-function kern_logo_hochladen(array $datei, string $benutzer): array
+function kern_logo_hochladen(array $datei, string $benutzer, array $erwartet): array
 {
     $fehler = ['Die Datei konnte nicht hochgeladen werden.'];
     if (($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -156,7 +163,7 @@ function kern_logo_hochladen(array $datei, string $benutzer): array
     if ($pruefung['ok'] !== true) {
         return ['ok' => false, 'fehler' => $pruefung['fehler']];
     }
-    return kern_logo_speichern($inhalt, (string) $pruefung['endung'], $benutzer);
+    return kern_logo_speichern($inhalt, (string) $pruefung['endung'], $benutzer, $erwartet);
 }
 
 /** Inhaltstyp zur Endung der gespeicherten Datei. */

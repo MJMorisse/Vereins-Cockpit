@@ -69,12 +69,13 @@ pruefe('logo_pfad mit svg ergibt Fehler in der Pruefung', $e['fehler'] !== []);
 $e = kern_vereinsdaten_pruefen(['farbe_primaer' => '#1f4e79']);
 pruefe('unbekannter Schluessel ist ein Fehler', $e['fehler'] !== []);
 
-// 6. Speichern bricht bei Pruefungsfehlern ab, bevor eine Verbindung aufgebaut wird
-$r = kern_vereinsdaten_speichern(['name' => ''], 'ci-test'); // ci-test: Testwert, kein echter Benutzer
+// 6. Speichern bricht bei Pruefungsfehlern ab, bevor eine Verbindung aufgebaut wird.
+// Stand ist hier nur Pflichtargument; die Pruefung der Werte greift vor jeder Verbindung.
+$r = kern_vereinsdaten_speichern(['name' => ''], 'ci-test', ['name' => null]); // ci-test: Testwert, kein echter Benutzer
 pruefe('speichern: Pruefungsfehler ergibt ok=false', $r['ok'] === false && $r['fehler'] !== []);
 
-echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
+echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . ' fehlgeschlagen.' . PHP_EOL;
 foreach ($fehlgeschlagen as $name) {
-    echo 'FEHLER: ' . $name . "\n";
+    echo 'FEHLER: ' . $name . PHP_EOL;
 }
 exit($fehlgeschlagen === [] ? 0 : 1);
