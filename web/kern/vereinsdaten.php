@@ -7,7 +7,8 @@ declare(strict_types=1);
  * Dies ist die einzige Stelle mit SQL auf kern_vereinsdaten. Bausteine und Seiten lesen ueber
  * kern_vereinsdaten_lesen() und greifen nicht selbst auf die Tabelle zu.
  * Konzept: Abschnitt 4 (Besitzer der Datentypen) und Abschnitt 6.4 (Bausteine lesen ueber die Schnittstelle des Besitzers).
- * Zugangsdaten: /etc/vc/web-db.env (nicht im Code). Nur lesender Zugriff (SELECT).
+ * Zugangsdaten: /etc/vc/web-db.env (nicht im Code), Lesen nur per SELECT.
+ * Schreiben: kern_vereinsdaten_speichern() ueber /etc/vc/admin-db.env (Konto vc_admin), siehe dort.
  */
 
 /* Whitelist: nur diese Schluessel duerfen gelesen werden. Alle anderen werden verworfen. */
@@ -15,8 +16,9 @@ const KERN_VEREINSDATEN_ERLAUBT = ['name', 'logo_pfad', 'kontakt_email', 'kontak
 
 /*
  * Pruefregel fuer logo_pfad (Konzept 6.3, Keine Freiform).
- * Gueltig ist nur ein relativer Pfad unter uploads/ mit einer der Endungen png, jpg, jpeg, svg, webp
+ * Gueltig ist nur ein relativer Pfad unter uploads/ mit einer der Endungen png, jpg, jpeg, webp
  * (Gross- und Kleinschreibung der Endung sind erlaubt, z. B. LOGO.PNG oder Logo.Jpg).
+ * SVG ist seit 15.12.2026 nicht mehr erlaubt: SVG kann Skripte enthalten (Entscheidung 15.12.2026).
  * Erlaubte Zeichen: Buchstaben, Ziffern, Bindestrich, Unterstrich, Punkt, Schraegstrich.
  * Verboten sind: ".." (Verzeichnissprung), fuehrender Schraegstrich (absoluter Pfad),
  * jedes Protokoll wie http:, https:, data:, javascript: (Doppelpunkt ist kein erlaubtes Zeichen).
@@ -29,7 +31,7 @@ function kern_logo_pfad_gueltig(string $pfad): bool
     if (str_contains($pfad, '..')) {
         return false;
     }
-    return preg_match('#^uploads/[A-Za-z0-9_\-./]+\.(?i:png|jpg|jpeg|svg|webp)\z#', $pfad) === 1;
+    return preg_match('#^uploads/[A-Za-z0-9_\-./]+\.(?i:png|jpg|jpeg|webp)\z#', $pfad) === 1;
 }
 
 /*
@@ -89,4 +91,134 @@ function kern_vereinsdaten_lesen(array $schluessel): array
         error_log('VC Kern Vereinsdaten DB-Fehler: ' . $e->getMessage());
         return [];
     }
+}
+
+/*
+ * Prueft die Vereinsangaben vor dem Speichern. Reine Logik, ohne Datenbank.
+ * Rueckgabe: ['werte' => bereinigtes Array (nur gueltige Schluessel), 'fehler' => Liste von Meldungen].
+ * Unbekannte Schluessel sind ein Fehler (werden nicht stillschweigend verworfen).
+ * Leere Werte bleiben leer (''); das Speichern macht daraus NULL. Es wird nie geloescht.
+ */
+function kern_vereinsdaten_pruefen(array $werte): array
+{
+    $bereinigt = [];
+    $fehler = [];
+
+    foreach ($werte as $schluessel => $wert) {
+        if (!is_string($schluessel) || !in_array($schluessel, KERN_VEREINSDATEN_ERLAUBT, true)) {
+            $fehler[] = 'Unbekannter Schluessel: ' . (is_scalar($schluessel) ? (string) $schluessel : '?');
+            continue;
+        }
+        if ($wert !== null && !is_string($wert)) {
+            $fehler[] = $schluessel . ': ungueltiger Typ.';
+            continue;
+        }
+        $text = trim((string) $wert);
+
+        switch ($schluessel) {
+            case 'name':
+                if ($text === '') {
+                    $fehler[] = 'name darf nicht leer sein.';
+                } elseif (!mb_check_encoding($text, 'UTF-8') || mb_strlen($text, 'UTF-8') > 100) {
+                    $fehler[] = 'name: hoechstens 100 Zeichen.';
+                } elseif (preg_match('/\p{Cc}/u', $text) === 1) {
+                    $fehler[] = 'name: Steuerzeichen sind nicht erlaubt.';
+                } elseif (strpbrk($text, '<>') !== false) {
+                    $fehler[] = 'name: spitze Klammern sind nicht erlaubt.';
+                } else {
+                    $bereinigt[$schluessel] = $text;
+                }
+                break;
+
+            case 'kontakt_email':
+                if ($text === '') {
+                    $bereinigt[$schluessel] = '';
+                } elseif (strlen($text) > 254 || filter_var($text, FILTER_VALIDATE_EMAIL) === false) {
+                    $fehler[] = 'kontakt_email ist keine gueltige E-Mail-Adresse (maximal 254 Zeichen).';
+                } else {
+                    $bereinigt[$schluessel] = $text;
+                }
+                break;
+
+            case 'kontakt_telefon':
+                if ($text === '') {
+                    $bereinigt[$schluessel] = '';
+                } elseif (mb_strlen($text, 'UTF-8') > 30) {
+                    $fehler[] = 'kontakt_telefon: hoechstens 30 Zeichen.';
+                } elseif (preg_match('/\A[0-9 +\-\/()]+\z/', $text) !== 1) {
+                    $fehler[] = 'kontakt_telefon: nur Ziffern, Leerzeichen, +, -, / sowie ( und ) sind erlaubt.';
+                } else {
+                    $bereinigt[$schluessel] = $text;
+                }
+                break;
+
+            case 'logo_pfad':
+                if ($text === '') {
+                    $bereinigt[$schluessel] = '';
+                } elseif (!kern_logo_pfad_gueltig($text)) {
+                    $fehler[] = 'logo_pfad: ungueltiger Pfad (erlaubt: uploads/ mit png, jpg, jpeg oder webp).';
+                } else {
+                    $bereinigt[$schluessel] = $text;
+                }
+                break;
+        }
+    }
+
+    return ['werte' => $bereinigt, 'fehler' => $fehler];
+}
+
+/*
+ * Schreibfunktion fuer Vereinsangaben.
+ * Eigentuemer: Kern. Schreibweg laut Konzept 5.2.
+ * Zugang: vc_admin, Zugangsdaten aus /etc/vc/admin-db.env (nicht im Code).
+ * Protokoll (Konzept 5, Punkt 4) folgt in einem eigenen Schritt mit Migration und Rechten.
+ * Ablauf: erst pruefen, bei Fehlern nichts schreiben. Dann eine Transaktion mit INSERT ... ON DUPLICATE KEY UPDATE.
+ * Nur INSERT und UPDATE. Fehlerdetails gehen ins error_log, der Aufrufer bekommt nur eine allgemeine Meldung.
+ */
+function kern_vereinsdaten_speichern(array $werte): array
+{
+    $pruefung = kern_vereinsdaten_pruefen($werte);
+    if ($pruefung['fehler'] !== []) {
+        return ['ok' => false, 'fehler' => $pruefung['fehler']];
+    }
+
+    $pdo = null;
+    try {
+        $pdo = _kern_vereinsdaten_admin_verbindung();
+        $pdo->beginTransaction();
+        $stmt = $pdo->prepare(
+            'INSERT INTO kern_vereinsdaten (schluessel, wert) VALUES (?, ?) ON DUPLICATE KEY UPDATE wert = VALUES(wert)'
+        );
+        foreach ($pruefung['werte'] as $schluessel => $wert) {
+            $stmt->execute([$schluessel, $wert === '' ? null : $wert]);
+        }
+        $pdo->commit();
+        return ['ok' => true, 'fehler' => []];
+    } catch (Throwable $e) {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('VC Kern Vereinsdaten Schreibfehler: ' . $e->getMessage());
+        return ['ok' => false, 'fehler' => ['Die Vereinsdaten konnten nicht gespeichert werden.']];
+    }
+}
+
+/*
+ * Private Hilfsfunktion (nur fuer kern_vereinsdaten_speichern). Eigene Verbindung mit vc_admin,
+ * getrennt von der Lese-Verbindung oben. Wirft bei fehlender Datei oder Verbindungsproblem eine Exception.
+ */
+function _kern_vereinsdaten_admin_verbindung(): PDO
+{
+    $cfg = @parse_ini_file('/etc/vc/admin-db.env');
+    if ($cfg === false) {
+        throw new RuntimeException('admin-db.env nicht lesbar.');
+    }
+    $dsn = 'mysql:host=' . ($cfg['DB_HOST'] ?? 'localhost')
+         . ';dbname=' . ($cfg['DB_NAME'] ?? '')
+         . ';charset=utf8mb4';
+    return new PDO($dsn, $cfg['DB_USER'] ?? '', $cfg['DB_PASS'] ?? '', [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ]);
 }
