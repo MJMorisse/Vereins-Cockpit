@@ -159,6 +159,12 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Offen:** Branch-Schutz für `staging` einrichten (Pull Request erforderlich, Force-Push und Löschen gesperrt, wie für `main`). Umsetzung durch den Projektinhaber.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
+- **Entschieden (15.12.2026):** Adminbereich: Anmeldung mit eigenem Passwort, Passwort-Hashing und Sitzungen mit den Standardfunktionen von PHP. Kein Fremddienst.
+- **Entschieden (15.12.2026):** Adminbereich: Logo-Upload im Adminbereich (Weg A). Erlaubt sind png, jpg und webp (Groß- und Kleinschreibung egal). Kein SVG. Maximal 2 MB. Der Inhalt der Datei wird geprüft, nicht nur die Endung. Der Upload-Ordner führt keine Skripte aus.
+- **Entschieden (15.12.2026):** Adminbereich: zum Start zwei Konten mit der Rolle Admin. Feinere Rollen später.
+- **Entschieden (15.12.2026):** Adminbereich: Designwerte (Farben, Schriften, Abstände) kommen in Phase 2, nicht in Phase 1.
+- **Entschieden (15.12.2026):** Adminbereich: Zuerst nur auf dem Test-Server. Die Produktion bekommt ihn erst nach Abnahme durch den Betreiber und nur über `main`.
+- **Entschieden (15.12.2026):** Datenbank-Benutzer: `vc_web` nur SELECT auf `kern_vereinsdaten` (Startseite). `vc_admin` SELECT, INSERT und UPDATE auf `kern_vereinsdaten` (Adminbereich). `vc_migrate` nur für Migrationen über die Pipeline.
 - **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Noch nicht umgesetzt.
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
