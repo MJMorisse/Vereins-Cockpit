@@ -12,7 +12,26 @@ if (PHP_SAPI !== 'cli') {
     exit("Nur ueber die Kommandozeile ausfuehrbar.\n");
 }
 
-require_once __DIR__ . '/../web/kern/admin_passwort.php';
+// Ladepfad fuer admin_passwort.php: Repo-Layout (web/kern/) zuerst, dann Server-Layout (public/kern/).
+// Der Deploy-Workflow kopiert web/ nach public/. Vor jeder Datenbankarbeit pruefen.
+$kern_kandidaten = [
+    __DIR__ . '/../web/kern/admin_passwort.php',
+    __DIR__ . '/../public/kern/admin_passwort.php',
+];
+$kern_datei = null;
+foreach ($kern_kandidaten as $kandidat) {
+    if (is_file($kandidat)) {
+        $kern_datei = $kandidat;
+        break;
+    }
+}
+if ($kern_datei === null) {
+    fwrite(STDERR, "Fehler: admin_passwort.php nicht gefunden. Geprueft wurden:\n"
+        . "  " . $kern_kandidaten[0] . "\n"
+        . "  " . $kern_kandidaten[1] . "\n");
+    exit(1);
+}
+require_once $kern_datei;
 
 const ANLEGEN_ENV_DATEI = '/etc/vc/anlegen-db.env';
 
