@@ -87,7 +87,7 @@ foreach (['id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY', 'schluessel VAR
 }
 pruefe('Migration enthaelt keine verbotenen Woerter', preg_match('/DROP|DELETE|TRUNCATE/i', $sql) !== 1);
 
-echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
+echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
 }
