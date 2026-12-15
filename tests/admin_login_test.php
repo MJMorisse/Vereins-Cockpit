@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+// Tests fuer web/admin/anmeldung_lib.php: Passwortpruefung, CSRF-Token, Sperrlogik, Konfig-Datei.
+// Ausfuehrung: php tests/admin_login_test.php
+// Keine Datenbank, keine Sitzung. Testpasswoerter sind Platzhalter, keine echten Zugangsdaten.
+
+require_once __DIR__ . '/../web/admin/anmeldung_lib.php';
+
+$fehlgeschlagen = [];
+$anzahl = 0;
+
+function pruefe(string $name, bool $bedingung): void
+{
+    global $fehlgeschlagen, $anzahl;
+    $anzahl++;
+    if (!$bedingung) {
+        $fehlgeschlagen[] = $name;
+    }
+}
+
+// 1. Passwortpruefung (password_verify ueber vc_admin_anmeldung_erlaubt)
+$klar = 'Testpasswort-1234';
+$hash = password_hash($klar, PASSWORD_DEFAULT);
+$aktiv = ['id' => 1, 'benutzername' => 'admin1', 'passwort_hash' => $hash, 'aktiv' => '1'];
+$inaktiv = ['id' => 2, 'benutzername' => 'admin2', 'passwort_hash' => $hash, 'aktiv' => '0'];
+
+pruefe('Erfolg: aktiv und richtiges Passwort', vc_admin_anmeldung_erlaubt($aktiv, $klar) === true);
+pruefe('Fehler: falsches Passwort', vc_admin_anmeldung_erlaubt($aktiv, 'Testpasswort-1235') === false);
+pruefe('Fehler: leeres Passwort', vc_admin_anmeldung_erlaubt($aktiv, '') === false);
+pruefe('inaktiv: richtiges Passwort wird abgelehnt', vc_admin_anmeldung_erlaubt($inaktiv, $klar) === false);
+pruefe('inaktiv: falsches Passwort wird abgelehnt', vc_admin_anmeldung_erlaubt($inaktiv, 'falsch-falsch-123') === false);
+pruefe('unbekanntes Konto wird abgelehnt', vc_admin_anmeldung_erlaubt(null, $klar) === false);
+pruefe('leerer Hash wird abgelehnt', vc_admin_anmeldung_erlaubt(['aktiv' => 1, 'passwort_hash' => ''], $klar) === false);
+pruefe('aktiv als int 1 wird akzeptiert', vc_admin_anmeldung_erlaubt(['aktiv' => 1, 'passwort_hash' => $hash], $klar) === true);
+
+// 2. CSRF-Token
+$token = bin2hex(random_bytes(32));
+pruefe('CSRF: passender Token wird akzeptiert', vc_admin_csrf_pruefen($token, $token) === true);
+pruefe('CSRF: falscher Token wird abgelehnt', vc_admin_csrf_pruefen(bin2hex(random_bytes(32)), $token) === false);
+pruefe('CSRF: fehlender gesendeter Token wird abgelehnt', vc_admin_csrf_pruefen(null, $token) === false);
+pruefe('CSRF: leerer gesendeter Token wird abgelehnt', vc_admin_csrf_pruefen('', $token) === false);
+pruefe('CSRF: fehlender Sitzungs-Token wird abgelehnt', vc_admin_csrf_pruefen($token, null) === false);
+pruefe('CSRF: leerer Sitzungs-Token wird abgelehnt', vc_admin_csrf_pruefen('', '') === false);
+
+// 3. Sperrlogik (rein, ohne Datenbank, Zeit als Parameter)
+$t0 = 1_000_000;
+$v = [];
+for ($i = 1; $i <= 4; $i++) {
+    $v = vc_admin_fehlversuch_verbuchen($v, 'anna', $t0);
+}
+pruefe('Sperre: nach 4 Fehlversuchen noch nicht gesperrt', vc_admin_sperre_aktiv($v, 'anna', $t0) === false);
+$v = vc_admin_fehlversuch_verbuchen($v, 'anna', $t0);
+pruefe('Sperre: nach 5 Fehlversuchen gesperrt', vc_admin_sperre_aktiv($v, 'anna', $t0) === true);
+pruefe('Sperre: 14 Minuten nach Sperre noch aktiv', vc_admin_sperre_aktiv($v, 'anna', $t0 + 840) === true);
+pruefe('Sperre: nach 15 Minuten aufgehoben', vc_admin_sperre_aktiv($v, 'anna', $t0 + 900) === false);
+pruefe('Sperre: anderer Benutzername ist nicht gesperrt', vc_admin_sperre_aktiv($v, 'bernd', $t0) === false);
+
+$v2 = vc_admin_fehlversuch_verbuchen($v, 'anna', $t0 + 900);
+pruefe('Sperre: nach Ablauf beginnt die Zaehlung neu (1. Fehler sperrt nicht)', vc_admin_sperre_aktiv($v2, 'anna', $t0 + 900) === false);
+
+$v3 = vc_admin_fehlversuche_loeschen($v, 'anna');
+pruefe('Sperre: Erfolg loescht die Zaehlung', vc_admin_sperre_aktiv($v3, 'anna', $t0) === false);
+
+// 4. Konfig-Datei /etc/vc/admin-db.env (Pfad als Parameter, Datei im temporaeren Verzeichnis)
+pruefe('Konfig: fehlende Datei ergibt null', vc_admin_db_konfig('/nicht/vorhanden/admin-db.env') === null);
+
+$tmp = tempnam(sys_get_temp_dir(), 'vcenv');
+file_put_contents($tmp, "# Kommentar\nDB_HOST=localhost\nDB_NAME=vc_test\nDB_USER=vc_admin\nDB_PASS=platzhalter\n");
+$k = vc_admin_db_konfig($tmp);
+pruefe('Konfig: vollstaendige Datei wird gelesen', $k !== null && $k['host'] === 'localhost' && $k['name'] === 'vc_test' && $k['user'] === 'vc_admin' && $k['pass'] === 'platzhalter');
+
+file_put_contents($tmp, "DB_HOST=localhost\nDB_NAME=vc_test\nDB_USER=vc_admin\n");
+pruefe('Konfig: fehlender Schluessel DB_PASS ergibt null', vc_admin_db_konfig($tmp) === null);
+unlink($tmp);
+
+// 5. Benutzername normalisieren (bereits im Kern getestet, hier nur fuer die Anmeldung)
+pruefe('Anmeldung: Anna wird als anna gesucht', kern_admin_benutzername_normalisieren(' Anna ') === 'anna');
+
+echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
+foreach ($fehlgeschlagen as $name) {
+    echo 'FEHLER: ' . $name . "\n";
+}
+exit($fehlgeschlagen === [] ? 0 : 1);
