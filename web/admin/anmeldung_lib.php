@@ -194,24 +194,6 @@ function vc_admin_anmeldung_erlaubt(?array $zeile, string $passwort): bool
 }
 
 /**
- * Reine Sperrlogik, ohne Datenbank. Zeit als Unix-Sekunden.
- *
- * Gesperrt, wenn im Fenster (letzte 15 Minuten) mindestens VC_ADMIN_FEHLVERSUCHE_MAX
- * Fehlversuche liegen UND es seit Fensterbeginn keinen erfolgreichen Versuch gab.
- *
- * @param int      $fehlschlaege    Anzahl fehlgeschlagener Versuche im Fenster
- * @param int|null $letzterErfolg   Zeitpunkt des letzten erfolgreichen Versuchs oder null
- * @param int      $fensterBeginn   Beginn des Fensters (jetzt minus 15 Minuten)
- */
-function vc_admin_ist_gesperrt(int $fehlschlaege, ?int $letzterErfolg, int $fensterBeginn): bool
-{
-    if ($letzterErfolg !== null && $letzterErfolg >= $fensterBeginn) {
-        return false;
-    }
-    return $fehlschlaege >= VC_ADMIN_FEHLVERSUCHE_MAX;
-}
-
-/**
  * Traegt einen Versuch in kern_admin_anmeldeversuche ein (erfolgreich 0 oder 1).
  * Gilt fuer bekannte und unbekannte Benutzernamen gleich.
  */
@@ -224,25 +206,84 @@ function vc_admin_versuch_eintragen(PDO $pdo, string $name, bool $erfolgreich, i
 }
 
 /**
- * Liest Fehlversuche im Fenster und den letzten Erfolg aus der Tabelle und wertet sie aus.
+ * Sperrentscheidung nach der Ratenbremse (je Benutzername). Reine Funktion, Zeit als Unix-Sekunden.
+ *
+ * Gesperrt, wenn die letzten VC_ADMIN_FEHLVERSUCHE_MAX Fehlversuche nach dem letzten Erfolg
+ * innerhalb von VC_ADMIN_SPERRE_SEKUNDEN liegen. Die Sperre endet genau VC_ADMIN_SPERRE_SEKUNDEN
+ * nach dem juengsten dieser Fehlversuche. Abgewiesene Versuche werden nicht gespeichert
+ * und verlaengern die Sperre daher nie.
+ *
+ * @param list<array{erfolgreich:bool,zeit:int}> $verlauf Versuche, aelteste zuerst
+ */
+function vc_admin_sperre_aus_verlauf(array $verlauf, int $jetzt): bool
+{
+    $fehlzeiten = [];
+    for ($i = count($verlauf) - 1; $i >= 0; $i--) {
+        if ($verlauf[$i]['erfolgreich']) {
+            break;
+        }
+        $fehlzeiten[] = $verlauf[$i]['zeit'];
+    }
+    return vc_admin_sperre_aktiv($fehlzeiten, $jetzt);
+}
+
+/**
+ * Kern der Sperrlogik auf den Fehlzeiten nach dem letzten Erfolg. Reine Funktion.
+ *
+ * @param list<int> $fehlzeiten Zeitpunkte der Fehlversuche nach dem letzten Erfolg (beliebige Reihenfolge)
+ */
+function vc_admin_sperre_aktiv(array $fehlzeiten, int $jetzt): bool
+{
+    sort($fehlzeiten, SORT_NUMERIC);
+    $anzahl = count($fehlzeiten);
+    if ($anzahl < VC_ADMIN_FEHLVERSUCHE_MAX) {
+        return false;
+    }
+    $ausloeser = $fehlzeiten[$anzahl - 1];
+    $erster = $fehlzeiten[$anzahl - VC_ADMIN_FEHLVERSUCHE_MAX];
+    if ($ausloeser - $erster > VC_ADMIN_SPERRE_SEKUNDEN) {
+        return false;
+    }
+    return $jetzt < $ausloeser + VC_ADMIN_SPERRE_SEKUNDEN;
+}
+
+/**
+ * Wertet die Versuchszeilen aus. Reine Funktion, keine Datenbank.
+ * Erwartet die Zeilen so, wie die Abfrage sie liefert (neueste zuerst), und gibt sie aelteste zuerst zurueck.
+ * Ein nicht lesbarer Zeitstempel wirft PDOException. Im Anmeldeablauf (login.php) wird das wie jeder andere
+ * Datenbankfehler behandelt: Meldung "nicht verfuegbar", keine Sperre, Protokoll ohne Zeitstempel-Inhalt.
+ *
+ * @param list<array<string,mixed>> $zeilen
+ * @return list<array{erfolgreich:bool,zeit:int}>
+ * @throws PDOException bei unlesbarem Zeitstempel
+ */
+function vc_admin_verlauf_aus_zeilen(array $zeilen): array
+{
+    $verlauf = [];
+    foreach (array_reverse($zeilen) as $zeile) {
+        $zeit = strtotime((string) ($zeile['zeitpunkt'] ?? ''));
+        if ($zeit === false) {
+            throw new PDOException('Zeitstempel in den Anmeldeversuchen ist nicht lesbar.');
+        }
+        $verlauf[] = ['erfolgreich' => ((int) ($zeile['erfolgreich'] ?? 0)) === 1, 'zeit' => $zeit];
+    }
+    return $verlauf;
+}
+
+/**
+ * Liest die fuenf juengsten Versuche des Benutzernamens und wertet sie aus. Nur SELECT.
+ * Ein Erfolg unter diesen fuenf beendet die Zaehlung, daher reichen fuenf Zeilen.
+ * Wirft PDOException, wenn ein Zeitstempel nicht lesbar ist (siehe vc_admin_verlauf_aus_zeilen).
  */
 function vc_admin_sperre_pruefen(PDO $pdo, string $name, int $jetzt): bool
 {
-    $fensterBeginn = $jetzt - VC_ADMIN_SPERRE_SEKUNDEN;
     $stmt = $pdo->prepare(
-        'SELECT COUNT(*) AS anzahl FROM kern_admin_anmeldeversuche WHERE benutzername = ? AND erfolgreich = 0 AND zeitpunkt >= ?'
-    );
-    $stmt->execute([$name, date('Y-m-d H:i:s', $fensterBeginn)]);
-    $anzahl = (int) (($stmt->fetch(PDO::FETCH_ASSOC) ?: [])['anzahl'] ?? 0);
-
-    $stmt = $pdo->prepare(
-        'SELECT MAX(zeitpunkt) AS letzter FROM kern_admin_anmeldeversuche WHERE benutzername = ? AND erfolgreich = 1'
+        'SELECT erfolgreich, zeitpunkt FROM kern_admin_anmeldeversuche WHERE benutzername = ? ORDER BY id DESC LIMIT 5'
     );
     $stmt->execute([$name]);
-    $letztesText = (($stmt->fetch(PDO::FETCH_ASSOC) ?: [])['letzter'] ?? null);
-    $letzter = is_string($letztesText) ? strtotime($letztesText) : false;
+    $zeilen = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    return vc_admin_ist_gesperrt($anzahl, $letzter === false ? null : $letzter, $fensterBeginn);
+    return vc_admin_sperre_aus_verlauf(vc_admin_verlauf_aus_zeilen($zeilen), $jetzt);
 }
 
 /** Gilt fuer die Abmeldung: nur POST mit gueltigem CSRF-Token. */

@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $pdo = vc_admin_db_verbinden($konfig);
                     if (vc_admin_sperre_pruefen($pdo, $name, $jetzt)) {
-                        vc_admin_versuch_eintragen($pdo, $name, false, $jetzt);
+                        // Abweisung ohne Eintrag: Versuche waehrend der Sperre aendern die Sperre nicht.
                         $meldung = VC_ADMIN_MELDUNG_GESPERRT;
                     } else {
                         $stmt = $pdo->prepare(
