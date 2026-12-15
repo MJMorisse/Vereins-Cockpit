@@ -4,6 +4,7 @@ declare(strict_types=1);
 /*
  * Startseite. Vereinsangaben kommen ausschliesslich ueber die Kern-Schnittstelle
  * web/kern/vereinsdaten.php (Konzept Abschnitt 6.4). Diese Seite fuehrt kein eigenes SQL aus.
+ * Das Logo wird ueber web/logo_anzeigen.php ausgeliefert (Datei liegt ausserhalb des Webroots).
  */
 require_once __DIR__ . '/kern/vereinsdaten.php';
 
@@ -132,7 +133,7 @@ footer .fuss-inhalt {
 <header>
   <div class="logo" role="img" aria-label="Logo-Platzhalter">
 <?php if ($logoPfad !== ''): ?>
-    <img src="<?= htmlspecialchars($logoPfad, ENT_QUOTES, 'UTF-8') ?>" alt="Logo <?= $vereinsname ?>">
+    <img src="logo_anzeigen.php" alt="Logo <?= $vereinsname ?>">
 <?php else: ?>
     Logo
 <?php endif; ?>
