@@ -40,6 +40,21 @@ function rb_fehlversuche(array $zeiten): array
     return array_map(static fn (int $z): array => rb_fehl($z), $zeiten);
 }
 
+/**
+ * Liefert die Fehlermeldung, wenn die Auswertung eine PDOException wirft, sonst null.
+ *
+ * @param list<array<string,mixed>> $zeilen
+ */
+function rb_zeitfehler(array $zeilen): ?string
+{
+    try {
+        vc_admin_verlauf_aus_zeilen($zeilen);
+        return null;
+    } catch (PDOException $e) {
+        return $e->getMessage();
+    }
+}
+
 $start = 1_000_000; // frei gewaehlter Testzeitpunkt
 $fuenf = [$start, $start + 60, $start + 120, $start + 180, $start + 240]; // fuenfter Fehlversuch bei $start + 240
 $sperreEnde = $start + 240 + VC_ADMIN_SPERRE_SEKUNDEN;
@@ -81,6 +96,17 @@ pruefe('Sperre ist genau nach 15 Minuten beendet', vc_admin_sperre_aus_verlauf(r
 pruefe('Sperre ist nicht ab dem ersten Fehlversuch gerechnet', vc_admin_sperre_aus_verlauf(rb_fehlversuche($fuenf), $start + 900) === true);
 $nachAblauf = array_merge(rb_fehlversuche($fuenf), [rb_fehl($sperreEnde)]);
 pruefe('nach Ablauf zaehlt ein neuer Fehlversuch allein nicht', vc_admin_sperre_aus_verlauf($nachAblauf, $sperreEnde) === false);
+
+// 8. Unlesbarer Zeitstempel: Fehlerpfad (PDOException wie bei DB-Fehlern), keine Sperre
+$meldungKaputt = rb_zeitfehler([['erfolgreich' => 0, 'zeitpunkt' => 'kaputt-xyz']]);
+pruefe('unlesbarer Zeitstempel fuehrt zum Fehlerpfad, nicht zur Sperre', $meldungKaputt !== null);
+pruefe('Fehlermeldung enthaelt keinen Zeitstempel-Inhalt', $meldungKaputt !== null && !str_contains($meldungKaputt, 'kaputt-xyz'));
+pruefe('leerer Zeitstempel fuehrt zum Fehlerpfad', rb_zeitfehler([['erfolgreich' => 0, 'zeitpunkt' => '']]) !== null);
+pruefe('ein unlesbarer Zeitstempel unter gueltigen fuehrt zum Fehlerpfad', rb_zeitfehler([
+    ['erfolgreich' => 0, 'zeitpunkt' => '2026-12-15 10:00:00'],
+    ['erfolgreich' => 0, 'zeitpunkt' => 'kaputt-xyz'],
+]) !== null);
+pruefe('gueltige Zeitstempel ergeben keinen Fehler', rb_zeitfehler([['erfolgreich' => 0, 'zeitpunkt' => '2026-12-15 10:00:00']]) === null);
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
