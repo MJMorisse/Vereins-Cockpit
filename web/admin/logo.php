@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 // Logo-Upload im Adminbereich. Nur nach Anmeldung, mit CSRF-Pruefung (bestehende Mechanik aus anmeldung_lib.php).
 // Stand-Pruefung (Konzept 5, Punkt 5): Der Stand des Logos beim Oeffnen wird als verstecktes Feld mitgeschickt.
+// Fehlt das Feld, wird nichts gespeichert. Nach erfolgreichem Speichern wird der neue Stand ins Formular uebernommen.
 // Auswirkungsanzeige (Konzept 5, Punkt 3): Vor dem Hochladen steht im Formular, wo das Logo erscheint.
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/logo.php';
@@ -20,14 +21,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
+    } elseif (!is_string($_POST['stand_logo_pfad'] ?? null)) {
+        // Ohne Stand wird nicht geschrieben (Konzept 5, Punkt 5).
+        $meldungen[] = 'Der Stand des Logos fehlt. Bitte laden Sie die Seite neu.';
     } else {
-        // Stand, den der Benutzer beim Oeffnen gesehen hat. Fehlt das Feld, gilt ein leerer Stand (dann wird abgelehnt, wenn ein Logo existiert).
-        $standLogo = is_string($_POST['stand_logo_pfad'] ?? null) ? $_POST['stand_logo_pfad'] : '';
+        // Stand, den der Benutzer beim Oeffnen gesehen hat (auch ein leerer Stand, wenn noch kein Logo existiert).
+        $standLogo = $_POST['stand_logo_pfad'];
         $erwartet = ['logo_pfad' => $standLogo];
         $datei = $_FILES['logo'] ?? [];
         $ergebnis = kern_logo_hochladen(is_array($datei) ? $datei : [], $benutzer, $erwartet);
         $erfolg = $ergebnis['ok'] === true;
         $meldungen = $erfolg ? ['Das Logo wurde gespeichert.'] : $ergebnis['fehler'];
+        if ($erfolg) {
+            // Neuer Stand ins Formular, damit ein zweiter Upload auf derselben Seite nicht als Konflikt endet.
+            $standLogo = (string) ($ergebnis['pfad'] ?? '');
+        }
     }
 }
 
