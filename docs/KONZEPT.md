@@ -182,6 +182,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Versuche während der Sperre werden abgewiesen, ohne als Fehlversuch gezählt zu werden. Das richtige Passwort wird während der Sperre ebenfalls abgewiesen.
   - Ein erfolgreicher Login setzt den Zähler zurück. Ein Erfolg hebt eine laufende Sperre nicht auf.
   - Die Sperre gilt pro Benutzername, nicht pro IP-Adresse.
+  - Ein nicht lesbarer Zeitstempel im Anmeldeversuch wird wie ein Datenbankfehler behandelt: Die Anmeldung zeigt „Die Anmeldung ist derzeit nicht verfügbar.“ und sperrt nicht.
 - **Adminbereich, bekannte Restrisiken Anmeldung:**
   - Ein Dritter kann einen Benutzernamen sperren.
   - Die Prüfung ist nicht atomar. Bei gleichzeitigen Versuchen sind Abweichungen möglich.
