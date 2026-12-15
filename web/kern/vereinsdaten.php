@@ -246,16 +246,16 @@ function kern_vereinsdaten_auswirkungen(array $schluessel): array
  * Zugang: vc_admin, Zugangsdaten aus /etc/vc/admin-db.env (nicht im Code).
  * Protokoll (Konzept 5, Punkt 4): pro tatsaechlich geaendertem Schluessel eine Zeile in
  * kern_vereinsdaten_protokoll, in derselben Transaktion. Der Benutzer ist Pflicht.
- * Stand-Pruefung (Konzept 5, Punkt 5): Wird $erwartet angegeben, werden die Werte unter der Zeilensperre
+ * Stand-Pruefung (Konzept 5, Punkt 5): $erwartet ist Pflicht. Die Werte werden unter der Zeilensperre
  * mit $erwartet verglichen. Weicht ein Schluessel ab, wird nichts geschrieben und ok=false mit konflikt=true zurueckgegeben.
+ * Ein leeres $erwartet wird abgelehnt, bevor eine Verbindung aufgebaut wird: ohne Stand wird nicht geschrieben.
  * Ablauf: erst pruefen, bei Fehlern nichts schreiben. Dann eine Transaktion: alte Werte mit FOR UPDATE lesen,
  * Stand pruefen, Aenderungen ermitteln, nur dann INSERT ... ON DUPLICATE KEY UPDATE und Protokollzeile.
  * Rueckgabe bei Erfolg: 'alt' enthaelt die Werte vor der Aenderung (schluessel => wert oder null).
  * Der Aufrufer nutzt sie, um z. B. eine ersetzte Logo-Datei nach dem Commit zu loeschen.
  * Nur INSERT und UPDATE. Fehlerdetails gehen ins error_log, der Aufrufer bekommt nur eine allgemeine Meldung.
- * Ohne $erwartet (null) findet keine Stand-Pruefung statt. Alle Aufrufer fuer Vereinsangaben uebergeben $erwartet.
  */
-function kern_vereinsdaten_speichern(array $werte, string $benutzer, ?array $erwartet = null): array
+function kern_vereinsdaten_speichern(array $werte, string $benutzer, array $erwartet): array
 {
     $benutzer = trim($benutzer);
     if ($benutzer === '') {
@@ -265,12 +265,13 @@ function kern_vereinsdaten_speichern(array $werte, string $benutzer, ?array $erw
         return ['ok' => false, 'fehler' => ['Benutzer: hoechstens 128 Zeichen.']];
     }
 
-    if ($erwartet !== null) {
-        foreach ($erwartet as $schluessel => $gesehen) {
-            if (!is_string($schluessel) || !in_array($schluessel, KERN_VEREINSDATEN_ERLAUBT, true)
-                || ($gesehen !== null && !is_string($gesehen))) {
-                return ['ok' => false, 'fehler' => ['Der Stand der Vereinsdaten ist ungueltig.']];
-            }
+    if ($erwartet === []) {
+        return ['ok' => false, 'fehler' => ['Der Stand der Vereinsdaten fehlt: Die Aenderung wurde nicht gespeichert. Bitte laden Sie die Seite neu.']];
+    }
+    foreach ($erwartet as $schluessel => $gesehen) {
+        if (!is_string($schluessel) || !in_array($schluessel, KERN_VEREINSDATEN_ERLAUBT, true)
+            || ($gesehen !== null && !is_string($gesehen))) {
+            return ['ok' => false, 'fehler' => ['Der Stand der Vereinsdaten ist ungueltig.']];
         }
     }
 
@@ -285,10 +286,7 @@ function kern_vereinsdaten_speichern(array $werte, string $benutzer, ?array $erw
         $pdo->beginTransaction();
 
         // Zu sperren sind die geschriebenen Schluessel und die fuer die Stand-Pruefung angegebenen.
-        $sperren = array_keys($pruefung['werte']);
-        if ($erwartet !== null) {
-            $sperren = array_values(array_unique(array_merge($sperren, array_keys($erwartet))));
-        }
+        $sperren = array_values(array_unique(array_merge(array_keys($pruefung['werte']), array_keys($erwartet))));
 
         $lesen = $pdo->prepare('SELECT wert FROM kern_vereinsdaten WHERE schluessel = ? FOR UPDATE');
         $alt = [];
@@ -299,7 +297,7 @@ function kern_vereinsdaten_speichern(array $werte, string $benutzer, ?array $erw
             $alt[$schluessel] = $zeile === false ? null : $zeile['wert'];
         }
 
-        if ($erwartet !== null && kern_vereinsdaten_konflikt($alt, $erwartet) !== []) {
+        if (kern_vereinsdaten_konflikt($alt, $erwartet) !== []) {
             $pdo->rollBack();
             return ['ok' => false, 'konflikt' => true, 'fehler' => [KERN_VEREINSDATEN_KONFLIKT_MELDUNG], 'alt' => $alt];
         }
