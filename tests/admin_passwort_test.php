@@ -74,6 +74,15 @@ pruefe('Grossbuchstaben in Umlauten werden klein', kern_admin_benutzername_norma
 pruefe('Pruefung arbeitet auf der normalisierten Form (64 Grossbuchstaben sind gueltig)', kern_admin_benutzername_pruefen(str_repeat('B', 64)) === []);
 pruefe('Pruefung arbeitet auf der normalisierten Form (65 Grossbuchstaben sind ein Fehler)', kern_admin_benutzername_pruefen(str_repeat('B', 65)) !== []);
 
+// 4c. Zeichensatz: nur a-z, 0-9, Punkt, Bindestrich, Unterstrich.
+pruefe('Umlaut im Benutzernamen ist ein Fehler', kern_admin_benutzername_pruefen('müller') !== []);
+pruefe('Grosser Umlaut (nach Kleinschreibung) ist ein Fehler', kern_admin_benutzername_pruefen('Ärztin') !== []);
+pruefe('Leerzeichen innen ist ein Fehler', kern_admin_benutzername_pruefen('anna müller') !== []);
+pruefe('Schraegstrich ist ein Fehler', kern_admin_benutzername_pruefen('anna/admin') !== []);
+pruefe('Sonderzeichen @ ist ein Fehler', kern_admin_benutzername_pruefen('anna@verein') !== []);
+pruefe('Ziffern, Punkt, Bindestrich und Unterstrich sind gueltig', kern_admin_benutzername_pruefen('anna.b-c_d9') === []);
+pruefe('Leerzeichen am Rand werden vor der Pruefung entfernt', kern_admin_benutzername_pruefen('  anna  ') === []);
+
 // 5. Migration 0003: Tabelle und Spalten vorhanden, keine verbotenen Woerter (wie bei 0002).
 $migration = __DIR__ . '/../db/migrations/0003_admin_benutzer.sql';
 $sql = is_file($migration) ? (string) file_get_contents($migration) : '';
