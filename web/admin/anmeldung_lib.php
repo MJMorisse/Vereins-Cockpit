@@ -92,7 +92,7 @@ function vc_admin_db_konfig(string $pfad = VC_ADMIN_ENV_PFAD): ?array
             continue;
         }
         [$schluessel, $wert] = explode('=', $zeile, 2);
-        $werte[trim($schluessel)] = trim($wert);
+        $werte[trim($schluessel)] = vc_admin_wert_bereinigen($wert);
     }
     $fehlend = [];
     foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $pflicht) {
@@ -110,6 +110,21 @@ function vc_admin_db_konfig(string $pfad = VC_ADMIN_ENV_PFAD): ?array
         'user' => $werte['DB_USER'],
         'pass' => $werte['DB_PASS'],
     ];
+}
+
+/**
+ * Entfernt ein umschliessendes Paar einfacher oder doppelter Anfuehrungszeichen. Reine Funktion.
+ * Werte ohne Anfuehrungszeichen bleiben unveraendert. Leerzeichen innerhalb des Wertes bleiben erhalten.
+ * Nur ein aeusseres Paar wird entfernt, Anfuehrungszeichen im Inneren bleiben.
+ */
+function vc_admin_wert_bereinigen(string $wert): string
+{
+    $wert = trim($wert);
+    $laenge = strlen($wert);
+    if ($laenge >= 2 && ($wert[0] === '"' || $wert[0] === "'") && $wert[$laenge - 1] === $wert[0]) {
+        return substr($wert, 1, -1);
+    }
+    return $wert;
 }
 
 /**
