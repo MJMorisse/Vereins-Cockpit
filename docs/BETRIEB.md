@@ -88,3 +88,7 @@ Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infra
 - **Ergebnis:** Zertifikat gültig bis 12.03.2027, Erneuerung über Certbot eingerichtet. Workflow „Deploy Staging“ manuell gestartet, Läufe #1 und #2 erfolgreich. `index.php` liegt auf dem Server unter `/var/www/vc-staging/public/`. Sichtprüfung: Passwortschutz und Testseite erreichbar, Live-Seite unverändert.
 - **Offen:** Secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_USER`, `DEPLOY_HOST` im Environment `staging` nachprüfen, falls nicht im Lauf bereits verwendet. Node-20-Warnung bei `actions/checkout@v4` beobachten.
 - **Betroffene Dateien:** `/etc/nginx/sites-available/vc-staging`, `/etc/nginx/sites-enabled/vc-staging`, `/var/www/vc-staging/public/`, `deploy/nginx/vc-staging.conf` und `.github/workflows/deploy-staging.yml` (Repository)
+
+## Hinweis: Anführungszeichen in der Konfigurationsdatei
+
+Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder doppelter Anführungszeichen. Ein Passwort, das am Anfang und am Ende dasselbe Anführungszeichen trägt, wird dadurch verändert. Bei der Einrichtung der Konfigurationsdatei daher auf Anführungszeichen am Rand des Passworts achten.
