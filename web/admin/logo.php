@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 // Logo-Upload im Adminbereich. Nur nach Anmeldung, mit CSRF-Pruefung (bestehende Mechanik aus anmeldung_lib.php).
+// Stand-Pruefung (Konzept 5, Punkt 5): Der Stand des Logos beim Oeffnen wird als verstecktes Feld mitgeschickt.
+// Auswirkungsanzeige (Konzept 5, Punkt 3): Vor dem Hochladen steht im Formular, wo das Logo erscheint.
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/logo.php';
 
@@ -12,18 +14,31 @@ if ($benutzer === null) {
 $token = vc_admin_csrf_token();
 $meldungen = [];
 $erfolg = false;
+$standLogo = null;
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
     } else {
+        // Stand, den der Benutzer beim Oeffnen gesehen hat. Fehlt das Feld, gilt ein leerer Stand (dann wird abgelehnt, wenn ein Logo existiert).
+        $standLogo = is_string($_POST['stand_logo_pfad'] ?? null) ? $_POST['stand_logo_pfad'] : '';
+        $erwartet = ['logo_pfad' => $standLogo];
         $datei = $_FILES['logo'] ?? [];
-        $ergebnis = kern_logo_hochladen(is_array($datei) ? $datei : [], $benutzer);
+        $ergebnis = kern_logo_hochladen(is_array($datei) ? $datei : [], $benutzer, $erwartet);
         $erfolg = $ergebnis['ok'] === true;
         $meldungen = $erfolg ? ['Das Logo wurde gespeichert.'] : $ergebnis['fehler'];
     }
 }
+
+if ($standLogo === null) {
+    // GET (oder POST ohne gueltige Anmeldung-Pruefung): aktueller Stand aus der Kern-Schnittstelle.
+    $vd = kern_vereinsdaten_lesen(['logo_pfad']);
+    $standLogo = (string) ($vd['logo_pfad'] ?? '');
+}
+
+$auswirkungen = kern_vereinsdaten_auswirkungen(['logo_pfad']);
+
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html>
@@ -41,8 +56,18 @@ header('Cache-Control: no-store');
 <?php foreach ($meldungen as $m): ?>
 <p><?= htmlspecialchars((string) $m, ENT_QUOTES, 'UTF-8') ?></p>
 <?php endforeach; ?>
+<section>
+  <h2>Auswirkung</h2>
+  <p>Ein neues Logo ersetzt das bisherige. Es erscheint an folgender Stelle:</p>
+  <ul>
+<?php foreach ($auswirkungen as $stelle): ?>
+    <li><?= htmlspecialchars($stelle, ENT_QUOTES, 'UTF-8') ?></li>
+<?php endforeach; ?>
+  </ul>
+</section>
 <form method="post" action="logo.php" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+  <input type="hidden" name="stand_logo_pfad" value="<?= htmlspecialchars((string) $standLogo, ENT_QUOTES, 'UTF-8') ?>">
   <label>Logo-Datei <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required></label>
   <button type="submit">Hochladen</button>
 </form>
