@@ -41,6 +41,7 @@ Sponsoren entfallen.
 | Datentyp | Besitzer | Sichten und Bearbeitung in anderen Modulen |
 |---|---|---|
 | Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis |
+| Anmeldeversuche (Ratenbremse Adminbereich) | Kern | Adminbereich nur über Kern-Schnittstelle |
 | Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
 | Vereinsangaben (Name, Logo, Kontakt) | Kern | Startseite |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
@@ -174,3 +175,8 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
+- **Adminbereich, Datenbankrechte (befristete Ausnahme zu Abschnitt 5.2):** `vc_admin` erhält zusätzlich SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse). Die Tabelle gehört dem Kern (Abschnitt 4). Der direkte Schreibzugriff aus dem Adminbereich gilt nur bis zur Kern-Schnittstelle.
+- **Adminbereich, Ratenbremse:** 5 Fehlversuche pro Benutzername innerhalb von 15 Minuten führen zu einer Sperre von 15 Minuten. Ein erfolgreicher Login setzt den Zähler zurück. Die Sperre gilt pro Benutzername, nicht pro IP. Dieser Punkt ist eine bekannte Einschränkung.
+- **Adminbereich, bekannte Restrisiken Anmeldung:**
+  - Zählen und Eintragen der Fehlversuche sind nicht atomar (gleichzeitige Anfragen).
+  - Eine Sperre pro Benutzername kann von Dritten ausgelöst werden.
