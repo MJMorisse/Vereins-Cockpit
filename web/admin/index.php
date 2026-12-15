@@ -20,6 +20,7 @@ header('Cache-Control: no-store');
 </head>
 <body>
 <p>Angemeldet als <?= htmlspecialchars($benutzer, ENT_QUOTES, 'UTF-8') ?></p>
+<p><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, höchstens 2 MB)</p>
 <form method="post" action="logout.php">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
   <button type="submit">Abmelden</button>
