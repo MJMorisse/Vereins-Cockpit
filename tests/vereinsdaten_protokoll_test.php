@@ -66,15 +66,16 @@ try {
 pruefe('Aufruf ohne Benutzer wird abgelehnt (ArgumentCountError)', $ohneBenutzer);
 
 // Leerer Benutzer: Meldung kommt aus der Pruefung vor der Verbindung. Eine Verbindungsmeldung
-// (admin-db.env fehlt in der CI) waere ein Fehler dieses Tests.
-$r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], '');
+// (admin-db.env fehlt in der CI) waere ein Fehler dieses Tests. Der Stand ist hier nur Pflichtargument;
+// die Benutzerpruefung kommt vor der Stand-Pruefung.
+$r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], '', ['name' => null]);
 pruefe('leerer Benutzer ist ok=false', $r['ok'] === false);
 pruefe('leerer Benutzer: Meldung nennt Benutzer (vor Verbindung)', str_contains(implode(' ', $r['fehler']), 'Benutzer fehlt'));
 
-$r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], '   ');
+$r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], '   ', ['name' => null]);
 pruefe('Benutzer nur aus Leerzeichen ist ok=false', $r['ok'] === false);
 
-$r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], str_repeat('b', 129));
+$r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], str_repeat('b', 129), ['name' => null]);
 pruefe('Benutzer mit 129 Zeichen ist ok=false', $r['ok'] === false);
 
 // 7. Migration 0002: Tabelle und Spalten vorhanden, keine verbotenen Woerter.
