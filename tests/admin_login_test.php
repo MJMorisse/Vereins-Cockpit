@@ -43,18 +43,26 @@ pruefe('CSRF: leerer gesendeter Token wird abgelehnt', vc_admin_csrf_pruefen('',
 pruefe('CSRF: fehlender Sitzungs-Token wird abgelehnt', vc_admin_csrf_pruefen($token, null) === false);
 pruefe('CSRF: leerer Sitzungs-Token wird abgelehnt', vc_admin_csrf_pruefen('', '') === false);
 
-// 3. Sperrlogik (rein, Anzahl und letzter Erfolg als Werte, Zeit in Unix-Sekunden)
+// 3. Sperrlogik (rein, neue Regel ueber vc_admin_sperre_aus_verlauf, Zeit in Unix-Sekunden)
 $jetzt = 1_000_000;
-$beginn = $jetzt - VC_ADMIN_SPERRE_SEKUNDEN;
+$fehl = static fn (array $zeiten): array => array_map(
+    static fn (int $z): array => ['erfolgreich' => false, 'zeit' => $z],
+    $zeiten
+);
 
-pruefe('Sperre: 0 Fehlversuche, kein Erfolg: nicht gesperrt', vc_admin_ist_gesperrt(0, null, $beginn) === false);
-pruefe('Sperre: 4 Fehlversuche, kein Erfolg: nicht gesperrt', vc_admin_ist_gesperrt(4, null, $beginn) === false);
-pruefe('Sperre: 5 Fehlversuche, kein Erfolg: gesperrt', vc_admin_ist_gesperrt(5, null, $beginn) === true);
-pruefe('Sperre: 9 Fehlversuche, kein Erfolg: gesperrt', vc_admin_ist_gesperrt(9, null, $beginn) === true);
-pruefe('Sperre: 5 Fehlversuche, Erfolg vor Fensterbeginn: gesperrt', vc_admin_ist_gesperrt(5, $beginn - 1, $beginn) === true);
-pruefe('Sperre: 5 Fehlversuche, Erfolg im Fenster: nicht gesperrt', vc_admin_ist_gesperrt(5, $beginn + 1, $beginn) === false);
-pruefe('Sperre: 5 Fehlversuche, Erfolg genau am Fensterbeginn: nicht gesperrt', vc_admin_ist_gesperrt(5, $beginn, $beginn) === false);
-pruefe('Sperre: 4 Fehlversuche, Erfolg vor Fenster: nicht gesperrt', vc_admin_ist_gesperrt(4, $beginn - 1, $beginn) === false);
+pruefe('Sperre: 0 Fehlversuche: nicht gesperrt', vc_admin_sperre_aus_verlauf([], $jetzt) === false);
+pruefe('Sperre: 4 Fehlversuche im Fenster: nicht gesperrt',
+    vc_admin_sperre_aus_verlauf($fehl([$jetzt - 180, $jetzt - 120, $jetzt - 60, $jetzt]), $jetzt) === false);
+pruefe('Sperre: 5 Fehlversuche im Fenster: gesperrt',
+    vc_admin_sperre_aus_verlauf($fehl([$jetzt - 240, $jetzt - 180, $jetzt - 120, $jetzt - 60, $jetzt]), $jetzt) === true);
+pruefe('Sperre: 5 Fehlversuche, Sperrende erreicht: nicht gesperrt',
+    vc_admin_sperre_aus_verlauf($fehl([$jetzt - 240, $jetzt - 180, $jetzt - 120, $jetzt - 60, $jetzt]), $jetzt + VC_ADMIN_SPERRE_SEKUNDEN) === false);
+pruefe('Sperre: Fehlversuche vor einem Erfolg zaehlen nicht mehr',
+    vc_admin_sperre_aus_verlauf(array_merge(
+        $fehl([$jetzt - 240, $jetzt - 180, $jetzt - 120, $jetzt - 60]),
+        [['erfolgreich' => true, 'zeit' => $jetzt - 30]],
+        $fehl([$jetzt])
+    ), $jetzt) === false);
 
 // 4. Konfig-Datei /etc/vc/admin-db.env (Pfad als Parameter, Datei im temporaeren Verzeichnis)
 pruefe('Konfig: fehlende Datei ergibt null', vc_admin_db_konfig('/nicht/vorhanden/admin-db.env') === null);
