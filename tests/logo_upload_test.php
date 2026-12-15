@@ -205,7 +205,7 @@ if ($aussen !== false) {
 }
 
 // 10. Upload ohne echte Datei (kein is_uploaded_file) wird abgelehnt
-$r = kern_logo_hochladen(['error' => UPLOAD_ERR_NO_FILE, 'tmp_name' => '', 'name' => 'logo.png', 'size' => 0], 'ci-test');
+$r = kern_logo_hochladen(['error' => UPLOAD_ERR_NO_FILE, 'tmp_name' => '', 'name' => 'logo.png', 'size' => 0], 'ci-test', ['logo_pfad' => null]);
 pruefe('Upload ohne Datei wird abgelehnt', $r['ok'] === false);
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
