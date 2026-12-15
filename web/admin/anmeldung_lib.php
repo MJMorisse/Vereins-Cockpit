@@ -194,25 +194,6 @@ function vc_admin_anmeldung_erlaubt(?array $zeile, string $passwort): bool
 }
 
 /**
- * Alte Hilfsfunktion, im Anmeldeablauf nicht mehr verwendet. Ersetzt durch vc_admin_sperre_aus_verlauf().
- * Bleibt nur, damit tests/admin_login_test.php weiter laeuft.
- *
- * Gesperrt, wenn im Fenster (letzte 15 Minuten) mindestens VC_ADMIN_FEHLVERSUCHE_MAX
- * Fehlversuche liegen UND es seit Fensterbeginn keinen erfolgreichen Versuch gab.
- *
- * @param int      $fehlschlaege    Anzahl fehlgeschlagener Versuche im Fenster
- * @param int|null $letzterErfolg   Zeitpunkt des letzten erfolgreichen Versuchs oder null
- * @param int      $fensterBeginn   Beginn des Fensters (jetzt minus 15 Minuten)
- */
-function vc_admin_ist_gesperrt(int $fehlschlaege, ?int $letzterErfolg, int $fensterBeginn): bool
-{
-    if ($letzterErfolg !== null && $letzterErfolg >= $fensterBeginn) {
-        return false;
-    }
-    return $fehlschlaege >= VC_ADMIN_FEHLVERSUCHE_MAX;
-}
-
-/**
  * Traegt einen Versuch in kern_admin_anmeldeversuche ein (erfolgreich 0 oder 1).
  * Gilt fuer bekannte und unbekannte Benutzernamen gleich.
  */
