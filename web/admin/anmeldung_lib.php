@@ -66,17 +66,23 @@ function vc_admin_post_text(string $schluessel, int $maxBytes): ?string
 /**
  * Liest die Datenbank-Zugangsdaten aus der Datei (Schluessel DB_HOST, DB_NAME, DB_USER, DB_PASS).
  * Gibt null zurueck, wenn die Datei fehlt, nicht lesbar ist oder ein Schluessel fehlt.
- * Der Inhalt wird nie ausgegeben.
+ * Der Inhalt wird nie ausgegeben. Fehler landen nur als Zeile im PHP-Fehlerprotokoll (ohne Werte).
  *
  * @return array{host:string,name:string,user:string,pass:string}|null
  */
 function vc_admin_db_konfig(string $pfad = VC_ADMIN_ENV_PFAD): ?array
 {
+    if (!file_exists($pfad)) {
+        error_log(vc_admin_protokoll_konfig('Datei fehlt', $pfad));
+        return null;
+    }
     if (!is_file($pfad) || !is_readable($pfad)) {
+        error_log(vc_admin_protokoll_konfig('Datei nicht lesbar', $pfad));
         return null;
     }
     $zeilen = file($pfad, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     if ($zeilen === false) {
+        error_log(vc_admin_protokoll_konfig('Datei nicht lesbar', $pfad));
         return null;
     }
     $werte = [];
@@ -88,10 +94,15 @@ function vc_admin_db_konfig(string $pfad = VC_ADMIN_ENV_PFAD): ?array
         [$schluessel, $wert] = explode('=', $zeile, 2);
         $werte[trim($schluessel)] = trim($wert);
     }
+    $fehlend = [];
     foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $pflicht) {
         if (!isset($werte[$pflicht]) || $werte[$pflicht] === '') {
-            return null;
+            $fehlend[] = $pflicht;
         }
+    }
+    if ($fehlend !== []) {
+        error_log(vc_admin_protokoll_konfig('Schluessel fehlt oder leer: ' . implode(', ', $fehlend), $pfad));
+        return null;
     }
     return [
         'host' => $werte['DB_HOST'],
@@ -99,6 +110,41 @@ function vc_admin_db_konfig(string $pfad = VC_ADMIN_ENV_PFAD): ?array
         'user' => $werte['DB_USER'],
         'pass' => $werte['DB_PASS'],
     ];
+}
+
+/**
+ * Formatiert die Protokollzeile bei Konfigurationsfehlern. Reine Funktion, keine Ausgabe.
+ * Enthaelt nur Ursache (Schluesselnamen, keine Werte) und den Pfad.
+ */
+function vc_admin_protokoll_konfig(string $ursache, string $pfad): string
+{
+    return 'vc-admin: Konfiguration: ' . $ursache . ' (Pfad: ' . $pfad . ')';
+}
+
+/**
+ * Entfernt geheime Werte aus einem Text und ersetzt Zeilenumbrueche. Reine Funktion.
+ *
+ * @param list<string> $geheim Werte, die nie im Protokoll stehen duerfen
+ */
+function vc_admin_meldung_bereinigen(string $meldung, array $geheim): string
+{
+    foreach ($geheim as $wert) {
+        if ($wert !== '') {
+            $meldung = str_replace($wert, '[entfernt]', $meldung);
+        }
+    }
+    return str_replace(["\r", "\n"], ' ', $meldung);
+}
+
+/**
+ * Formatiert die Protokollzeile bei PDO-Fehlern (Verbindung, Abfrage, Tabelle). Reine Funktion, keine Ausgabe.
+ * Enthaelt Praefix, Fehlercode und die bereinigte Meldung.
+ *
+ * @param list<string> $geheim Benutzername der Anmeldung, DB-Benutzer, DB-Passwort, Passworteingabe
+ */
+function vc_admin_protokoll_db(string $code, string $meldung, array $geheim): string
+{
+    return 'vc-admin: Datenbank-Fehler: Code ' . $code . ': ' . vc_admin_meldung_bereinigen($meldung, $geheim);
 }
 
 /** Stellt die Verbindung her. Wirft PDOException bei Fehler (Aufrufer meldet generisch). */

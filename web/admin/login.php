@@ -62,8 +62,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                         $meldung = VC_ADMIN_MELDUNG_FALSCH;
                     }
-                } catch (PDOException) {
+                } catch (PDOException $e) {
                     $dbFehler = true;
+                    // Protokoll nur im PHP-Fehlerprotokoll: Code und bereinigte Meldung, ohne Zugangsdaten und Benutzername.
+                    error_log(vc_admin_protokoll_db(
+                        (string) $e->getCode(),
+                        $e->getMessage(),
+                        [$name, $benutzerEingabe, $konfig['user'], $konfig['pass'], $passwort ?? '']
+                    ));
                 }
 
                 if ($dbFehler) {
