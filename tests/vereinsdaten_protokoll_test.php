@@ -55,9 +55,21 @@ $a = kern_vereinsdaten_aenderungen(['kontakt_email' => 'a@example.org'], ['konta
 pruefe('geleerter Wert hat neuen Wert NULL', count($a) === 1 && $a[0]['neuer_wert'] === null && $a[0]['alter_wert'] === 'a@example.org');
 
 // 6. Benutzer fehlt: Abbruch vor jeder Verbindung.
-$r = kern_vereinsdaten_speichern(['name' => 'Musterverein']);
-pruefe('ohne Benutzer ist ok=false', $r['ok'] === false);
-pruefe('ohne Benutzer gibt es eine Meldung zum Benutzer', str_contains(implode(' ', $r['fehler']), 'Benutzer'));
+// Der Parameter ist Pflicht. Ohne Angabe bricht PHP den Aufruf mit ArgumentCountError ab,
+// bevor die Funktion ausgefuehrt wird, also ohne Datenbankverbindung.
+$ohneBenutzer = false;
+try {
+    kern_vereinsdaten_speichern(['name' => 'Musterverein']);
+} catch (ArgumentCountError $e) {
+    $ohneBenutzer = true;
+}
+pruefe('Aufruf ohne Benutzer wird abgelehnt (ArgumentCountError)', $ohneBenutzer);
+
+// Leerer Benutzer: Meldung kommt aus der Pruefung vor der Verbindung. Eine Verbindungsmeldung
+// (admin-db.env fehlt in der CI) waere ein Fehler dieses Tests.
+$r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], '');
+pruefe('leerer Benutzer ist ok=false', $r['ok'] === false);
+pruefe('leerer Benutzer: Meldung nennt Benutzer (vor Verbindung)', str_contains(implode(' ', $r['fehler']), 'Benutzer fehlt'));
 
 $r = kern_vereinsdaten_speichern(['name' => 'Musterverein'], '   ');
 pruefe('Benutzer nur aus Leerzeichen ist ok=false', $r['ok'] === false);
@@ -75,7 +87,7 @@ foreach (['id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY', 'schluessel VAR
 }
 pruefe('Migration enthaelt keine verbotenen Woerter', preg_match('/DROP|DELETE|TRUNCATE/i', $sql) !== 1);
 
-echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
+echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
 }
