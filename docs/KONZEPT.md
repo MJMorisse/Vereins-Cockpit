@@ -152,6 +152,12 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
+- **Entschieden (15.12.2026):** Adminbereich: Logo-Upload im Adminbereich (Weg A). Erlaubt sind png, jpg und webp (Groß- und Kleinschreibung egal). Kein SVG. Maximal 2 MB. Der Inhalt der Datei wird geprüft, nicht nur die Endung. Der Upload-Ordner führt keine Skripte aus.
+- **Entschieden (Ergänzung zum Eintrag vom 15.12.2026):** Datenbank-Benutzer (vier):
+  - `vc_web`: nur SELECT auf `kern_vereinsdaten` (Startseite).
+  - `vc_admin`: SELECT, INSERT und UPDATE auf `kern_vereinsdaten` (Adminbereich), INSERT auf `kern_vereinsdaten_protokoll` (Änderungsprotokoll), SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse).
+  - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600).
+  - `vc_migrate`: nur für Migrationen über die Pipeline.
 - **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Noch nicht umgesetzt.
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
