@@ -1,0 +1,101 @@
+<?php
+declare(strict_types=1);
+
+// Legt einen Adminzugang in kern_admin_benutzer an. Nur ueber die Kommandozeile.
+// Aufruf auf dem Server: php deploy/admin_anlegen.php
+// Datenbank-Zugang aus /etc/vc/admin-db.env, Schluessel: ADMIN_DB_HOST, ADMIN_DB_NAME,
+// ADMIN_DB_USER, ADMIN_DB_PASS. Keine Zugangsdaten in dieser Datei.
+// Das Passwort wird ohne Echo eingegeben, nie als Argument uebergeben und nicht gespeichert.
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit("Nur ueber die Kommandozeile ausfuehrbar.\n");
+}
+
+require_once __DIR__ . '/../web/kern/admin_passwort.php';
+
+const ADMIN_ENV_DATEI = '/etc/vc/admin-db.env';
+
+function abbruch(string $meldung): void
+{
+    fwrite(STDERR, $meldung . "\n");
+    exit(1);
+}
+
+function eingabe_ohne_echo(string $aufforderung): string
+{
+    if (!stream_isatty(STDIN)) {
+        abbruch('Kein Terminal: Das Passwort kann nur interaktiv ohne Anzeige eingegeben werden.');
+    }
+    $sicherung = trim((string) shell_exec('stty -g 2>/dev/null'));
+    if ($sicherung === '') {
+        abbruch('Die Eingabe ohne Anzeige ist auf diesem System nicht moeglich (stty fehlt).');
+    }
+    fwrite(STDOUT, $aufforderung);
+    shell_exec('stty -echo 2>/dev/null');
+    $zeile = fgets(STDIN);
+    shell_exec('stty ' . escapeshellarg($sicherung) . ' 2>/dev/null');
+    fwrite(STDOUT, "\n");
+    return $zeile === false ? '' : rtrim($zeile, "\r\n");
+}
+
+/** @return array<string, string> */
+function env_lesen(string $datei): array
+{
+    if (!is_readable($datei)) {
+        abbruch("Die Datei $datei ist nicht lesbar.");
+    }
+    if ((fileperms($datei) & 0077) !== 0) {
+        fwrite(STDERR, "Warnung: $datei ist fuer andere Benutzer lesbar. Rechte auf 600 setzen.\n");
+    }
+    $werte = parse_ini_file($datei, false, INI_SCANNER_RAW);
+    if ($werte === false) {
+        abbruch("Die Datei $datei konnte nicht gelesen werden.");
+    }
+    foreach (['ADMIN_DB_HOST', 'ADMIN_DB_NAME', 'ADMIN_DB_USER', 'ADMIN_DB_PASS'] as $schluessel) {
+        if (!isset($werte[$schluessel]) || $werte[$schluessel] === '') {
+            abbruch("In $datei fehlt $schluessel.");
+        }
+    }
+    return $werte;
+}
+
+$werte = env_lesen(ADMIN_ENV_DATEI);
+
+fwrite(STDOUT, 'Benutzername: ');
+$benutzername = trim((string) fgets(STDIN));
+$fehler = kern_admin_benutzername_pruefen($benutzername);
+if ($fehler !== []) {
+    abbruch(implode("\n", $fehler));
+}
+
+$passwort = eingabe_ohne_echo('Passwort (mindestens 12 Zeichen): ');
+$fehler = kern_admin_passwort_pruefen($passwort);
+if ($fehler !== []) {
+    abbruch(implode("\n", $fehler));
+}
+$wiederholung = eingabe_ohne_echo('Passwort wiederholen: ');
+if (!hash_equals($passwort, $wiederholung)) {
+    abbruch('Die Passwoerter stimmen nicht ueberein.');
+}
+$hash = kern_admin_passwort_hash($passwort);
+unset($passwort, $wiederholung);
+
+try {
+    $dsn = sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $werte['ADMIN_DB_HOST'], $werte['ADMIN_DB_NAME']);
+    $pdo = new PDO($dsn, $werte['ADMIN_DB_USER'], $werte['ADMIN_DB_PASS'], [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+    $stmt = $pdo->prepare(
+        'INSERT INTO kern_admin_benutzer (benutzername, passwort_hash, aktiv) VALUES (:benutzername, :hash, 1)'
+    );
+    $stmt->execute([':benutzername' => $benutzername, ':hash' => $hash]);
+} catch (PDOException $e) {
+    if ((string) $e->getCode() === '23000') {
+        abbruch('Der Benutzername ist bereits vergeben.');
+    }
+    abbruch('Anlage fehlgeschlagen (Datenbankfehler, Details nur im Serverprotokoll).');
+}
+
+fwrite(STDOUT, "Adminzugang angelegt.\n");
