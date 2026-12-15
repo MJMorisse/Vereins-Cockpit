@@ -51,7 +51,7 @@ function env_lesen(string $datei): array
     if ((fileperms($datei) & 0077) !== 0) {
         fwrite(STDERR, "Warnung: $datei ist fuer andere Benutzer lesbar. Rechte auf 600 setzen.\n");
     }
-    $werte = parse_ini_file($datei, false, INI_SCANNER_RAW);
+    $werte = @parse_ini_file($datei, false, INI_SCANNER_RAW);
     if ($werte === false) {
         abbruch("Die Datei $datei konnte nicht gelesen werden (Format pruefen).");
     }
