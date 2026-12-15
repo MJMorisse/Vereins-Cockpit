@@ -16,6 +16,7 @@ const VC_ADMIN_ENV_PFAD = '/etc/vc/admin-db.env';
 const VC_ADMIN_FEHLVERSUCHE_MAX = 5;
 const VC_ADMIN_SPERRE_SEKUNDEN = 900; // 15 Minuten
 const VC_ADMIN_PASSWORT_EINGABE_MAX_BYTES = 1024;
+const VC_ADMIN_BENUTZERNAME_MAX_BYTES = 64;
 const VC_ADMIN_MELDUNG_FALSCH = 'Benutzername oder Passwort falsch.';
 const VC_ADMIN_MELDUNG_GESPERRT = 'Zu viele Fehlversuche. Bitte warte 15 Minuten und versuche es dann erneut.';
 const VC_ADMIN_MELDUNG_NICHT_VERFUEGBAR = 'Die Anmeldung ist derzeit nicht verfügbar.';
@@ -132,47 +133,61 @@ function vc_admin_anmeldung_erlaubt(?array $zeile, string $passwort): bool
 }
 
 /**
- * Sperre pro Benutzername (in der Sitzung). Form: ['name' => ['anzahl' => int, 'bis' => int]].
+ * Reine Sperrlogik, ohne Datenbank. Zeit als Unix-Sekunden.
  *
- * @param array<string,array{anzahl:int,bis:int}> $versuche
+ * Gesperrt, wenn im Fenster (letzte 15 Minuten) mindestens VC_ADMIN_FEHLVERSUCHE_MAX
+ * Fehlversuche liegen UND es seit Fensterbeginn keinen erfolgreichen Versuch gab.
+ *
+ * @param int      $fehlschlaege    Anzahl fehlgeschlagener Versuche im Fenster
+ * @param int|null $letzterErfolg   Zeitpunkt des letzten erfolgreichen Versuchs oder null
+ * @param int      $fensterBeginn   Beginn des Fensters (jetzt minus 15 Minuten)
  */
-function vc_admin_sperre_aktiv(array $versuche, string $name, int $jetzt): bool
+function vc_admin_ist_gesperrt(int $fehlschlaege, ?int $letzterErfolg, int $fensterBeginn): bool
 {
-    $eintrag = $versuche[$name] ?? null;
-    return $eintrag !== null && $eintrag['bis'] > $jetzt;
+    if ($letzterErfolg !== null && $letzterErfolg >= $fensterBeginn) {
+        return false;
+    }
+    return $fehlschlaege >= VC_ADMIN_FEHLVERSUCHE_MAX;
 }
 
 /**
- * Verbucht einen Fehlversuch. Ab dem 5. Fehlversuch gilt eine Sperre von 15 Minuten.
- *
- * @param array<string,array{anzahl:int,bis:int}> $versuche
- * @return array<string,array{anzahl:int,bis:int}>
+ * Traegt einen Versuch in kern_admin_anmeldeversuche ein (erfolgreich 0 oder 1).
+ * Gilt fuer bekannte und unbekannte Benutzernamen gleich.
  */
-function vc_admin_fehlversuch_verbuchen(array $versuche, string $name, int $jetzt): array
+function vc_admin_versuch_eintragen(PDO $pdo, string $name, bool $erfolgreich, int $jetzt): void
 {
-    $eintrag = $versuche[$name] ?? ['anzahl' => 0, 'bis' => 0];
-    if ($eintrag['bis'] > 0 && $eintrag['bis'] <= $jetzt) {
-        // Sperre abgelaufen: Zaehler neu beginnen.
-        $eintrag = ['anzahl' => 0, 'bis' => 0];
-    }
-    $eintrag['anzahl']++;
-    if ($eintrag['anzahl'] >= VC_ADMIN_FEHLVERSUCHE_MAX) {
-        $eintrag['bis'] = $jetzt + VC_ADMIN_SPERRE_SEKUNDEN;
-    }
-    $versuche[$name] = $eintrag;
-    return $versuche;
+    $stmt = $pdo->prepare(
+        'INSERT INTO kern_admin_anmeldeversuche (benutzername, erfolgreich, zeitpunkt) VALUES (?, ?, ?)'
+    );
+    $stmt->execute([$name, $erfolgreich ? 1 : 0, date('Y-m-d H:i:s', $jetzt)]);
 }
 
 /**
- * Entfernt die Zaehlung eines Benutzernamens (nach erfolgreicher Anmeldung).
- *
- * @param array<string,array{anzahl:int,bis:int}> $versuche
- * @return array<string,array{anzahl:int,bis:int}>
+ * Liest Fehlversuche im Fenster und den letzten Erfolg aus der Tabelle und wertet sie aus.
  */
-function vc_admin_fehlversuche_loeschen(array $versuche, string $name): array
+function vc_admin_sperre_pruefen(PDO $pdo, string $name, int $jetzt): bool
 {
-    unset($versuche[$name]);
-    return $versuche;
+    $fensterBeginn = $jetzt - VC_ADMIN_SPERRE_SEKUNDEN;
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) AS anzahl FROM kern_admin_anmeldeversuche WHERE benutzername = ? AND erfolgreich = 0 AND zeitpunkt >= ?'
+    );
+    $stmt->execute([$name, date('Y-m-d H:i:s', $fensterBeginn)]);
+    $anzahl = (int) (($stmt->fetch(PDO::FETCH_ASSOC) ?: [])['anzahl'] ?? 0);
+
+    $stmt = $pdo->prepare(
+        'SELECT MAX(zeitpunkt) AS letzter FROM kern_admin_anmeldeversuche WHERE benutzername = ? AND erfolgreich = 1'
+    );
+    $stmt->execute([$name]);
+    $letztesText = (($stmt->fetch(PDO::FETCH_ASSOC) ?: [])['letzter'] ?? null);
+    $letzter = is_string($letztesText) ? strtotime($letztesText) : false;
+
+    return vc_admin_ist_gesperrt($anzahl, $letzter === false ? null : $letzter, $fensterBeginn);
+}
+
+/** Gilt fuer die Abmeldung: nur POST mit gueltigem CSRF-Token. */
+function vc_admin_logout_erlaubt(string $methode, ?string $gesendet, ?string $erwartet): bool
+{
+    return $methode === 'POST' && vc_admin_csrf_pruefen($gesendet, $erwartet);
 }
 
 /** Erzeugt bei Bedarf einen CSRF-Token in der Sitzung und gibt ihn zurueck. */
