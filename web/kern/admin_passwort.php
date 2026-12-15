@@ -20,7 +20,8 @@ function kern_admin_benutzername_normalisieren(string $benutzername): string
 }
 
 /**
- * Prueft einen Benutzernamen (nicht leer, hoechstens 64 Zeichen). Prueft die normalisierte Form.
+ * Prueft einen Benutzernamen: nicht leer, hoechstens 64 Zeichen, nur a-z, 0-9, Punkt, Bindestrich, Unterstrich.
+ * Prueft die normalisierte Form.
  * @return string[] Fehlermeldungen, leer bedeutet gueltig.
  */
 function kern_admin_benutzername_pruefen(string $benutzername): array
@@ -31,6 +32,8 @@ function kern_admin_benutzername_pruefen(string $benutzername): array
         $fehler[] = 'Der Benutzername darf nicht leer sein.';
     } elseif (mb_strlen($benutzername, 'UTF-8') > KERN_ADMIN_BENUTZERNAME_MAXLAENGE) {
         $fehler[] = 'Der Benutzername darf höchstens 64 Zeichen lang sein.';
+    } elseif (preg_match('/^[a-z0-9._-]+$/D', $benutzername) !== 1) {
+        $fehler[] = 'Der Benutzername darf nur Kleinbuchstaben a bis z, Ziffern 0 bis 9, Punkt, Bindestrich und Unterstrich enthalten.';
     }
     return $fehler;
 }
