@@ -1,3 +1,5 @@
+### KONZEPT.md
+
 # Konzept Vereins-Cockpit (Entwurf)
 
 Status: Entwurf. Änderungen an diesem Dokument laufen über Pull Request und Freigabe durch den Betreiber.
@@ -20,7 +22,7 @@ Eine modulare Plattform für Sportvereine. Ein Verein pflegt seine Daten einmal 
 
 Die Reihenfolge ist die Entwicklungsreihenfolge.
 
-1. **Kern:** Homepage-Gestaltung, Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
+1. **Kern:** Homepage (Phase 1: nur Vereinsdaten auf der Startseite; Gestaltung und Designwerte in Phase 2, siehe Abschnitt 9), Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
 2. **Ehrenamtsverwaltung** (Rollen, Funktionen, Einsätze zu einer Person, dazu weitere Funktionen)
 3. **Mannschaftsverwaltung** (Kader, Spielerangaben zu einer Person)
 4. **Platzverwaltung** inkl. Spielplan-Import
@@ -70,7 +72,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
-1. **Designwerte pro Verein:** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
+1. **Designwerte pro Verein (Phase 2, siehe Abschnitt 9):** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
 2. **Bausteine:** Feste PHP-Vorlagen (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Keine Freiform:** Vereine geben nur Werte ein, keinen HTML- oder CSS-Code. Freitext wird vor der Ausgabe bereinigt.
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
