@@ -4,6 +4,7 @@ declare(strict_types=1);
 /*
  * Eigentuemer: Kern.
  * Schnittstelle fuer Vereinsangaben (Tabelle kern_vereinsdaten, Schema: db/migrations/0001_vereinsdaten.sql).
+ * Protokoll der Aenderungen: kern_vereinsdaten_protokoll (db/migrations/0002_vereinsdaten_protokoll.sql).
  * Dies ist die einzige Stelle mit SQL auf kern_vereinsdaten. Bausteine und Seiten lesen ueber
  * kern_vereinsdaten_lesen() und greifen nicht selbst auf die Tabelle zu.
  * Konzept: Abschnitt 4 (Besitzer der Datentypen) und Abschnitt 6.4 (Bausteine lesen ueber die Schnittstelle des Besitzers).
@@ -168,15 +169,51 @@ function kern_vereinsdaten_pruefen(array $werte): array
 }
 
 /*
+ * Reine Logik, ohne Datenbank: ermittelt die tatsaechlich geaenderten Schluessel.
+ * $alt: aktuelle Werte aus der Datenbank (schluessel => wert oder null, fehlende Zeile = null).
+ * $neu: bereinigte neue Werte aus kern_vereinsdaten_pruefen() ('' gilt als NULL).
+ * Rueckgabe: Liste von ['schluessel', 'alter_wert', 'neuer_wert']; beide Werte sind string oder null.
+ * Unveraenderte Schluessel erscheinen nicht.
+ */
+function kern_vereinsdaten_aenderungen(array $alt, array $neu): array
+{
+    $normal = static fn($w): ?string => ($w === null || $w === '') ? null : (string) $w;
+
+    $aenderungen = [];
+    foreach ($neu as $schluessel => $wert) {
+        $alter = $normal($alt[$schluessel] ?? null);
+        $neuer = $normal($wert);
+        if ($alter !== $neuer) {
+            $aenderungen[] = [
+                'schluessel'  => (string) $schluessel,
+                'alter_wert'  => $alter,
+                'neuer_wert'  => $neuer,
+            ];
+        }
+    }
+    return $aenderungen;
+}
+
+/*
  * Schreibfunktion fuer Vereinsangaben.
  * Eigentuemer: Kern. Schreibweg laut Konzept 5.2.
  * Zugang: vc_admin, Zugangsdaten aus /etc/vc/admin-db.env (nicht im Code).
- * Protokoll (Konzept 5, Punkt 4) folgt in einem eigenen Schritt mit Migration und Rechten.
- * Ablauf: erst pruefen, bei Fehlern nichts schreiben. Dann eine Transaktion mit INSERT ... ON DUPLICATE KEY UPDATE.
+ * Protokoll (Konzept 5, Punkt 4): pro tatsaechlich geaendertem Schluessel eine Zeile in
+ * kern_vereinsdaten_protokoll, in derselben Transaktion. Der Benutzer ist Pflicht.
+ * Ablauf: erst pruefen, bei Fehlern nichts schreiben. Dann eine Transaktion: alte Werte mit FOR UPDATE lesen,
+ * Aenderungen ermitteln, nur dann INSERT ... ON DUPLICATE KEY UPDATE und Protokollzeile.
  * Nur INSERT und UPDATE. Fehlerdetails gehen ins error_log, der Aufrufer bekommt nur eine allgemeine Meldung.
  */
-function kern_vereinsdaten_speichern(array $werte): array
+function kern_vereinsdaten_speichern(array $werte, ?string $benutzer = null): array
 {
+    $benutzer = $benutzer === null ? '' : trim($benutzer);
+    if ($benutzer === '') {
+        return ['ok' => false, 'fehler' => ['Benutzer fehlt: Die Aenderung wurde nicht gespeichert.']];
+    }
+    if (mb_strlen($benutzer, 'UTF-8') > 128) {
+        return ['ok' => false, 'fehler' => ['Benutzer: hoechstens 128 Zeichen.']];
+    }
+
     $pruefung = kern_vereinsdaten_pruefen($werte);
     if ($pruefung['fehler'] !== []) {
         return ['ok' => false, 'fehler' => $pruefung['fehler']];
@@ -186,12 +223,30 @@ function kern_vereinsdaten_speichern(array $werte): array
     try {
         $pdo = _kern_vereinsdaten_admin_verbindung();
         $pdo->beginTransaction();
-        $stmt = $pdo->prepare(
-            'INSERT INTO kern_vereinsdaten (schluessel, wert) VALUES (?, ?) ON DUPLICATE KEY UPDATE wert = VALUES(wert)'
-        );
-        foreach ($pruefung['werte'] as $schluessel => $wert) {
-            $stmt->execute([$schluessel, $wert === '' ? null : $wert]);
+
+        $lesen = $pdo->prepare('SELECT wert FROM kern_vereinsdaten WHERE schluessel = ? FOR UPDATE');
+        $alt = [];
+        foreach (array_keys($pruefung['werte']) as $schluessel) {
+            $lesen->execute([$schluessel]);
+            $zeile = $lesen->fetch();
+            $lesen->closeCursor();
+            $alt[$schluessel] = $zeile === false ? null : $zeile['wert'];
         }
+
+        $aenderungen = kern_vereinsdaten_aenderungen($alt, $pruefung['werte']);
+        if ($aenderungen !== []) {
+            $upsert = $pdo->prepare(
+                'INSERT INTO kern_vereinsdaten (schluessel, wert) VALUES (?, ?) ON DUPLICATE KEY UPDATE wert = VALUES(wert)'
+            );
+            $protokoll = $pdo->prepare(
+                'INSERT INTO kern_vereinsdaten_protokoll (schluessel, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, NOW())'
+            );
+            foreach ($aenderungen as $a) {
+                $upsert->execute([$a['schluessel'], $a['neuer_wert']]);
+                $protokoll->execute([$a['schluessel'], $a['alter_wert'], $a['neuer_wert'], $benutzer]);
+            }
+        }
+
         $pdo->commit();
         return ['ok' => true, 'fehler' => []];
     } catch (Throwable $e) {
