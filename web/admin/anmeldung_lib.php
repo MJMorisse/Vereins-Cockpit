@@ -248,8 +248,32 @@ function vc_admin_sperre_aktiv(array $fehlzeiten, int $jetzt): bool
 }
 
 /**
+ * Wertet die Versuchszeilen aus. Reine Funktion, keine Datenbank.
+ * Erwartet die Zeilen so, wie die Abfrage sie liefert (neueste zuerst), und gibt sie aelteste zuerst zurueck.
+ * Ein nicht lesbarer Zeitstempel wirft PDOException. Im Anmeldeablauf (login.php) wird das wie jeder andere
+ * Datenbankfehler behandelt: Meldung "nicht verfuegbar", keine Sperre, Protokoll ohne Zeitstempel-Inhalt.
+ *
+ * @param list<array<string,mixed>> $zeilen
+ * @return list<array{erfolgreich:bool,zeit:int}>
+ * @throws PDOException bei unlesbarem Zeitstempel
+ */
+function vc_admin_verlauf_aus_zeilen(array $zeilen): array
+{
+    $verlauf = [];
+    foreach (array_reverse($zeilen) as $zeile) {
+        $zeit = strtotime((string) ($zeile['zeitpunkt'] ?? ''));
+        if ($zeit === false) {
+            throw new PDOException('Zeitstempel in den Anmeldeversuchen ist nicht lesbar.');
+        }
+        $verlauf[] = ['erfolgreich' => ((int) ($zeile['erfolgreich'] ?? 0)) === 1, 'zeit' => $zeit];
+    }
+    return $verlauf;
+}
+
+/**
  * Liest die fuenf juengsten Versuche des Benutzernamens und wertet sie aus. Nur SELECT.
  * Ein Erfolg unter diesen fuenf beendet die Zaehlung, daher reichen fuenf Zeilen.
+ * Wirft PDOException, wenn ein Zeitstempel nicht lesbar ist (siehe vc_admin_verlauf_aus_zeilen).
  */
 function vc_admin_sperre_pruefen(PDO $pdo, string $name, int $jetzt): bool
 {
@@ -257,18 +281,9 @@ function vc_admin_sperre_pruefen(PDO $pdo, string $name, int $jetzt): bool
         'SELECT erfolgreich, zeitpunkt FROM kern_admin_anmeldeversuche WHERE benutzername = ? ORDER BY id DESC LIMIT 5'
     );
     $stmt->execute([$name]);
-    $zeilen = array_reverse($stmt->fetchAll(PDO::FETCH_ASSOC));
+    $zeilen = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $verlauf = [];
-    foreach ($zeilen as $zeile) {
-        $zeit = strtotime((string) ($zeile['zeitpunkt'] ?? ''));
-        if ($zeit === false) {
-            // Unlesbarer Zeitstempel: vorsichtshalber sperren, statt die Zaehlung zu verfaelschen.
-            return true;
-        }
-        $verlauf[] = ['erfolgreich' => ((int) ($zeile['erfolgreich'] ?? 0)) === 1, 'zeit' => $zeit];
-    }
-    return vc_admin_sperre_aus_verlauf($verlauf, $jetzt);
+    return vc_admin_sperre_aus_verlauf(vc_admin_verlauf_aus_zeilen($zeilen), $jetzt);
 }
 
 /** Gilt fuer die Abmeldung: nur POST mit gueltigem CSRF-Token. */
