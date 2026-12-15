@@ -70,7 +70,7 @@ $e = kern_vereinsdaten_pruefen(['farbe_primaer' => '#1f4e79']);
 pruefe('unbekannter Schluessel ist ein Fehler', $e['fehler'] !== []);
 
 // 6. Speichern bricht bei Pruefungsfehlern ab, bevor eine Verbindung aufgebaut wird
-$r = kern_vereinsdaten_speichern(['name' => '']);
+$r = kern_vereinsdaten_speichern(['name' => ''], 'ci-test'); // ci-test: Testwert, kein echter Benutzer
 pruefe('speichern: Pruefungsfehler ergibt ok=false', $r['ok'] === false && $r['fehler'] !== []);
 
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
