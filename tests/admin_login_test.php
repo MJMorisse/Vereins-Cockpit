@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Tests fuer web/admin/anmeldung_lib.php: Passwortpruefung, CSRF-Token, Sperrlogik (rein), Konfig-Datei.
+// Tests fuer web/admin/anmeldung_lib.php: Passwortpruefung, CSRF-Token, Sperrlogik (rein), Konfig-Datei, Fehlerprotokoll (rein).
 // Ausfuehrung: php tests/admin_login_test.php
 // Keine Datenbank, keine Sitzung. Testpasswoerter sind Platzhalter, keine echten Zugangsdaten.
 
@@ -70,6 +70,34 @@ unlink($tmp);
 
 // 5. Benutzername normalisieren (bereits im Kern getestet, hier nur fuer die Anmeldung)
 pruefe('Anmeldung: Anna wird als anna gesucht', kern_admin_benutzername_normalisieren(' Anna ') === 'anna');
+
+// 6. Fehlerprotokoll (reine Formatierung, keine Ausgabe). Beispielpasswort darf nie in der Zeile stehen.
+$beispielPasswort = 'Beispielpasswort-987';
+$dbBenutzer = 'vc_admin_db';
+$loginName = 'anna';
+
+$zeileKonfig = vc_admin_protokoll_konfig('Schluessel fehlt oder leer: DB_PASS', '/etc/vc/admin-db.env');
+pruefe('Protokoll Konfig: Praefix vc-admin:', str_starts_with($zeileKonfig, 'vc-admin:'));
+pruefe('Protokoll Konfig: nennt Schluessel', str_contains($zeileKonfig, 'DB_PASS'));
+pruefe('Protokoll Konfig: nennt Pfad', str_contains($zeileKonfig, '/etc/vc/admin-db.env'));
+
+$zeileDb = vc_admin_protokoll_db(
+    'HY000',
+    "SQLSTATE[HY000] [1045] Access denied for user '$dbBenutzer'@'localhost' (using password: YES) fuer $loginName",
+    [$loginName, $dbBenutzer, $beispielPasswort]
+);
+pruefe('Protokoll DB: Praefix vc-admin:', str_starts_with($zeileDb, 'vc-admin:'));
+pruefe('Protokoll DB: Fehlercode enthalten', str_contains($zeileDb, 'HY000'));
+pruefe('Protokoll DB: DB-Benutzer nicht enthalten', !str_contains($zeileDb, $dbBenutzer));
+pruefe('Protokoll DB: Login-Name nicht enthalten', !str_contains($zeileDb, $loginName));
+
+$zeileTabelle = vc_admin_protokoll_db(
+    '42S02',
+    "Table 'vc.kern_admin_benutzer' doesn't exist\nzweite Zeile $beispielPasswort",
+    [$loginName, $dbBenutzer, $beispielPasswort]
+);
+pruefe('Protokoll DB: Passwort nicht enthalten', !str_contains($zeileTabelle, $beispielPasswort));
+pruefe('Protokoll DB: eine Zeile, keine Zeilenumbrueche', !str_contains($zeileTabelle, "\n"));
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
