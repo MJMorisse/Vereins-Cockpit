@@ -62,7 +62,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 ## 5. Kontrollinstanzen
 
-1. **Eigentümer-Register:** Die Tabelle in Abschnitt 4 ist verbindlich. Ein automatischer Test prüft, dass kein Modul direkt auf Daten eines anderen schreibt.
+1. **Eigentümer-Register:** Die Tabelle in Abschnitt 4 ist verbindlich. Ein automatischer Test prüft, dass kein Modul direkt auf Daten eines anderen schreibt. Ausnahmen von dieser Regel sind im Eigentümer-Register in Abschnitt 4 bei der betroffenen Datenzeile benannt und befristet.
 2. **Ein Schreibweg pro Datentyp:** Änderungen laufen über die Schnittstelle des Besitzers.
 3. **Auswirkungsanzeige vor dem Speichern:** Der Benutzer sieht, an welchen Stellen eine Änderung erscheint.
 4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten sowie bei allen Vereinsangaben (Abschnitt 9).
@@ -70,7 +70,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
 7. **Prüfagent (Kontrolleur):** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
 8. **Öffentliche Erreichbarkeit:** Code des Kerns und anderer Module ist über den Webserver nicht direkt aufrufbar. Nur Bausteine der Startseite und der öffentlichen Seiten sind erreichbar. Das prüft der Kontrolleur bei jeder Änderung an deploy/nginx/.
-9. **Oberfläche gehört zur Funktion:** Wird eine Funktion, ein Datensatz oder eine Einstellung eingeführt, gehört die Oberfläche zum Pflegen und Anzeigen im selben Umfang dazu. Gilt für Aufgaben, die ab dem 17.12.2026 gestartet werden. Bereits abgeschlossene Aufgaben bleiben unberührt. Benutzer ist der Vereins-Administrator im Adminbereich, nicht der Besucher der öffentlichen Seiten. Fertig ist eine Umsetzung, wenn die Daten im Adminbereich gepflegt und auf den öffentlichen Seiten sichtbar sind und Tests dafür vorliegen. Ausgenommen sind reine Betriebs-, Analyse- und Dokumentationsaufgaben.
+9. **Oberfläche gehört zur Funktion:** Wird eine Funktion, ein Datensatz oder eine Einstellung eingeführt, gehört die Oberfläche zum Pflegen und Anzeigen im selben Umfang dazu. Gilt für Aufgaben, die ab dem 17.12.2026 gestartet werden. Bereits abgeschlossene Aufgaben bleiben unberührt. Benutzer ist der Vereins-Administrator im Adminbereich, nicht der Besucher der öffentlichen Seiten. Fertig ist eine Umsetzung, wenn die Daten im Adminbereich gepflegt und, soweit der Datensatz öffentlich ist, auf den öffentlichen Seiten sichtbar sind und Tests dafür vorliegen. Ausgenommen sind reine Betriebs-, Analyse- und Dokumentationsaufgaben.
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
