@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Ausfuehrung: php tests/stammdaten_test.php
 // Keine Datenbank noetig. Geprueft werden: Formular-Aufbau, Stand-Pflicht, Ablauf nach dem Absenden
 // (mit Attrappe statt Datenbank: keine Aenderung, Konflikt, Erfolg), Validierung,
-// Auswirkungszuordnung nur fuer geaenderte Felder und die Verdrahtung der Seite (Quelltext, schwach).
+// Auswirkungsanzeige (dauerhaft vor dem Speichern, geaenderte Felder markiert) und die Verdrahtung der Seite (Quelltext, schwach).
 // NICHT geprueft (nur mit echter Datenbank, auf test.vereinscockpit.app): tatsaechliches Schreiben,
 // Transaktion, Zeilensperre (FOR UPDATE), Protokolleintrag und Konflikt gegen die echte Tabelle.
 
@@ -40,7 +40,8 @@ pruefe('Formular: Eingabefeld kontakt_email', str_contains($html, 'name="kontakt
 pruefe('Formular: Eingabefeld kontakt_telefon', str_contains($html, 'name="kontakt_telefon"'));
 pruefe('Formular: Speichern-Schaltfläche', str_contains($html, '<button type="submit">Speichern</button>'));
 pruefe('Formular: kein JavaScript', !str_contains($html, '<script'));
-pruefe('Formular ohne Aenderung: kein Auswirkungsabschnitt', !str_contains($html, '<h2>Auswirkung</h2>'));
+pruefe('Formular ohne Aenderung: Auswirkung dauerhaft sichtbar', str_contains($html, '<h2>Auswirkung</h2>') && str_contains($html, 'Name des Vereins – Startseite: Seitentitel und Kopfzeile</li>') && !str_contains($html, '(geändert)'));
+pruefe('Formular: Auswirkung steht vor dem Speichern-Knopf', strpos($html, '<h2>Auswirkung</h2>') < strpos($html, '<button type="submit">Speichern</button>'));
 
 // Werte werden escaped
 $html = stammdaten_formular_html(['name' => '<b>x</b>"', 'kontakt_email' => '', 'kontakt_telefon' => ''], ['name' => null, 'kontakt_email' => null, 'kontakt_telefon' => null], 'T', []);
@@ -160,7 +161,9 @@ pruefe('Konflikt: keine Erfolgsmeldung', $z['gespeichert'] === null && !in_array
 $html = stammdaten_formular_html($z['werte'], $z['stand'], 'T', $z['meldungen']);
 pruefe('Konflikt im Formular: Eingabe im Feld', str_contains($html, 'name="name" maxlength="100" value="Eigen"'));
 pruefe('Konflikt im Formular: Stand ist der aktuelle Wert', str_contains($html, 'name="stand_name" value="Andere"'));
-pruefe('Konflikt im Formular: Auswirkung nur Kopfzeile', str_contains($html, 'Startseite: Seitentitel und Kopfzeile') && !str_contains($html, 'Fußzeile (Telefon)'));
+pruefe('Konflikt im Formular: geaenderter Name markiert', str_contains($html, 'Name des Vereins – Startseite: Seitentitel und Kopfzeile <strong>(geändert)</strong>'));
+pruefe('Konflikt im Formular: unveraenderter Telefon nicht markiert', str_contains($html, 'Kontakt-Telefon – Startseite: Fußzeile (Telefon)</li>') && !str_contains($html, 'Kontakt-Telefon – Startseite: Fußzeile (Telefon) <strong>'));
+pruefe('Konfliktmeldung neutral (Wortlaut)', KERN_VEREINSDATEN_KONFLIKT_MELDUNG === 'Die Angaben wurden inzwischen von jemand anderem geändert. Bitte prüfen und erneut speichern.');
 
 // --- Auswirkungszuordnung ---
 $a = kern_vereinsdaten_auswirkungen(['name']);
@@ -174,21 +177,21 @@ pruefe('Auswirkung alle Stammdaten: drei Stellen', count($a) === 3);
 $a = kern_vereinsdaten_auswirkungen(['kontakt_telefon', 'kontakt_telefon']);
 pruefe('Auswirkung doppelte Eingabe: keine doppelte Stelle', count($a) === 1);
 
-// --- Auswirkungsanzeige nur fuer geaenderte Felder ---
+// --- Auswirkungsanzeige: dauerhaft, geaenderte Felder markiert ---
 $stand3 = ['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'];
 $html = stammdaten_formular_html(['name' => 'Neu', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'], $stand3, 'T', []);
-pruefe('Auswirkung nur name: Kopfzeile erscheint', str_contains($html, 'Startseite: Seitentitel und Kopfzeile'));
-pruefe('Auswirkung nur name: E-Mail-Fusszeile erscheint nicht', !str_contains($html, 'Fußzeile (E-Mail)'));
-pruefe('Auswirkung nur name: Telefon-Fusszeile erscheint nicht', !str_contains($html, 'Fußzeile (Telefon)'));
+pruefe('Auswirkung nur name: Kopfzeile markiert', str_contains($html, 'Name des Vereins – Startseite: Seitentitel und Kopfzeile <strong>(geändert)</strong>'));
+pruefe('Auswirkung nur name: E-Mail-Fusszeile nicht markiert', str_contains($html, 'Kontakt-E-Mail – Startseite: Fußzeile (E-Mail)</li>') && !str_contains($html, 'Kontakt-E-Mail – Startseite: Fußzeile (E-Mail) <strong>'));
+pruefe('Auswirkung nur name: Telefon-Fusszeile nicht markiert', !str_contains($html, 'Kontakt-Telefon – Startseite: Fußzeile (Telefon) <strong>'));
 
 $html = stammdaten_formular_html(['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '999'], $stand3, 'T', []);
-pruefe('Auswirkung nur telefon: Telefon-Fusszeile erscheint', str_contains($html, 'Startseite: Fußzeile (Telefon)'));
-pruefe('Auswirkung nur telefon: Kopfzeile erscheint nicht', !str_contains($html, 'Seitentitel und Kopfzeile'));
+pruefe('Auswirkung nur telefon: Telefon-Fusszeile markiert', str_contains($html, 'Kontakt-Telefon – Startseite: Fußzeile (Telefon) <strong>(geändert)</strong>'));
+pruefe('Auswirkung nur telefon: Kopfzeile nicht markiert', !str_contains($html, 'Name des Vereins – Startseite: Seitentitel und Kopfzeile <strong>'));
 
 $html = stammdaten_formular_html($stand3, $stand3, 'T', []);
-pruefe('Auswirkung ohne Aenderung: Abschnitt entfaellt', !str_contains($html, '<h2>Auswirkung</h2>') && !str_contains($html, 'Startseite:'));
+pruefe('Auswirkung ohne Aenderung: Abschnitt bleibt, nichts markiert', str_contains($html, '<h2>Auswirkung</h2>') && !str_contains($html, '<strong>(geändert)</strong>'));
 
-// --- Verdrahtung (Quelltext, schwach) ---
+// --- Verdrahtung (Quelltext-Pruefung, schwach) ---
 $seite = (string) file_get_contents(__DIR__ . '/../web/admin/stammdaten.php');
 $lib = (string) file_get_contents(__DIR__ . '/../web/admin/stammdaten_lib.php');
 pruefe('Seite: Anmeldung wird geprueft', str_contains($seite, 'vc_admin_angemeldet()') && str_contains($seite, "vc_admin_weiterleiten('login.php')"));
