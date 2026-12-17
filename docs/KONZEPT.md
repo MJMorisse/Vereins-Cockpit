@@ -154,7 +154,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
 - **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests.
-- **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird nach Anpassung der Workflow-Datei per `deploy-staging.yml` aus `staging` befüllt.
+- **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird per `deploy-staging.yml` bei Push auf `staging` befüllt.
 - **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
 - **Entschieden:** Umsetzungs-Branches werden von `staging` abgezweigt, nicht von `main`. Begründung: `main` enthält Stände, die auf `staging` noch fehlen (z. B. Deploy-Trigger und Startseite). Ein Branch von `main` würde sie beim Merge zurücksetzen.
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
@@ -173,7 +173,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600).
   - `vc_migrate`: nur für Migrationen über die Pipeline.
 - **Entschieden (Variante A):** Das Änderungsprotokoll gilt für alle Vereinsangaben (Name, Logo, Kontakt). Es hält Zeitpunkt, Benutzer, alten und neuen Wert fest. Der Protokolleintrag wird in derselben Transaktion geschrieben wie die Änderung.
-- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Noch nicht umgesetzt.
+- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Auf Test umgesetzt (Migrationsstufe in `deploy-staging.yml`). Produktion noch nicht umgesetzt.
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
