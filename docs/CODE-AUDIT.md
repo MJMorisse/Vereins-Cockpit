@@ -201,7 +201,7 @@ Nur Fundstellen ausserhalb des Produkts:
 
 | Fundstelle | Inhalt | Bewertung |
 |---|---|---|
-| `README.md:11` bis `:13` | "Technische Aufgaben: GitHub-Issues", Asana-Projekt fuer Plan | Projektsteuerung, nicht Produkt |
+| `README.md:15` bis `:16` | "Asana-Projekt" fuer den Plan, "Technische Aufgaben: GitHub-Issues" | Projektsteuerung, nicht Produkt |
 | `docs/README.md:3` | Verweis auf den 90-Tage-Plan in Asana | Projektsteuerung, nicht Produkt |
 | `tests/admin_login_test.php:71`, `tests/anmeldung_konfig_test.php:43` und `:44` | Woertlich "Kommentar" in Testdaten (Konfigurationszeile) | kein Werkzeug |
 
@@ -221,7 +221,7 @@ Dieser Abschnitt beschreibt nur, was sich aus der Bestandsaufnahme ergibt. Entsc
 | B4 | Gestaltung ist ruhend (Konzept 9), liegt aber in `core/`. `schema.sql` liegt ausserhalb `db/migrations/`. Die Templates sind nicht eingebunden. | `core/Gestaltung/`, `core/Gestaltung/schema.sql:7` |
 | B5 | Startseite nutzt feste Farben statt Designwerte. Das ist Phase-2-Thema. | `web/index.php:36` bis `:43` |
 | B6 | Der Begriff "Basis-Modul" steht nicht in Konzept Abschnitt 3. `base-modul/` ist leer. Die Startseite liegt in `web/`, Konzept ordnet die Homepage dem Kern zu. | `docs/KONZEPT.md`, Abschnitt 3; `base-modul/.gitkeep` |
-| B7 | `README.md` beschreibt Inhalte, die nicht im Repo liegen: `AGB`, `AVV`, `Datenschutz`, `Loeschkonzept` (in `docs/`), sowie Startseite und Impressum im Basis-Modul. Das ist die wichtigste Altlast in der Dokumentation. | `README.md:6` bis `:9` |
+| B7 | `README.md` beschreibt Inhalte, die nicht im Repo liegen: `AGB`, `AVV`, `Datenschutz`, `Loeschkonzept` (in `docs/`), sowie Startseite und Impressum im Basis-Modul. Das ist die wichtigste Altlast in der Dokumentation. | `README.md:8` und `:11` |
 | B8 | Ein Setup-Assistent fehlt. Vorhanden ist nur das CLI-Skript zum Anlegen eines Adminkontos. | `deploy/admin_anlegen.php` |
 | B9 | Laut Betriebsprotokoll hat die GitHub-Umgebung `staging` eine Branch-Beschraenkung auf `main`. Konzept Abschnitt 8 sieht Deploy von `staging` vor. Das ist im Repo nicht pruefbar. | `docs/BETRIEB.md:87` |
 
