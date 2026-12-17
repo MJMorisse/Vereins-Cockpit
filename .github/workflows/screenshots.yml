@@ -1,0 +1,108 @@
+name: Screenshots der geaenderten Seiten
+
+# Konzept Abschnitt 8, Schritt 3: Screenshots der geaenderten Seiten als Artefakt im Pull Request.
+# Freigabe durch den Projektinhaber am 17.12.2026. Asana GID 1221439299474438.
+#
+# Der Lauf braucht keine Geheimnisse: Datenbank und Konfiguration werden nur fuer diesen Lauf
+# erzeugt. Seiten, die eine Anmeldung brauchen, werden bewusst nicht gerendert.
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+          MARIADB_DATABASE: vc_ci
+          MARIADB_USER: vc_ci
+          MARIADB_PASSWORD: vc_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Datenbank vorbereiten
+        run: |
+          set -euo pipefail
+          mysql -h 127.0.0.1 -u vc_ci -pvc_ci vc_ci -e "SELECT 1" > /dev/null
+          for datei in db/migrations/*.sql; do
+            echo "Migration: $datei"
+            mysql -h 127.0.0.1 -u vc_ci -pvc_ci vc_ci < "$datei"
+          done
+          mysql -h 127.0.0.1 -u vc_ci -pvc_ci vc_ci -e "
+            INSERT INTO kern_vereinsdaten (schluessel, wert) VALUES
+              ('name', 'Musterverein'),
+              ('kontakt_email', 'kontakt@example.org'),
+              ('kontakt_telefon', '01234 56789')
+            ON DUPLICATE KEY UPDATE wert = VALUES(wert);"
+
+      - name: Konfigurationsdateien anlegen
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /etc/vc
+          printf 'DB_HOST=127.0.0.1\nDB_NAME=vc_ci\nDB_USER=vc_ci\nDB_PASS=vc_ci\n' | sudo tee /etc/vc/web-db.env > /dev/null
+          sudo cp /etc/vc/web-db.env /etc/vc/admin-db.env
+          sudo chmod 644 /etc/vc/web-db.env /etc/vc/admin-db.env
+
+      - name: PHP einrichten
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, gd
+
+      - name: Webserver starten
+        run: |
+          set -euo pipefail
+          php -S 127.0.0.1:8080 -t web > /tmp/php-server.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/; then echo "Server laeuft"; break; fi
+            sleep 1
+          done
+          curl -sf -o /dev/null http://127.0.0.1:8080/ || { echo "Server nicht erreichbar"; cat /tmp/php-server.log; exit 1; }
+
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Playwright einrichten
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund playwright@1.47.2
+          npx playwright install --with-deps chromium
+
+      - name: Seiten ermitteln und Screenshots aufnehmen
+        env:
+          BASIS_URL: http://127.0.0.1:8080
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: node .github/screenshots/seiten.js
+
+      - name: Protokoll des Webservers
+        if: always()
+        run: |
+          echo "--- PHP-Server-Protokoll ---"
+          cat /tmp/php-server.log || true
+
+      - name: Screenshots ablegen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: warn
