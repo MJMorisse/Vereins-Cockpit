@@ -75,7 +75,7 @@ pruefe('Meldung bei fehlendem Stand verstaendlich (neu laden, nichts gespeichert
 
 // --- Validierung ---
 pruefe('Validierung: gueltige Angaben ohne Fehler', stammdaten_pruefen(['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456']) === []);
-pruefe('Validierung: Name leer', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => '1'])) >= 1 && str_contains(implode(' ', stammdaten_pruefen(['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => '1'])), 'name darf nicht leer sein'));
+pruefe('Validierung: Name leer', str_contains(implode(' ', stammdaten_pruefen(['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => '1'])), 'name darf nicht leer sein'));
 pruefe('Validierung: Name nur Leerzeichen', str_contains(implode(' ', stammdaten_pruefen(['name' => '   ', 'kontakt_email' => '', 'kontakt_telefon' => '1'])), 'name darf nicht leer sein'));
 pruefe('Validierung: Name mit spitzen Klammern', stammdaten_pruefen(['name' => 'A<b>', 'kontakt_email' => '', 'kontakt_telefon' => '1']) !== []);
 pruefe('Validierung: E-Mail ungueltig', str_contains(implode(' ', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'kaputt', 'kontakt_telefon' => '1'])), 'kontakt_email'));
