@@ -1,7 +1,8 @@
 name: Screenshots der geaenderten Seiten
 
 # Konzept Abschnitt 8, Schritt 3: Screenshots der geaenderten Seiten als Artefakt im Pull Request.
-# Freigabe durch den Projektinhaber am 17.12.2026. Asana GID 1221439299474438.
+# Freigabe durch den Projektinhaber am 17.12.2026, festgehalten in Asana 1221439299474438.
+# Asana GID 1221439299474438.
 #
 # Der Lauf braucht keine Geheimnisse: Datenbank und Konfiguration werden nur fuer diesen Lauf
 # erzeugt. Seiten, die eine Anmeldung brauchen, werden bewusst nicht gerendert.
@@ -15,6 +16,11 @@ on:
       - '.github/workflows/screenshots.yml'
       - '.github/screenshots/**'
   workflow_dispatch:
+
+# Minimale Rechte: der Lauf liest das Repository und legt ein Artefakt ab.
+# Kein Schreibrecht auf Code, Pakete oder Pull Requests.
+permissions:
+  contents: read
 
 jobs:
   screenshots:
