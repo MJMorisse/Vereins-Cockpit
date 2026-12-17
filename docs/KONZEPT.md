@@ -20,7 +20,7 @@ Eine modulare Plattform für Sportvereine. Ein Verein pflegt seine Daten einmal 
 
 Die Reihenfolge ist die Entwicklungsreihenfolge.
 
-1. **Kern:** Homepage-Gestaltung, Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
+1. **Kern:** Homepage (Phase 1: nur Vereinsdaten auf der Startseite; Gestaltung und Designwerte in Phase 2, siehe Abschnitt 9), Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
 2. **Ehrenamtsverwaltung** (Rollen, Funktionen, Einsätze zu einer Person, dazu weitere Funktionen)
 3. **Mannschaftsverwaltung** (Kader, Spielerangaben zu einer Person)
 4. **Platzverwaltung** inkl. Spielplan-Import
@@ -41,7 +41,9 @@ Sponsoren entfallen.
 | Datentyp | Besitzer | Sichten und Bearbeitung in anderen Modulen |
 |---|---|---|
 | Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis |
+| Anmeldeversuche (Ratenbremse Adminbereich) | Kern | Adminbereich nur über Kern-Schnittstelle |
 | Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
+| Vereinsangaben (Name, Logo, Kontakt) | Kern | Startseite |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
 | Mannschaft | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
@@ -61,14 +63,15 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 1. **Eigentümer-Register:** Die Tabelle in Abschnitt 4 ist verbindlich. Ein automatischer Test prüft, dass kein Modul direkt auf Daten eines anderen schreibt.
 2. **Ein Schreibweg pro Datentyp:** Änderungen laufen über die Schnittstelle des Besitzers.
 3. **Auswirkungsanzeige vor dem Speichern:** Der Benutzer sieht, an welchen Stellen eine Änderung erscheint.
-4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten.
+4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten sowie bei allen Vereinsangaben (Abschnitt 9).
 5. **Schutz vor gleichzeitigem Ändern:** Die zweite Speicherung eines Datensatzes wird abgelehnt, wenn sich der Stand inzwischen geändert hat.
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
 7. **Prüfagent (Kontrolleur):** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
+8. **Öffentliche Erreichbarkeit:** Code des Kerns und anderer Module ist über den Webserver nicht direkt aufrufbar. Nur Bausteine der Startseite und der öffentlichen Seiten sind erreichbar. Das prüft der Kontrolleur bei jeder Änderung an deploy/nginx/.
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
-1. **Designwerte pro Verein:** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
+1. **Designwerte pro Verein (Phase 2, siehe Abschnitt 9):** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
 2. **Bausteine:** Feste PHP-Vorlagen (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Keine Freiform:** Vereine geben nur Werte ein, keinen HTML- oder CSS-Code. Freitext wird vor der Ausgabe bereinigt.
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
@@ -86,44 +89,48 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Entscheidungen stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
 
-**Umgebungen (Stand laut `docs/BETRIEB.md`):**
+**Umgebungen (Ist-Stand Staging, Stand 17.12.2026; Produktion wie beschlossen):**
 
 | Umgebung | Adresse | Workflow | Freigabe |
 |---|---|---|---|
-| Test (Staging) | `test.vereinscockpit.app`, Zugangsschutz per htpasswd | `deploy-staging.yml`: Push auf `main` mit Änderungen unter `web/` | automatisch |
+| Test (Staging) | `test.vereinscockpit.app`, Zugangsschutz per htpasswd | `deploy-staging.yml`: Push auf `staging` mit Änderungen unter `web/**`, `deploy/**` oder `db/migrations/**` | automatisch |
 | Produktion (Live) | `vereinscockpit.app` | `deploy.yml`: Push auf `main` mit Änderungen unter `web/` | GitHub-Umgebung `production` mit Freigabe durch den Betreiber |
+
+Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`, `deploy/**`, `db/migrations/**`) und enthält die Migrationsstufe (`deploy/migrate.sh` auf `vc_staging`). `deploy.yml` löst nur bei Push auf `main` aus und hat keine Migrationsstufe. Belegt durch den erfolgreichen Lauf „Deploy Staging“ Nr. 23 auf Branch `staging` am 15.12.2026.
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
-Agenten erstellen Branches und Pull Requests. Ein Merge nach `main` startet automatisch den Test. Die Produktion wartet auf die Freigabe des Betreibers in GitHub.
+Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet automatisch den Test auf `test.vereinscockpit.app`. `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
 
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
+Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge auf `staging` führt die Stufe „Migrationen anwenden (nur Test-Datenbank)“ in `deploy-staging.yml` `deploy/migrate.sh` aus. Ein Prüfschritt für Migrationen ist in `deploy-staging.yml` nicht vorhanden; Punkt 2 ist daher nicht als umgesetzt belegt. Offen: Eine Migrationsstufe in `deploy.yml` (Produktion) fehlt, ebenso die Freigabe-Logik für Produktion. Punkt 5 bleibt unverändert.
+
 1. **Schreiben:** Der Datenbank-Agent schreibt jede Schema-Änderung als Migrationsdatei unter `db/migrations/` (z. B. `0001_design_werte.sql`) in einem Pull Request. Agenten haben keinen Zugang zu den Datenbanken.
 2. **Prüfen:** Der Datenbank-Agent prüft die Datei gegen Abschnitt 4 (Eigentümer der Datentypen), auf Wiederholbarkeit und darauf, ob sie Personendaten löscht. Der Kontrolleur prüft ebenfalls.
-3. **Test:** Die Migrationen laufen automatisch auf `vc_staging`, sobald der Pull Request auf `main` gemergt ist. Eine Freigabe pro Migration ist nicht nötig.
+3. **Test:** Die Migrationen laufen automatisch auf `vc_staging`, sobald der Pull Request auf `staging` gemergt ist. Eine Freigabe pro Migration ist nicht nötig.
 4. **Produktion:** Die Migrationen laufen mit dem Produktions-Deployment. Der Betreiber gibt pro Deployment einmal in der Umgebung `production` frei, nicht pro Migration. Dieselbe Datei, die auf Test gelaufen ist, läuft auf Produktion.
 5. **Ausnahmen:** Migrationen, die Personendaten löschen oder Tabellen entfernen (`DROP`, `DELETE`, `TRUNCATE`), brauchen eine ausdrückliche Bestätigung im Pull Request durch den Betreiber.
 6. **Gegenrichtung:** Jede Migration nennt im Pull Request, wie sie rückgängig gemacht wird. Die tägliche Sicherung (`vc-backup.sh`) bleibt die letzte Absicherung.
 7. **Umsetzung:** Ein Migrations-Skript unter `deploy/` und eine Migrationsstufe in `deploy-staging.yml` und `deploy.yml`. Eigene Aufgabe in Asana.
 
-Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Schritt 2 bis 5 laufen nach Start automatisch, Schritt 6 bleibt beim Betreiber.
+Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Die Punkte 1 bis 3 laufen nach Start automatisch. Punkt 4 (Produktion) und Punkt 5 (Löschungen) bleiben beim Betreiber, Punkt 6 (Gegenrichtung) wird im Pull Request beschrieben.
 
 **Ablauf einer Umsetzung:**
 
 1. Der Betreiber legt eine Asana-Aufgabe an und beschreibt das Ergebnis.
-2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch von `main` und öffnet einen Pull Request. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request.
+2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch, der von `staging` abgezweigt wird, und öffnet einen Pull Request nach `staging`. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request. Die Produktion läuft nur über `main` und nur durch den Betreiber.
 3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
 4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
-5. Nach dem Merge auf `main` läuft die Änderung auf dem Test-Server.
+5. Nach dem Merge auf `staging` läuft die Änderung auf dem Test-Server, sobald `deploy-staging.yml` auf `staging` auslöst.
 6. Der Betreiber prüft die Testseite und Berichte und gibt die Produktion in GitHub frei.
 
 **Agenten untereinander:** Agenten arbeiten über gemeinsame Artefakte (Asana-Aufgabe, Pull Request, Kommentare). Der Projekt-Koordinator ist der einzige Agent, der andere Agenten startet. Er übergibt Aufgaben an die Unteragenten Umsetzung, Test, Kontrolleur, Dokumentation und Datenbank. Jeder Aufruf wird in der Asana-Aufgabe dokumentiert.
 
 **Kette nach einem Start durch den Betreiber:**
 1. Der Koordinator prüft die Aufgabe gegen dieses Konzept und startet sie nur nach ausdrücklicher Bestätigung des Betreibers.
-2. Umsetzung: Branch von `main` und Pull Request.
-3. Datenbank-Agent (nur bei Schema-Änderungen): Migrationsdatei im selben Pull Request.
+2. Umsetzung: Branch von `staging` abzweigen, Pull Request nach `staging` (Test). Produktion nur über `main` und nur durch den Betreiber.
+3. Datenbank-Agent (Vorschlag, siehe Migrationen unten; nur bei Schema-Änderungen): Migrationsdatei im selben Pull Request.
 4. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
 5. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
 6. Dokumentation: zieht die Dokumentation auf dem Branch nach.
@@ -132,7 +139,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 **Rechte der Agenten:**
 - Agenten arbeiten unter dem eigenen Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Begründung: Pull Requests und Kommentare sind eindeutig dem Agenten zuzuordnen, und der Betreiber bleibt für Freigaben ein eigenes Konto. GitHub erlaubt niemandem, den eigenen Pull Request freizugeben.
 - Agenten erstellen Branches und Pull Requests. Sie dürfen nicht direkt auf `main` schreiben.
-- Merge nach `main`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur.
+- Merge nach `staging`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. Ein Merge nach `staging`, der DROP, DELETE oder TRUNCATE enthält, braucht die ausdrückliche Bestätigung des Betreibers im Pull Request (Vorschlag, Migrations-Punkt 5, Entscheidung offen). `main` ist der Produktionszweig und bleibt für Agenten gesperrt.
 - Produktion: Freigabe durch den Betreiber in der GitHub-Umgebung `production`.
 - Datenbank-Zugang: Agenten haben keinen Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
@@ -147,18 +154,37 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden:** Transaktionsmails über Lettermint.
 - **Entschieden:** Asana als führende Aufgabenliste, Entscheidungen in `docs/` (Weg B).
 - **Entschieden:** Agenten laufen unter dem Dienst-Account „VC Automation“ mit eingeschränkten Rechten. Sie erstellen Branches und Pull Requests.
-- **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird per `deploy-staging.yml` aus `main` befüllt.
-- **Entschieden:** Gestaltung ist der erste Kern-Baustein (Designwerte pro Verein mit Vorschau).
+- **Entschieden:** Testumgebung `test.vereinscockpit.app` auf demselben Server, eigene Datenbank. Sie existiert seit 2026-12-12 und wird per `deploy-staging.yml` bei Push auf `staging` mit Änderungen unter `web/`, `deploy/` oder `db/migrations/` befüllt.
+- **Entschieden (14.12.2026):** Test läuft über den Branch `staging` mit automatischem Deploy nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. `main` ist der Produktionszweig; die Produktion startet nur durch den Betreiber, nie durch einen Agenten. Der bisherige Widerspruch (automatischer Merge auf Test und Freigabe durch den Betreiber vor dem Merge) ist damit aufgelöst.
+- **Entschieden:** Umsetzungs-Branches werden von `staging` abgezweigt, nicht von `main`. Begründung: `main` enthält Stände, die auf `staging` noch fehlen (z. B. Deploy-Trigger und Startseite). Ein Branch von `main` würde sie beim Merge zurücksetzen.
 - **Erledigt:** Branch-Schutz für `main` per Ruleset aktiv. Pull Request ist erforderlich, Force-Push und Löschen sind gesperrt.
+- **Entschieden:** Branch-Schutz für `staging`. Merge nach `staging` nur über Pull Request, nur nach grüner CI und nach Prüfkommentaren von Test-Agent und Kontrolleur. Force-Push und Löschen gesperrt, wie für `main`. Die Einrichtung im GitHub-Menü macht der Projektinhaber.
 - **Zurückgestellt:** Vereinsbefragung. Erfolgt nach Fertigstellung des Produkts, zur Optimierung.
 - **Entschieden:** Projekt-Koordinator startet die Agentenkette. Unteragenten arbeiten nur über Artefakte und die Aufrufe des Koordinators.
+- **Entschieden (15.12.2026):** Adminbereich: Anmeldung mit eigenem Passwort, Passwort-Hashing und Sitzungen mit den Standardfunktionen von PHP. Kein Fremddienst.
 - **Entschieden (15.12.2026):** Adminbereich: Logo-Upload im Adminbereich (Weg A). Erlaubt sind png, jpg und webp (Groß- und Kleinschreibung egal). Kein SVG. Maximal 2 MB. Der Inhalt der Datei wird geprüft, nicht nur die Endung. Der Upload-Ordner führt keine Skripte aus.
+- **Entschieden (15.12.2026):** Adminbereich: zum Start zwei Konten mit der Rolle Admin. Feinere Rollen später.
+- **Entschieden (15.12.2026):** Adminbereich: Designwerte (Farben, Schriften, Abstände) kommen in Phase 2, nicht in Phase 1.
+- **Entschieden:** Designwerte sind Phase 2. Der Gestaltungs-Code auf `staging` (`core/Gestaltung/`) wird nicht weiterentwickelt und ist in Phase 1 nicht in Benutzung, bis Phase 2 beginnt. Die Schema-Datei kommt bei Wiederaufnahme nach `db/migrations/`. Der Eigentümer der Designwerte (Abschnitt 4) wird bei Phase 2 festgelegt, sofern nicht schon erledigt.
+- **Entschieden (15.12.2026):** Adminbereich: Zuerst nur auf dem Test-Server. Die Produktion bekommt ihn erst nach Abnahme durch den Betreiber und nur über `main`.
 - **Entschieden (Ergänzung zum Eintrag vom 15.12.2026):** Datenbank-Benutzer (vier):
   - `vc_web`: nur SELECT auf `kern_vereinsdaten` (Startseite).
   - `vc_admin`: SELECT, INSERT und UPDATE auf `kern_vereinsdaten` (Adminbereich), INSERT auf `kern_vereinsdaten_protokoll` (Änderungsprotokoll), SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse).
   - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600).
   - `vc_migrate`: nur für Migrationen über die Pipeline.
-- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Noch nicht umgesetzt.
+- **Entschieden (Variante A):** Das Änderungsprotokoll gilt für alle Vereinsangaben (Name, Logo, Kontakt). Es hält Zeitpunkt, Benutzer, alten und neuen Wert fest. Der Protokolleintrag wird in derselben Transaktion geschrieben wie die Änderung.
+- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Umgesetzt auf Test: Migrationsstufe in `deploy-staging.yml`, Skript `deploy/migrate.sh`. Der Prüfschritt fehlt. Auf Produktion nicht umgesetzt.
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
 - **Offen:** Dokumentations-Agent. Rolle und Schreibrecht für GitHub sind noch nicht festgelegt.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
+- **Adminbereich, Datenbankrechte (Ausnahme zu Abschnitt 5.2):** `vc_admin` erhält zusätzlich SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse). Die Tabelle gehört dem Kern (Abschnitt 4). Der direkte Schreibzugriff aus dem Adminbereich gilt nur bis zur Kern-Schnittstelle.
+- **Adminbereich, Ratenbremse Anmeldung (Option B, Entscheidung des Betreibers vom 15.12.2026):**
+  - 5 Fehlversuche pro Benutzername innerhalb von 15 Minuten führen zu einer Sperre.
+  - Die Sperre dauert genau 15 Minuten ab dem fünften Fehlversuch. Weitere Versuche während der Sperre verlängern sie nicht.
+  - Versuche während der Sperre werden abgewiesen, ohne als Fehlversuch gezählt zu werden. Das richtige Passwort wird während der Sperre ebenfalls abgewiesen.
+  - Ein erfolgreicher Login setzt den Zähler zurück. Ein Erfolg hebt eine laufende Sperre nicht auf.
+  - Die Sperre gilt pro Benutzername, nicht pro IP-Adresse.
+  - Ein nicht lesbarer Zeitstempel im Anmeldeversuch wird wie ein Datenbankfehler behandelt: Die Anmeldung zeigt „Die Anmeldung ist derzeit nicht verfügbar.“ und sperrt nicht.
+- **Adminbereich, bekannte Restrisiken Anmeldung:**
+  - Ein Dritter kann einen Benutzernamen sperren.
+  - Die Prüfung ist nicht atomar. Bei gleichzeitigen Versuchen sind Abweichungen möglich.
