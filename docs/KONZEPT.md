@@ -41,9 +41,11 @@ Sponsoren entfallen.
 | Datentyp | Besitzer | Sichten und Bearbeitung in anderen Modulen |
 |---|---|---|
 | Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis |
-| Anmeldeversuche (Ratenbremse Adminbereich) | Kern | Adminbereich nur über Kern-Schnittstelle |
+| Anmeldeversuche (Ratenbremse Adminbereich) | Kern | Adminbereich nur über Kern-Schnittstelle; der direkte Schreibzugriff aus dem Adminbereich ist eine befristete Ausnahme nach Abschnitt 9, bis eine Kern-Schnittstelle existiert |
 | Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
 | Vereinsangaben (Name, Logo, Kontakt) | Kern | Startseite |
+| Designwerte (Farben, Schriften, Abstände) | Kern | Gestaltungsebene, Adminbereich (Stand: Phase 2) |
+| Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
 | Mannschaft | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
@@ -68,6 +70,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
 7. **Prüfagent (Kontrolleur):** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
 8. **Öffentliche Erreichbarkeit:** Code des Kerns und anderer Module ist über den Webserver nicht direkt aufrufbar. Nur Bausteine der Startseite und der öffentlichen Seiten sind erreichbar. Das prüft der Kontrolleur bei jeder Änderung an deploy/nginx/.
+9. **Oberfläche gehört zur Funktion:** Wird eine Funktion, ein Datensatz oder eine Einstellung eingeführt, gehört die Oberfläche zum Pflegen und Anzeigen im selben Umfang dazu. Eine Umsetzung ist erst fertig, wenn der Benutzer die Daten ohne Datenbankzugriff pflegen kann. Ausgenommen sind reine Betriebs-, Analyse- und Dokumentationsaufgaben.
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
@@ -115,6 +118,8 @@ Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge
 7. **Umsetzung:** Ein Migrations-Skript unter `deploy/` und eine Migrationsstufe in `deploy-staging.yml` und `deploy.yml`. Eigene Aufgabe in Asana.
 
 Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinander“). Die Punkte 1 bis 3 laufen nach Start automatisch. Punkt 4 (Produktion) und Punkt 5 (Löschungen) bleiben beim Betreiber, Punkt 6 (Gegenrichtung) wird im Pull Request beschrieben.
+
+**Prüfpunkt vor dem Start (Koordinator):** Vor dem Start einer Aufgabe prüft der Koordinator, ob die Aufgabe den Oberflächen-Anteil und Akzeptanzkriterien enthält. Fehlt eines von beidem, ergänzt die Aufgabe zuerst der Projektinhaber; ohne Oberflächen-Anteil wird nicht gestartet. Grund: Am 17.12.2026 fehlte die Oberfläche für die Stammdaten, obwohl Datenschicht und Prüfungen fertig waren.
 
 **Ablauf einer Umsetzung:**
 
