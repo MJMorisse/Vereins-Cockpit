@@ -63,6 +63,7 @@ const AUSNAHMEN = [
         'arten' => ['INSERT'],
         'grund' => 'CLI-Skript zum Anlegen von Admin-Konten, nur ueber die Kommandozeile. Schreibt mit dem Datenbank-Benutzer vc_anlegen.',
         'konzept' => 'Konzept Abschnitt 9 (Datenbank-Benutzer vc_anlegen: nur INSERT auf kern_admin_benutzer, nur per Kommandozeile).',
+        'befristet' => 'Befristung: Überprüfung bei Einführung der Benutzerverwaltung im Adminbereich (Phase 2). Bis dahin gilt die Ausnahme. Grundlage: Konzept Abschnitt 9.',
     ],
 ];
 
