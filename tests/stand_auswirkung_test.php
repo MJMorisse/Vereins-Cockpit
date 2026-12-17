@@ -46,8 +46,8 @@ pruefe('Gesehen leer, inzwischen gesetzt: Konflikt', $k === ['logo_pfad']);
 $k = kern_vereinsdaten_konflikt(['name' => 'X', 'logo_pfad' => 'uploads/a.png'], []);
 pruefe('Ohne erwartete Schluessel kein Konflikt', $k === []);
 
-// Meldung bei Konflikt ist eine Nutzermeldung
-pruefe('Konfliktmeldung ist gesetzt und fordert zum Neuladen auf', str_contains(KERN_VEREINSDATEN_KONFLIKT_MELDUNG, 'neu'));
+// Meldung bei Konflikt ist neutral und fordert zum erneuten Speichern auf
+pruefe('Konfliktmeldung ist neutral und fordert zum erneuten Speichern auf', str_contains(KERN_VEREINSDATEN_KONFLIKT_MELDUNG, 'erneut speichern') && !str_contains(KERN_VEREINSDATEN_KONFLIKT_MELDUNG, 'Seite neu'));
 
 // 2. Stand wird vor jeder Verbindung geprueft (ungueltige Angaben ergeben ok=false ohne DB-Zugriff)
 $r = kern_vereinsdaten_speichern(['logo_pfad' => 'uploads/a.png'], 'ci-test', ['farbe_primaer' => '#000000']);
