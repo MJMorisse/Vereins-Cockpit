@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Nur nach Anmeldung, mit CSRF-Pruefung (bestehende Mechanik aus anmeldung_lib.php).
 // Stand-Pruefung (Konzept 5, Punkt 5): Der Stand beim Oeffnen wird je Feld als verstecktes Feld mitgeschickt.
 // Ablauf nach dem Absenden in stammdaten_post_verarbeiten(); Schreiben nur ueber die Kern-Schnittstelle.
-// Auswirkungsanzeige (Konzept 5, Punkt 3) zeigt nur die geaenderten Felder.
+// Auswirkungsanzeige (Konzept 5, Punkt 3) steht dauerhaft vor dem Speichern; geaenderte Felder sind markiert.
 // Funktioniert ohne JavaScript.
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/stammdaten_lib.php';
