@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Stammdaten im Adminbereich: Name, Kontakt-E-Mail, Kontakt-Telefon.
-// Reine Hilfsfunktionen (Stand, Validierung, Formular). Keine Datenbank, keine Ausgabe beim Laden.
+// Reine Hilfsfunktionen (Stand, Validierung, Ablauf, Formular). Keine Datenbank, keine Ausgabe beim Laden.
 // Lesen und Speichern laufen ausschliesslich ueber die Kern-Schnittstelle web/kern/vereinsdaten.php.
 require_once __DIR__ . '/../kern/vereinsdaten.php';
 
@@ -10,6 +10,9 @@ const STAMMDATEN_FELDER = ['name', 'kontakt_email', 'kontakt_telefon'];
 const STAMMDATEN_MAX_STAND_BYTES = 1024;
 const STAMMDATEN_MELDUNG_STAND_FEHLT = 'Der Stand der Vereinsdaten fehlt. Es wurde nichts gespeichert. Bitte laden Sie die Seite neu.';
 const STAMMDATEN_MELDUNG_TELEFON_LEER = 'Bitte geben Sie eine Telefonnummer an (kontakt_telefon darf nicht leer sein).';
+const STAMMDATEN_MELDUNG_KEINE_AENDERUNG = 'Keine Änderung: Die Angaben sind unverändert. Es wurde nichts gespeichert.';
+const STAMMDATEN_MELDUNG_GESPEICHERT = 'Die Vereinsdaten wurden gespeichert.';
+const STAMMDATEN_HINWEIS_KONFLIKT = 'Ihre Eingabe bleibt im Formular. Der Stand wurde auf den aktuellen Wert gesetzt. Bitte prüfen Sie Ihre Änderung und speichern Sie erneut.';
 
 /** Escaped Text fuer HTML. */
 function stammdaten_esc(string $text): string
@@ -83,6 +86,28 @@ function stammdaten_stand_aus_werten(array $vd): array
 }
 
 /**
+ * Welche Felder hat der Benutzer gegenueber dem Stand geaendert?
+ * Verglichen wird der getrimmte Eingabewert mit dem Stand ('' und fehlend gelten als gleich).
+ * Rueckgabe: Liste der Feldnamen in der Reihenfolge von STAMMDATEN_FELDER. Leer = nichts geaendert.
+ *
+ * @param array<string,string> $werte
+ * @param array<string,?string> $stand
+ * @return list<string>
+ */
+function stammdaten_geaendert(array $werte, array $stand): array
+{
+    $geaendert = [];
+    foreach (STAMMDATEN_FELDER as $feld) {
+        $neu = trim((string) ($werte[$feld] ?? ''));
+        $alt = (string) ($stand[$feld] ?? '');
+        if ($neu !== $alt) {
+            $geaendert[] = $feld;
+        }
+    }
+    return $geaendert;
+}
+
+/**
  * Validierung vor dem Speichern. Gibt eine Liste verstaendlicher Meldungen zurueck (leer = gueltig).
  * Name und E-Mail werden von der Kern-Pruefung geprueft (nicht leer, Laenge, Zeichen, filter_var).
  * Telefon muss zusaetzlich gefuellt sein.
@@ -100,9 +125,64 @@ function stammdaten_pruefen(array $werte): array
 }
 
 /**
+ * Ablauf nach dem Absenden. Die CSRF-Pruefung hat der Aufrufer bereits gemacht.
+ * Reihenfolge: Stand lesen, pruefen, Aenderung feststellen, erst dann speichern.
+ * Ohne Aenderung wird das Speichern nicht aufgerufen (kein Protokolleintrag, keine Erfolgsmeldung).
+ * Das Speichern wird als Callable uebergeben (Schnittstelle kern_vereinsdaten_speichern in der Seite),
+ * damit der Ablauf ohne Datenbank testbar ist.
+ *
+ * Rueckgabe:
+ *   meldungen    list<string>
+ *   werte        array|null  eingegebene Werte; null = Seite laedt die Werte aus der Datenbank
+ *   stand        array|null  Stand fuer das Formular; null = Seite laedt den Stand aus der Datenbank
+ *   gespeichert  array|null  nur nach Erfolg: die gespeicherten Werte
+ *
+ * @param callable(array,string,array):array $speichern
+ * @return array{meldungen:list<string>, werte:?array, stand:?array, gespeichert:?array}
+ */
+function stammdaten_post_verarbeiten(array $post, string $benutzer, callable $speichern): array
+{
+    $werte = stammdaten_werte_aus_post($post);
+    $stand = stammdaten_stand_aus_post($post);
+
+    if ($stand === null) {
+        // Ohne vollstaendigen Stand wird nichts geschrieben (Konzept 5, Punkt 5).
+        return ['meldungen' => [STAMMDATEN_MELDUNG_STAND_FEHLT], 'werte' => $werte, 'stand' => null, 'gespeichert' => null];
+    }
+
+    $fehler = stammdaten_pruefen($werte);
+    if ($fehler !== []) {
+        // Eingaben bleiben im Formular, nichts wird geschrieben.
+        return ['meldungen' => $fehler, 'werte' => $werte, 'stand' => $stand, 'gespeichert' => null];
+    }
+
+    if (stammdaten_geaendert($werte, $stand) === []) {
+        // Keine Aenderung: kein Schreibversuch, kein Protokoll.
+        return ['meldungen' => [STAMMDATEN_MELDUNG_KEINE_AENDERUNG], 'werte' => $werte, 'stand' => $stand, 'gespeichert' => null];
+    }
+
+    $ergebnis = $speichern($werte, $benutzer, $stand);
+    if (($ergebnis['ok'] ?? false) === true) {
+        return ['meldungen' => [STAMMDATEN_MELDUNG_GESPEICHERT], 'werte' => null, 'stand' => null, 'gespeichert' => $werte];
+    }
+
+    $meldungen = is_array($ergebnis['fehler'] ?? null) ? $ergebnis['fehler'] : ['Die Vereinsdaten konnten nicht gespeichert werden.'];
+
+    if (($ergebnis['konflikt'] ?? false) === true) {
+        // Eigene Eingabe bleibt. Der Stand wird auf den aktuellen Wert gesetzt, damit erneut gespeichert werden kann.
+        $meldungen[] = STAMMDATEN_HINWEIS_KONFLIKT;
+        $neuerStand = isset($ergebnis['alt']) && is_array($ergebnis['alt']) ? stammdaten_stand_aus_werten($ergebnis['alt']) : null;
+        return ['meldungen' => $meldungen, 'werte' => $werte, 'stand' => $neuerStand, 'gespeichert' => null];
+    }
+
+    return ['meldungen' => $meldungen, 'werte' => $werte, 'stand' => $stand, 'gespeichert' => null];
+}
+
+/**
  * Baut den Inhalt der Stammdaten-Seite (Meldungen, Auswirkung, Formular).
  * Kein vollstaendiges HTML-Dokument; die Seite umschliesst den Inhalt.
  * Ohne JavaScript nutzbar. Alle Werte werden escaped.
+ * Auswirkung: nur fuer die Felder, die gegenueber dem Stand geaendert sind; ohne Aenderung entfaellt der Abschnitt.
  *
  * @param array<string,string> $werte    angezeigte Formularwerte
  * @param array<string,?string> $stand   Stand beim Oeffnen (wird als verstecktes Feld mitgeschickt)
@@ -127,12 +207,15 @@ function stammdaten_formular_html(array $werte, array $stand, string $token, arr
         $h .= "</ul>\n</section>\n";
     }
 
-    $h .= "<section>\n<h2>Auswirkung</h2>\n";
-    $h .= "<p>Diese Angaben erscheinen auf der Startseite an folgenden Stellen:</p>\n<ul>\n";
-    foreach (kern_vereinsdaten_auswirkungen(STAMMDATEN_FELDER) as $stelle) {
-        $h .= '<li>' . stammdaten_esc($stelle) . "</li>\n";
+    $geaendert = stammdaten_geaendert($werte, $stand);
+    if ($geaendert !== []) {
+        $h .= "<section>\n<h2>Auswirkung</h2>\n";
+        $h .= "<p>Diese Änderungen erscheinen auf der Startseite an folgenden Stellen:</p>\n<ul>\n";
+        foreach (kern_vereinsdaten_auswirkungen($geaendert) as $stelle) {
+            $h .= '<li>' . stammdaten_esc($stelle) . "</li>\n";
+        }
+        $h .= "</ul>\n</section>\n";
     }
-    $h .= "</ul>\n</section>\n";
 
     $h .= '<form method="post" action="stammdaten.php" novalidate>' . "\n";
     $h .= '  <input type="hidden" name="csrf_token" value="' . stammdaten_esc($token) . '">' . "\n";
