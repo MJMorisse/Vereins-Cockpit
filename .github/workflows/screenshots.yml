@@ -5,10 +5,15 @@ name: Screenshots der geaenderten Seiten
 #
 # Der Lauf braucht keine Geheimnisse: Datenbank und Konfiguration werden nur fuer diesen Lauf
 # erzeugt. Seiten, die eine Anmeldung brauchen, werden bewusst nicht gerendert.
+#
+# Die eigenen Dateien stehen mit im Pfadfilter, damit eine Aenderung an diesem Workflow
+# sich selbst pruefen kann.
 on:
   pull_request:
     paths:
       - 'web/**'
+      - '.github/workflows/screenshots.yml'
+      - '.github/screenshots/**'
   workflow_dispatch:
 
 jobs:
