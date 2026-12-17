@@ -96,13 +96,15 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 | Test (Staging) | `test.vereinscockpit.app`, Zugangsschutz per htpasswd | `deploy-staging.yml`: Push auf `staging` mit Änderungen unter `web/` | automatisch |
 | Produktion (Live) | `vereinscockpit.app` | `deploy.yml`: Push auf `main` mit Änderungen unter `web/` | GitHub-Umgebung `production` mit Freigabe durch den Betreiber |
 
-Hinweis: Der Test-Trigger auf `staging` ist beschlossen (Entscheidung vom 14.12.2026). Bis die Workflow-Datei `deploy-staging.yml` angepasst ist (eigene Aufgabe, eigener Pull Request nach Freigabe), löst sie noch bei Push auf `main` aus. Bis dahin gilt die Tabelle als Zielzustand.
+Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`, `deploy/**`, `db/migrations/**`) und enthält die Migrationsstufe (`deploy/migrate.sh` auf `vc_staging`). `deploy.yml` löst nur bei Push auf `main` aus und hat keine Migrationsstufe. Belegt durch den erfolgreichen Lauf „Deploy Staging“ Nr. 23 auf Branch `staging` am 15.12.2026.
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
 Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet nach Anpassung von `deploy-staging.yml` automatisch den Test auf `test.vereinscockpit.app` (Zielzustand, siehe Hinweis oben). `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
 
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
+
+Status: Die Punkte 1 bis 3 sind auf dem Testsystem umgesetzt (Migrationsdateien unter `db/migrations/`, Prüfung, automatischer Lauf auf `vc_staging` über die Migrationsstufe in `deploy-staging.yml`). Offen ist die Migrationsstufe in `deploy.yml` (Produktion) und die Freigabe-Logik für Produktion. Punkt 5 bleibt unverändert.
 
 1. **Schreiben:** Der Datenbank-Agent schreibt jede Schema-Änderung als Migrationsdatei unter `db/migrations/` (z. B. `0001_design_werte.sql`) in einem Pull Request. Agenten haben keinen Zugang zu den Datenbanken.
 2. **Prüfen:** Der Datenbank-Agent prüft die Datei gegen Abschnitt 4 (Eigentümer der Datentypen), auf Wiederholbarkeit und darauf, ob sie Personendaten löscht. Der Kontrolleur prüft ebenfalls.
