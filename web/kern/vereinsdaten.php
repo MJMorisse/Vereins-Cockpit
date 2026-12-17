@@ -16,7 +16,7 @@ declare(strict_types=1);
 const KERN_VEREINSDATEN_ERLAUBT = ['name', 'logo_pfad', 'kontakt_email', 'kontakt_telefon'];
 
 /* Meldung bei Stand-Abweichung (Konzept 5, Punkt 5). Keine Details zum anderen Benutzer. */
-const KERN_VEREINSDATEN_KONFLIKT_MELDUNG = 'Die Vereinsdaten wurden inzwischen von einer anderen Sitzung oder Person geändert. Ihre Änderung wurde nicht gespeichert. Bitte laden Sie die Seite neu und prüfen Sie Ihre Änderung erneut.';
+const KERN_VEREINSDATEN_KONFLIKT_MELDUNG = 'Die Angaben wurden inzwischen von jemand anderem geändert. Bitte prüfen und erneut speichern.';
 
 /*
  * Pruefregel fuer logo_pfad (Konzept 6.3, Keine Freiform).
