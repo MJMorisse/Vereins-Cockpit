@@ -175,7 +175,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden (Ergänzung zum Eintrag vom 15.12.2026):** Datenbank-Benutzer (vier):
   - `vc_web`: nur SELECT auf `kern_vereinsdaten` (Startseite).
   - `vc_admin`: SELECT, INSERT und UPDATE auf `kern_vereinsdaten` (Adminbereich), INSERT auf `kern_vereinsdaten_protokoll` (Änderungsprotokoll), SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse).
-  - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600).
+  - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600). Die Ausnahme ist befristet: Sie wird überprüft, sobald der Kern eine Schnittstelle für Benutzerkonten bereitstellt (Benutzerverwaltung, Abschnitt 3). Bis dahin gilt sie.
   - `vc_migrate`: nur für Migrationen über die Pipeline.
 - **Entschieden (Variante A):** Das Änderungsprotokoll gilt für alle Vereinsangaben (Name, Logo, Kontakt). Es hält Zeitpunkt, Benutzer, alten und neuen Wert fest. Der Protokolleintrag wird in derselben Transaktion geschrieben wie die Änderung.
 - **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Umgesetzt auf Test: Migrationsstufe in `deploy-staging.yml`, Skript `deploy/migrate.sh`. Der Prüfschritt fehlt. Auf Produktion nicht umgesetzt.
