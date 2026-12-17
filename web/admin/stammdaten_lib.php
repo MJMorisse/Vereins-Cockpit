@@ -179,10 +179,29 @@ function stammdaten_post_verarbeiten(array $post, string $benutzer, callable $sp
 }
 
 /**
- * Baut den Inhalt der Stammdaten-Seite (Meldungen, Auswirkung, Formular).
+ * Auswirkung (Konzept 5, Punkt 3): steht dauerhaft direkt vor dem Speichern-Knopf.
+ * Je Feld die Stellen auf der Startseite. Geaenderte Felder (gegenueber dem Stand) sind zusaetzlich markiert.
+ *
+ * @param list<string> $geaendert
+ */
+function stammdaten_auswirkung_html(array $geaendert): string
+{
+    $h = "<section>\n<h2>Auswirkung</h2>\n";
+    $h .= "<p>So wirkt sich jedes Feld auf der Startseite aus. Geänderte Felder sind markiert.</p>\n<ul>\n";
+    foreach (STAMMDATEN_FELDER as $feld) {
+        $markierung = in_array($feld, $geaendert, true) ? ' <strong>(geändert)</strong>' : '';
+        foreach (kern_vereinsdaten_auswirkungen([$feld]) as $stelle) {
+            $h .= '<li>' . stammdaten_esc(stammdaten_bezeichnung($feld)) . ' – ' . stammdaten_esc($stelle) . $markierung . "</li>\n";
+        }
+    }
+    $h .= "</ul>\n</section>\n";
+    return $h;
+}
+
+/**
+ * Baut den Inhalt der Stammdaten-Seite (Meldungen, Gespeichert, Formular mit Auswirkung).
  * Kein vollstaendiges HTML-Dokument; die Seite umschliesst den Inhalt.
  * Ohne JavaScript nutzbar. Alle Werte werden escaped.
- * Auswirkung: nur fuer die Felder, die gegenueber dem Stand geaendert sind; ohne Aenderung entfaellt der Abschnitt.
  *
  * @param array<string,string> $werte    angezeigte Formularwerte
  * @param array<string,?string> $stand   Stand beim Oeffnen (wird als verstecktes Feld mitgeschickt)
@@ -208,14 +227,6 @@ function stammdaten_formular_html(array $werte, array $stand, string $token, arr
     }
 
     $geaendert = stammdaten_geaendert($werte, $stand);
-    if ($geaendert !== []) {
-        $h .= "<section>\n<h2>Auswirkung</h2>\n";
-        $h .= "<p>Diese Änderungen erscheinen auf der Startseite an folgenden Stellen:</p>\n<ul>\n";
-        foreach (kern_vereinsdaten_auswirkungen($geaendert) as $stelle) {
-            $h .= '<li>' . stammdaten_esc($stelle) . "</li>\n";
-        }
-        $h .= "</ul>\n</section>\n";
-    }
 
     $h .= '<form method="post" action="stammdaten.php" novalidate>' . "\n";
     $h .= '  <input type="hidden" name="csrf_token" value="' . stammdaten_esc($token) . '">' . "\n";
@@ -229,6 +240,7 @@ function stammdaten_formular_html(array $werte, array $stand, string $token, arr
         . stammdaten_esc((string) ($werte['kontakt_email'] ?? '')) . '"></label>' . "\n";
     $h .= '  <label>' . stammdaten_esc(stammdaten_bezeichnung('kontakt_telefon')) . ' <input type="tel" name="kontakt_telefon" maxlength="30" value="'
         . stammdaten_esc((string) ($werte['kontakt_telefon'] ?? '')) . '"></label>' . "\n";
+    $h .= stammdaten_auswirkung_html($geaendert);
     $h .= '  <button type="submit">Speichern</button>' . "\n";
     $h .= "</form>\n";
 
