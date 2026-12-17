@@ -112,10 +112,12 @@ function schreibstellen(string $inhalt): array
 {
     $treffer = [];
     foreach (SCHREIB_MUSTER as $art => $muster) {
-        if (!preg_match_all($muster, $inhalt, $m, PREG_OFFSET_CAPTURE)) {
+        if (!preg_match_all($muster, $inhalt, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
             continue;
         }
-        foreach ($m[1] as [$tabelle, $offset]) {
+        foreach ($m as $fund) {
+            $tabelle = $fund[1][0];
+            $offset = $fund[0][1]; // Beginn der Anweisung, nicht des Tabellennamens
             $treffer[] = [
                 'zeile' => substr_count($inhalt, "\n", 0, $offset) + 1,
                 'art' => (string) $art,
