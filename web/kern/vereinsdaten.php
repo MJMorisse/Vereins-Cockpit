@@ -15,7 +15,8 @@ declare(strict_types=1);
 /*
  * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
  * Gesetzt ueber VC_CONFIG_DIR: nginx fastcgi_param (Produktion) bzw. Umgebungsvariable der Shell (CLI).
- * Der Wert wird nie ausgegeben oder protokolliert. Nicht gesetzt oder leer: Standard. Gesetzt: gilt verbindlich, kein Rueckfall auf den Standard.
+ * Der Pfad darf im PHP-Fehlerprotokoll stehen (kein Geheimnis). Zugangsdaten aus den Dateien werden nie ausgegeben oder protokolliert.
+ * Nicht gesetzt oder leer: Standard. Gesetzt: gilt verbindlich, kein Rueckfall auf den Standard.
  */
 if (!function_exists('vc_config_dir')) {
     function vc_config_dir(): string
@@ -82,9 +83,10 @@ function kern_vereinsdaten_lesen(array $schluessel): array
         return [];
     }
 
-    $cfg = @parse_ini_file(vc_config_dir() . '/web-db.env');
+    $pfad = vc_config_dir() . '/web-db.env';
+    $cfg = @parse_ini_file($pfad);
     if ($cfg === false) {
-        error_log('VC Kern Vereinsdaten: /etc/vc/web-db.env nicht lesbar, leeres Ergebnis.');
+        error_log('VC Kern Vereinsdaten: ' . $pfad . ' nicht lesbar, leeres Ergebnis.');
         return [];
     }
 
@@ -363,9 +365,10 @@ function kern_vereinsdaten_speichern(array $werte, string $benutzer, array $erwa
  */
 function _kern_vereinsdaten_admin_verbindung(): PDO
 {
-    $cfg = @parse_ini_file(vc_config_dir() . '/admin-db.env');
+    $pfad = vc_config_dir() . '/admin-db.env';
+    $cfg = @parse_ini_file($pfad);
     if ($cfg === false) {
-        throw new RuntimeException('admin-db.env nicht lesbar.');
+        throw new RuntimeException($pfad . ' nicht lesbar.');
     }
     $dsn = 'mysql:host=' . ($cfg['DB_HOST'] ?? 'localhost')
          . ';dbname=' . ($cfg['DB_NAME'] ?? '')
