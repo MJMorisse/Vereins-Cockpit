@@ -34,8 +34,6 @@ if (!function_exists('vc_config_dir')) {
     }
 }
 
-// Nicht mehr verwendet: der Pfad kommt aus vc_config_dir(). Nur als Kompatibilitaet fuer Verweise, Entfernen nach Pruefung.
-const VC_ADMIN_ENV_PFAD = '/etc/vc/admin-db.env';
 const VC_ADMIN_FEHLVERSUCHE_MAX = 5;
 const VC_ADMIN_SPERRE_SEKUNDEN = 900; // 15 Minuten
 const VC_ADMIN_PASSWORT_EINGABE_MAX_BYTES = 1024;
