@@ -9,7 +9,8 @@
 #    Sicherung bleibt damit nie als scheinbar gueltige Datei liegen.
 #  - Jede Sicherung wird geprueft: Mindestgroesse, gzip-Integritaet.
 #  - Am Ende wird kontrolliert, ob die jeweils neueste Sicherung frisch ist.
-#  - Exit-Code 1, sobald irgendetwas nicht stimmt. Cron meldet das per Mail.
+#  - Exit-Code 1, sobald irgendetwas nicht stimmt. Die Fehlermeldung geht zusaetzlich
+#    auf stderr; cron schickt daraus eine Mail an root (MAILTO in /etc/cron.d/vc-backup).
 #
 # Ueberschreibbar fuer Tests: VC_BACKUP_DIR, VC_BACKUP_KEEP_DAYS, VC_BACKUP_MINDESTGROESSE
 set -euo pipefail
@@ -63,8 +64,11 @@ for DB in $DATENBANKEN; do
     mv "$TMP" "$ZIEL"
     log "OK: $DB gesichert nach $(basename "$ZIEL") (${GROESSE} Bytes)."
 
-    # Aufraeumen nur fuer diese Datenbank
-    find "$DIR" -maxdepth 1 -name "${DB}_*.sql.gz" -type f -mtime +"$KEEP_TAGE" -delete
+    # Aufraeumen nur fuer diese Datenbank, und nur nach erfolgreicher Sicherung
+    find "$DIR" -maxdepth 1 -name "${DB}_*.sql.gz" -type f -mtime +"$KEEP_TAGE" -delete || {
+        log "FEHLER: Aufraeumen alter Sicherungen fuer $DB fehlgeschlagen."
+        FEHLER=1
+    }
 done
 
 # 2. Kontrolle: existiert ueberhaupt eine Sicherung, und ist sie frisch?
@@ -83,7 +87,9 @@ for DB in $DATENBANKEN; do
 done
 
 if [ "$FEHLER" -ne 0 ]; then
-    log "Sicherung mit Fehlern beendet."
+    log "Sicherung mit Fehlern beendet, Einzelheiten oben."
+    # stderr erreicht cron, das daraus eine Mail an MAILTO schickt. stdout landet im Logfile.
+    echo "vc-backup: Sicherung mit Fehlern beendet, siehe /var/log/vc-backup.log" >&2
     exit 1
 fi
 
