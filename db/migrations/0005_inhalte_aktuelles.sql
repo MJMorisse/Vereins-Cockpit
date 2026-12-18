@@ -1,9 +1,9 @@
 -- Migration 0005: Seitentexte und Aktuelles. Eigentuemer: Kern (Konzept Abschnitt 4).
--- Wiederholbar: CREATE TABLE IF NOT EXISTS und INSERT IGNORE.
+-- Wiederholbar: Tabellen werden nur angelegt, wenn sie fehlen (IF NOT EXISTS); Platzhalter werden nur eingefuegt, wenn sie fehlen (IGNORE).
 -- Die Rechte (GRANT) vergibt der Betreiber, nicht diese Datei. Siehe Pull Request (benoetigte Rechte).
 --
--- Rueckweg (Gegenrichtung, im Pull Request beschrieben): DROP TABLE kern_aktuelles; DROP TABLE kern_seitentexte_protokoll; DROP TABLE kern_seitentexte;
--- DROP braucht die ausdrueckliche Bestaetigung des Betreibers im Pull Request (Konzept Abschnitt 8, Punkt 5).
+-- Rueckweg (Gegenrichtung, im Pull Request beschrieben): Entfernen der drei Tabellen in dieser Reihenfolge: kern_aktuelles, kern_seitentexte_protokoll, kern_seitentexte.
+-- Das Entfernen von Tabellen braucht die ausdrueckliche Bestaetigung des Betreibers im Pull Request (Konzept Abschnitt 8, Punkt 5).
 -- Diese Migration loescht keine Personendaten.
 
 CREATE TABLE IF NOT EXISTS kern_seitentexte (
