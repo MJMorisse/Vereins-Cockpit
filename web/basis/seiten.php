@@ -10,7 +10,7 @@ require_once __DIR__ . '/vorlage.php';
 require_once __DIR__ . '/../kern/aktuelles.php';
 require_once __DIR__ . '/../kern/seitentexte.php';
 
-/* Datum JJJJ-MM-TT als TT.MM.JJJJ. Unlesbare Werte werden unveraendert maskiert ausgegeben. */
+/* Datum JJJJ-MM-TT als TT.MM.JJJJ. Unlesbare Werte werden maskiert unveraendert ausgegeben. */
 function seite_datum_de(string $iso): string
 {
     $objekt = DateTimeImmutable::createFromFormat('!Y-m-d', $iso);
@@ -44,7 +44,7 @@ function seite_kontakt_inhalt_html(?array $eintrag, array $verein): string
     }
     $h .= "</dl>\n";
     if ($verein['logo']) {
-        $h .= '<p><img class="kontakt-logo" src="logo_anzeigen.php" alt="Logo ' . vc_e($verein['name']) . "\">]</p>\n";
+        $h .= '<p><img class="kontakt-logo" src="logo_anzeigen.php" alt="Logo ' . vc_e($verein['name']) . '"></p>' . "\n";
     }
     return $h;
 }
