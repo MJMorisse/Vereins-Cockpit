@@ -1,11 +1,91 @@
 #!/bin/bash
-# Tägliche Datenbanksicherung Vereins-Cockpit
-# Sollstand. Auf dem Server unter /usr/local/bin/vc-backup.sh
+# Taegliche Datenbanksicherung Vereins-Cockpit
+# Sollstand. Auf dem Server unter /usr/local/bin/vc-backup.sh, Aufruf per Cron als root.
+#
+# Sichert beide Datenbanken: vc_app (Produktion) und vc_staging (Test).
+#
+# Grundsaetze:
+#  - Erst in eine .tmp-Datei schreiben, pruefen, dann umbenennen. Eine abgebrochene
+#    Sicherung bleibt damit nie als scheinbar gueltige Datei liegen.
+#  - Jede Sicherung wird geprueft: Mindestgroesse, gzip-Integritaet.
+#  - Am Ende wird kontrolliert, ob die jeweils neueste Sicherung frisch ist.
+#  - Exit-Code 1, sobald irgendetwas nicht stimmt. Cron meldet das per Mail.
+#
+# Ueberschreibbar fuer Tests: VC_BACKUP_DIR, VC_BACKUP_KEEP_DAYS, VC_BACKUP_MINDESTGROESSE
 set -euo pipefail
 umask 077
 
-DIR=/var/backups/vc
+DIR="${VC_BACKUP_DIR:-/var/backups/vc}"
+KEEP_TAGE="${VC_BACKUP_KEEP_DAYS:-14}"
+MINDESTGROESSE="${VC_BACKUP_MINDESTGROESSE:-1024}"
+DATENBANKEN="vc_app vc_staging"
+MAX_ALTER_STUNDEN=36
+
 mkdir -p "$DIR"
 STAMP=$(date +%F_%H%M)
-mysqldump --single-transaction --routines --events vc_app | gzip > "$DIR/vc_app_$STAMP.sql.gz"
-find "$DIR" -name 'vc_app_*.sql.gz' -mtime +14 -delete
+FEHLER=0
+
+log() {
+    echo "$(date '+%F %T') $*"
+}
+
+# 1. Sicherung je Datenbank
+for DB in $DATENBANKEN; do
+    ZIEL="$DIR/${DB}_${STAMP}.sql.gz"
+    TMP="${ZIEL}.tmp"
+    FEHLERTEXT="$DIR/.${DB}.err"
+    rm -f "$TMP" "$FEHLERTEXT"
+
+    if ! mysqldump --single-transaction --quick --routines --events "$DB" 2>"$FEHLERTEXT" | gzip -c > "$TMP"; then
+        log "FEHLER: Sicherung von $DB abgebrochen."
+        [ -s "$FEHLERTEXT" ] && log "  Ursache: $(head -1 "$FEHLERTEXT")"
+        rm -f "$TMP" "$FEHLERTEXT"
+        FEHLER=1
+        continue
+    fi
+    rm -f "$FEHLERTEXT"
+
+    GROESSE=$(stat -c %s "$TMP" 2>/dev/null || echo 0)
+    if [ "$GROESSE" -lt "$MINDESTGROESSE" ]; then
+        log "FEHLER: Sicherung von $DB ist zu klein (${GROESSE} Bytes, erwartet mindestens ${MINDESTGROESSE})."
+        rm -f "$TMP"
+        FEHLER=1
+        continue
+    fi
+
+    if ! gzip -t "$TMP" 2>/dev/null; then
+        log "FEHLER: Sicherung von $DB ist kein gueltiges gzip."
+        rm -f "$TMP"
+        FEHLER=1
+        continue
+    fi
+
+    mv "$TMP" "$ZIEL"
+    log "OK: $DB gesichert nach $(basename "$ZIEL") (${GROESSE} Bytes)."
+
+    # Aufraeumen nur fuer diese Datenbank
+    find "$DIR" -maxdepth 1 -name "${DB}_*.sql.gz" -type f -mtime +"$KEEP_TAGE" -delete
+done
+
+# 2. Kontrolle: existiert ueberhaupt eine Sicherung, und ist sie frisch?
+for DB in $DATENBANKEN; do
+    NEUESTE=$(ls -1t "$DIR/${DB}_"*.sql.gz 2>/dev/null | head -1 || true)
+    if [ -z "$NEUESTE" ]; then
+        log "FEHLER: keine Sicherung fuer $DB vorhanden."
+        FEHLER=1
+        continue
+    fi
+    ALTER=$(( ($(date +%s) - $(stat -c %Y "$NEUESTE")) / 3600 ))
+    if [ "$ALTER" -gt "$MAX_ALTER_STUNDEN" ]; then
+        log "FEHLER: neueste Sicherung fuer $DB ist ${ALTER} Stunden alt (Grenze ${MAX_ALTER_STUNDEN})."
+        FEHLER=1
+    fi
+done
+
+if [ "$FEHLER" -ne 0 ]; then
+    log "Sicherung mit Fehlern beendet."
+    exit 1
+fi
+
+log "Sicherung vollstaendig."
+exit 0
