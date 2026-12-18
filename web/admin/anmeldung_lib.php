@@ -12,7 +12,28 @@ if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === basename(__FILE__
 
 require_once __DIR__ . '/../kern/admin_passwort.php';
 
-const VC_ADMIN_ENV_PFAD = '/etc/vc/admin-db.env';
+/*
+ * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
+ * Gesetzt ueber VC_CONFIG_DIR: nginx fastcgi_param (Produktion) bzw. Umgebungsvariable der Shell (CLI).
+ * Der Wert wird nie ausgegeben oder protokolliert. Nicht gesetzt oder leer: Standard. Gesetzt: gilt verbindlich, kein Rueckfall auf den Standard.
+ */
+if (!function_exists('vc_config_dir')) {
+    function vc_config_dir(): string
+    {
+        $wert = array_key_exists('VC_CONFIG_DIR', $_SERVER) ? $_SERVER['VC_CONFIG_DIR'] : getenv('VC_CONFIG_DIR');
+        if (!is_string($wert)) {
+            return '/etc/vc';
+        }
+        $wert = trim($wert);
+        if ($wert === '') {
+            return '/etc/vc';
+        }
+        // Gesetzt ist gesetzt: nur Schraegstriche ergeben '/', nie den Standard.
+        $ohne = rtrim($wert, '/');
+        return $ohne === '' ? '/' : $ohne;
+    }
+}
+
 const VC_ADMIN_FEHLVERSUCHE_MAX = 5;
 const VC_ADMIN_SPERRE_SEKUNDEN = 900; // 15 Minuten
 const VC_ADMIN_PASSWORT_EINGABE_MAX_BYTES = 1024;
@@ -67,11 +88,15 @@ function vc_admin_post_text(string $schluessel, int $maxBytes): ?string
  * Liest die Datenbank-Zugangsdaten aus der Datei (Schluessel DB_HOST, DB_NAME, DB_USER, DB_PASS).
  * Gibt null zurueck, wenn die Datei fehlt, nicht lesbar ist oder ein Schluessel fehlt.
  * Der Inhalt wird nie ausgegeben. Fehler landen nur als Zeile im PHP-Fehlerprotokoll (ohne Werte).
+ * Ohne Angabe eines Pfades gilt <VC_CONFIG_DIR>/admin-db.env (Standard /etc/vc/admin-db.env).
  *
  * @return array{host:string,name:string,user:string,pass:string}|null
  */
-function vc_admin_db_konfig(string $pfad = VC_ADMIN_ENV_PFAD): ?array
+function vc_admin_db_konfig(?string $pfad = null): ?array
 {
+    if ($pfad === null) {
+        $pfad = vc_config_dir() . '/admin-db.env';
+    }
     if (!file_exists($pfad)) {
         error_log(vc_admin_protokoll_konfig('Datei fehlt', $pfad));
         return null;
