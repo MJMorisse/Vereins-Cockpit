@@ -88,8 +88,8 @@ pruefe('Logo ohne Stand: kein neuer Pfad geliefert', !isset($r['pfad']));
 // 2c. Neue Datei wird entfernt, wenn das Speichern fehlschlaegt.
 // Ohne Datenbank schlaegt die Verbindung fehl; der Pfad ist derselbe wie bei einem Konflikt.
 // Nur ausfuehren, wenn keine Admin-DB-Konfiguration vorhanden ist. Sonst wuerde der Test echt schreiben.
-if (is_file('/etc/vc/admin-db.env')) {
-    echo 'Hinweis: Datei-Entfernungstest uebersprungen (/etc/vc/admin-db.env vorhanden).' . PHP_EOL;
+if (is_file(vc_config_dir() . '/admin-db.env')) {
+    echo 'Hinweis: Datei-Entfernungstest uebersprungen (admin-db.env im Konfigurationsordner vorhanden).' . PHP_EOL;
 } else {
     $ordner = kern_logo_speicherordner();
     $ordner_angelegt = false;
