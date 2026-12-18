@@ -15,11 +15,10 @@
 # Ueberschreibbar fuer Tests und Sonderfaelle:
 #   VC_BACKUP_DIR, VC_BACKUP_KEEP_DAYS, VC_BACKUP_MINDESTGROESSE
 #
-# Zur Mindestgroesse: Auf dem Testserver sind die Sicherungen derzeit 525 bis 526 Bytes
-# gross, weil vc_app noch fast leer ist. 200 Bytes liegt ueber einem leeren
-gzip-Container
-# (etwa 20 Bytes) und unter dem heutigen Ist-Wert. Mit echten Daten waechst die Datei
-# ohnehin deutlich darueber.
+# Zur Mindestgroesse: Auf dem Testserver sind die Sicherungen derzeit 525 bis 526 Bytes gross,
+# weil vc_app noch fast leer ist. 200 Bytes liegt ueber einem leeren gzip-Container (etwa
+# 20 Bytes) und unter dem heutigen Ist-Wert. Mit echten Daten waechst die Datei deutlich
+# darueber.
 set -euo pipefail
 umask 077
 
