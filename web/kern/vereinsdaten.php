@@ -15,17 +15,22 @@ declare(strict_types=1);
 /*
  * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
  * Gesetzt ueber VC_CONFIG_DIR: nginx fastcgi_param (Produktion) bzw. Umgebungsvariable der Shell (CLI).
- * Der Wert wird nie ausgegeben oder protokolliert. Ohne Wert gilt der Standard.
+ * Der Wert wird nie ausgegeben oder protokolliert. Nicht gesetzt oder leer: Standard. Gesetzt: gilt verbindlich, kein Rueckfall auf den Standard.
  */
 if (!function_exists('vc_config_dir')) {
     function vc_config_dir(): string
     {
         $wert = array_key_exists('VC_CONFIG_DIR', $_SERVER) ? $_SERVER['VC_CONFIG_DIR'] : getenv('VC_CONFIG_DIR');
-        if (!is_string($wert) || $wert === '') {
+        if (!is_string($wert)) {
             return '/etc/vc';
         }
+        $wert = trim($wert);
+        if ($wert === '') {
+            return '/etc/vc';
+        }
+        // Gesetzt ist gesetzt: nur Schraegstriche ergeben '/', nie den Standard.
         $ohne = rtrim($wert, '/');
-        return $ohne === '' ? '/etc/vc' : $ohne;
+        return $ohne === '' ? '/' : $ohne;
     }
 }
 
