@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [staging]
-    paths: ['web/**']
+    paths:
+      - 'web/**'
+      - 'deploy/**'
+      - 'db/migrations/**'
 
 concurrency:
   group: staging-deploy
@@ -16,6 +19,7 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@v4
+
       - name: SSH vorbereiten
         run: |
           mkdir -p ~/.ssh
@@ -25,10 +29,64 @@ jobs:
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+
       - name: Dateien uebertragen (nur Staging)
         run: |
           rsync -az -e "ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts" \
             web/ "$DEPLOY_USER@$DEPLOY_HOST:/var/www/vc-staging/public/"
+        env:
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+
+      - name: Migrations-Dateien uebertragen
+        run: |
+          rsync -az -e "ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts" \
+            deploy db "$DEPLOY_USER@$DEPLOY_HOST:/var/www/vc-staging/"
+        env:
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+
+      - name: Migrationen anwenden (nur Test-Datenbank)
+        run: |
+          ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd /var/www/vc-staging && MIGRATE_DB_HOST='$MIGRATE_DB_HOST' MIGRATE_DB_NAME='$MIGRATE_DB_NAME' MIGRATE_DB_USER='$MIGRATE_DB_USER' MIGRATE_DB_PASS='$MIGRATE_DB_PASS' bash deploy/migrate.sh"
+        env:
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          MIGRATE_DB_HOST: ${{ secrets.MIGRATE_DB_HOST }}
+          MIGRATE_DB_NAME: ${{ secrets.MIGRATE_DB_NAME }}
+          MIGRATE_DB_USER: ${{ secrets.MIGRATE_DB_USER }}
+          MIGRATE_DB_PASS: ${{ secrets.MIGRATE_DB_PASS }}
+
+      # Waechter fuer die Datenbanksicherung. Auf dem Testserver ist kein MTA installiert,
+      # cron kann also keine Fehlermail verschicken. Stattdessen schreibt vc-backup.sh eine
+      # Statusdatei, die der Deploy-Benutzer lesen darf (/var/backups/vc selbst ist nur fuer
+      # root zugaenglich). Jeder Deploy scheitert sichtbar, wenn die Sicherung alt oder
+      # fehlgeschlagen ist. Kein Zugriff auf Dateninhalte, nur Datum, Zeit und Zustand.
+      - name: Sicherung pruefen (Status und Alter)
+        run: |
+          ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<'PRUEFUNG'
+          set -uo pipefail
+          DATEI=/var/lib/vc-backup/status
+          GRENZE_STUNDEN=36
+          if [ ! -r "$DATEI" ]; then
+              echo "FEHLER: $DATEI fehlt oder ist nicht lesbar."
+              echo "Hinweis: vc-backup.sh muss einmal gelaufen sein und die Statusdatei schreiben."
+              exit 1
+          fi
+          echo "Statusdatei: $(cat "$DATEI")"
+          IFS=' ' read -r DATUM ZEIT ZUSTAND REST < "$DATEI"
+          if [ "$ZUSTAND" != "OK" ]; then
+              echo "FEHLER: letzter Sicherungslauf war nicht erfolgreich (Zustand: $ZUSTAND)."
+              exit 1
+          fi
+          ALTER=$(( ($(date +%s) - $(date -d "$DATUM $ZEIT" +%s)) / 3600 ))
+          if [ "$ALTER" -gt "$GRENZE_STUNDEN" ]; then
+              echo "FEHLER: letzte Sicherung ist ${ALTER} Stunden alt (Grenze ${GRENZE_STUNDEN})."
+              exit 1
+          fi
+          echo "OK: letzte Sicherung ${ALTER} Stunden alt."
+          PRUEFUNG
         env:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
