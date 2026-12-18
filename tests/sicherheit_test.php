@@ -15,6 +15,13 @@ declare(strict_types=1);
  * und 5c muessen gruen sein. Schlaegt eine davon wieder an, ist eine Sperre verloren gegangen;
  * die Ausgabe kennzeichnet sie dann als "OFFENER BEFUND".
  *
+ * Erlaubte Einstiege (Stand 18.12.2026, Konzept Abschnitt 5.8: nur Bausteine der Startseite und der
+ * oeffentlichen Seiten sind erreichbar): ERLAUBTE_EINSTIEGE enthaelt genau die oeffentlichen Seiten
+ * und die Adminseiten. Bausteine liegen unter web/kern/basis/ und sind ueber die Nginx-Sperre
+ * "location ^~ /kern/" geschuetzt. Sie sind keine Einstiegspunkte und stehen deshalb nicht in der Liste.
+ * Adminseiten in der Liste (inhalte.php, aktuelles.php) pruefen die Anmeldung selbst (vc_admin_angemeldet,
+ * Weiterleitung auf login.php), wie stammdaten.php.
+ *
  * Geprueft wird:
  *  1. Gefaehrliche Funktionen (eval, exec, shell_exec, system, passthru, popen, proc_open,
  *     preg_replace mit Modifikator /e) in web/, core/, module/, base-modul/, deploy/. Jede Fundstelle ist ein Fehler.
@@ -66,6 +73,11 @@ const PRUEFUNGEN = [
 /* Pruefungen, deren Befunde als offen (Nginx-PR ausstehend) ausgegeben werden. */
 const OFFENE_PRUEFUNGEN = [PR_KERN_NGINX, PR_LIB_NGINX];
 
+/*
+ * Erlaubte Einstiegspunkte in web/ (Konzept 5.8, Stand 18.12.2026).
+ * Adminseiten (admin/inhalte.php, admin/aktuelles.php) sind nur nach Anmeldung nutzbar: der Code erzwingt
+ * die Anmeldung vor jeder Ausgabe (vc_admin_angemeldet, Weiterleitung auf login.php).
+ */
 const ERLAUBTE_EINSTIEGE = [
     'index.php',
     'logo_anzeigen.php',
@@ -74,6 +86,12 @@ const ERLAUBTE_EINSTIEGE = [
     'admin/logout.php',
     'admin/logo.php',
     'admin/stammdaten.php',
+    'aktuelles.php',
+    'kontakt.php',
+    'impressum.php',
+    'datenschutz.php',
+    'admin/inhalte.php',
+    'admin/aktuelles.php',
 ];
 
 const CODE_ORDNER = ['web', 'core', 'module', 'base-modul', 'deploy'];
