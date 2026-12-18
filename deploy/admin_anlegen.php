@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Legt einen Adminzugang in kern_admin_benutzer an. Nur ueber die Kommandozeile.
 // Aufruf auf dem Server: php deploy/admin_anlegen.php
-// Datenbank-Zugang aus /etc/vc/anlegen-db.env (Benutzer vc_anlegen, Datenbank vc_staging).
+// Datenbank-Zugang aus <VC_CONFIG_DIR>/anlegen-db.env, Standard /etc/vc (Benutzer vc_anlegen, Datenbank vc_staging).
 // Schluessel: DB_HOST, DB_NAME, DB_USER, DB_PASS. Keine Zugangsdaten in dieser Datei.
 // Das Passwort wird ohne Echo eingegeben, nie als Argument uebergeben und nicht gespeichert.
 
@@ -33,7 +33,23 @@ if ($kern_datei === null) {
 }
 require_once $kern_datei;
 
-const ANLEGEN_ENV_DATEI = '/etc/vc/anlegen-db.env';
+/*
+ * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
+ * Gesetzt ueber VC_CONFIG_DIR: nginx fastcgi_param (Produktion) bzw. Umgebungsvariable der Shell (CLI).
+ * Der Wert wird nie ausgegeben oder protokolliert. Ohne Wert gilt der Standard.
+ */
+if (!function_exists('vc_config_dir')) {
+    function vc_config_dir(): string
+    {
+        $wert = array_key_exists('VC_CONFIG_DIR', $_SERVER) ? $_SERVER['VC_CONFIG_DIR'] : getenv('VC_CONFIG_DIR');
+        if (!is_string($wert) || $wert === '') {
+            return '/etc/vc';
+        }
+        $ohne = rtrim($wert, '/');
+        return $ohne === '' ? '/etc/vc' : $ohne;
+    }
+}
+
 
 function abbruch(string $meldung): void
 {
@@ -83,7 +99,7 @@ function env_lesen(string $datei): array
     return $werte;
 }
 
-$werte = env_lesen(ANLEGEN_ENV_DATEI);
+$werte = env_lesen(vc_config_dir() . '/anlegen-db.env');
 
 fwrite(STDOUT, 'Benutzername: ');
 // Benutzername wird klein geschrieben, bevor er geprueft und gespeichert wird.
