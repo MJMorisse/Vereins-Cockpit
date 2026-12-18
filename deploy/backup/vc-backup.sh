@@ -11,9 +11,11 @@
 #  - Am Ende wird kontrolliert, ob die jeweils neueste Sicherung frisch ist.
 #  - Exit-Code 1, sobald irgendetwas nicht stimmt. Die Fehlermeldung geht zusaetzlich
 #    auf stderr; cron schickt daraus eine Mail an root (MAILTO in /etc/cron.d/vc-backup).
+#    Auf dem Testserver ist kein MTA installiert, deshalb wird zusaetzlich eine Statusdatei
+#    geschrieben, die die Deploy-Pipeline prueft.
 #
 # Ueberschreibbar fuer Tests und Sonderfaelle:
-#   VC_BACKUP_DIR, VC_BACKUP_KEEP_DAYS, VC_BACKUP_MINDESTGROESSE
+#   VC_BACKUP_DIR, VC_BACKUP_KEEP_DAYS, VC_BACKUP_MINDESTGROESSE, VC_BACKUP_STATUS_DIR
 #
 # Zur Mindestgroesse: Auf dem Testserver sind die Sicherungen derzeit 525 bis 526 Bytes gross,
 # weil vc_app noch fast leer ist. 200 Bytes liegt ueber einem leeren gzip-Container (etwa
@@ -34,6 +36,19 @@ FEHLER=0
 
 log() {
     echo "$(date '+%F %T') $*"
+}
+
+# Statusdatei fuer die Pruefung in der Deploy-Pipeline. Sie liegt bewusst ausserhalb von
+# /var/backups/vc, weil dieses Verzeichnis nur fuer root lesbar ist. Inhalt: Datum, Zeit,
+# Zustand (OK oder FEHLER), Anzahl der Fehler. Keine Zugangsdaten, keine Dateninhalte.
+STATUS_DIR="${VC_BACKUP_STATUS_DIR:-/var/lib/vc-backup}"
+STATUS_DATEI="$STATUS_DIR/status"
+
+schreibe_status() {
+    mkdir -p "$STATUS_DIR"
+    chmod 755 "$STATUS_DIR"
+    echo "$(date '+%F %T') $*" > "$STATUS_DATEI"
+    chmod 644 "$STATUS_DATEI"
 }
 
 # 1. Sicherung je Datenbank
@@ -93,11 +108,13 @@ for DB in $DATENBANKEN; do
 done
 
 if [ "$FEHLER" -ne 0 ]; then
+    schreibe_status "FEHLER $FEHLER"
     log "Sicherung mit Fehlern beendet, Einzelheiten oben."
     # stderr erreicht cron, das daraus eine Mail an MAILTO schickt. stdout landet im Logfile.
     echo "vc-backup: Sicherung mit Fehlern beendet, siehe /var/log/vc-backup.log" >&2
     exit 1
 fi
 
+schreibe_status "OK"
 log "Sicherung vollstaendig."
 exit 0
