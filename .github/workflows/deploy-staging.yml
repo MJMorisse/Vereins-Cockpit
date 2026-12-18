@@ -57,3 +57,36 @@ jobs:
           MIGRATE_DB_NAME: ${{ secrets.MIGRATE_DB_NAME }}
           MIGRATE_DB_USER: ${{ secrets.MIGRATE_DB_USER }}
           MIGRATE_DB_PASS: ${{ secrets.MIGRATE_DB_PASS }}
+
+      # Waechter fuer die Datenbanksicherung. Auf dem Testserver ist kein MTA installiert,
+      # cron kann also keine Fehlermail verschicken. Stattdessen schreibt vc-backup.sh eine
+      # Statusdatei, die der Deploy-Benutzer lesen darf (/var/backups/vc selbst ist nur fuer
+      # root zugaenglich). Jeder Deploy scheitert sichtbar, wenn die Sicherung alt oder
+      # fehlgeschlagen ist. Kein Zugriff auf Dateninhalte, nur Datum, Zeit und Zustand.
+      - name: Sicherung pruefen (Status und Alter)
+        run: |
+          ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<'PRUEFUNG'
+          set -uo pipefail
+          DATEI=/var/lib/vc-backup/status
+          GRENZE_STUNDEN=36
+          if [ ! -r "$DATEI" ]; then
+              echo "FEHLER: $DATEI fehlt oder ist nicht lesbar."
+              echo "Hinweis: vc-backup.sh muss einmal gelaufen sein und die Statusdatei schreiben."
+              exit 1
+          fi
+          echo "Statusdatei: $(cat "$DATEI")"
+          IFS=' ' read -r DATUM ZEIT ZUSTAND REST < "$DATEI"
+          if [ "$ZUSTAND" != "OK" ]; then
+              echo "FEHLER: letzter Sicherungslauf war nicht erfolgreich (Zustand: $ZUSTAND)."
+              exit 1
+          fi
+          ALTER=$(( ($(date +%s) - $(date -d "$DATUM $ZEIT" +%s)) / 3600 ))
+          if [ "$ALTER" -gt "$GRENZE_STUNDEN" ]; then
+              echo "FEHLER: letzte Sicherung ist ${ALTER} Stunden alt (Grenze ${GRENZE_STUNDEN})."
+              exit 1
+          fi
+          echo "OK: letzte Sicherung ${ALTER} Stunden alt."
+          PRUEFUNG
+        env:
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
