@@ -12,6 +12,23 @@ declare(strict_types=1);
  * Schreiben: kern_vereinsdaten_speichern() ueber /etc/vc/admin-db.env (Konto vc_admin), siehe dort.
  */
 
+/*
+ * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
+ * Gesetzt ueber VC_CONFIG_DIR: nginx fastcgi_param (Produktion) bzw. Umgebungsvariable der Shell (CLI).
+ * Der Wert wird nie ausgegeben oder protokolliert. Ohne Wert gilt der Standard.
+ */
+if (!function_exists('vc_config_dir')) {
+    function vc_config_dir(): string
+    {
+        $wert = array_key_exists('VC_CONFIG_DIR', $_SERVER) ? $_SERVER['VC_CONFIG_DIR'] : getenv('VC_CONFIG_DIR');
+        if (!is_string($wert) || $wert === '') {
+            return '/etc/vc';
+        }
+        $ohne = rtrim($wert, '/');
+        return $ohne === '' ? '/etc/vc' : $ohne;
+    }
+}
+
 /* Whitelist: nur diese Schluessel duerfen gelesen werden. Alle anderen werden verworfen. */
 const KERN_VEREINSDATEN_ERLAUBT = ['name', 'logo_pfad', 'kontakt_email', 'kontakt_telefon'];
 
@@ -60,7 +77,7 @@ function kern_vereinsdaten_lesen(array $schluessel): array
         return [];
     }
 
-    $cfg = @parse_ini_file('/etc/vc/web-db.env');
+    $cfg = @parse_ini_file(vc_config_dir() . '/web-db.env');
     if ($cfg === false) {
         error_log('VC Kern Vereinsdaten: /etc/vc/web-db.env nicht lesbar, leeres Ergebnis.');
         return [];
@@ -341,7 +358,7 @@ function kern_vereinsdaten_speichern(array $werte, string $benutzer, array $erwa
  */
 function _kern_vereinsdaten_admin_verbindung(): PDO
 {
-    $cfg = @parse_ini_file('/etc/vc/admin-db.env');
+    $cfg = @parse_ini_file(vc_config_dir() . '/admin-db.env');
     if ($cfg === false) {
         throw new RuntimeException('admin-db.env nicht lesbar.');
     }
