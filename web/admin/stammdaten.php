@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+// Stammdaten im Adminbereich (Name, Kontakt-E-Mail, Kontakt-Telefon).
+// Nur nach Anmeldung, mit CSRF-Pruefung (bestehende Mechanik aus anmeldung_lib.php).
+// Stand-Pruefung (Konzept 5, Punkt 5): Der Stand beim Oeffnen wird je Feld als verstecktes Feld mitgeschickt.
+// Ablauf nach dem Absenden in stammdaten_post_verarbeiten(); Schreiben nur ueber die Kern-Schnittstelle.
+// Auswirkungsanzeige (Konzept 5, Punkt 3) steht dauerhaft vor dem Speichern; geaenderte Felder sind markiert.
+// Funktioniert ohne JavaScript.
+require_once __DIR__ . '/anmeldung_lib.php';
+require_once __DIR__ . '/stammdaten_lib.php';
+
+$benutzer = vc_admin_angemeldet();
+if ($benutzer === null) {
+    vc_admin_weiterleiten('login.php');
+}
+$token = vc_admin_csrf_token();
+
+$meldungen = [];
+// null = Formular zeigt den aktuellen Stand aus der Datenbank (GET, Erfolg, fehlender Stand).
+$werte = null;
+$stand = null;
+$gespeichert = null;
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
+    if (!vc_admin_csrf_pruefen($gesendet, $token)) {
+        $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
+    } else {
+        $zustand = stammdaten_post_verarbeiten($_POST, $benutzer, 'kern_vereinsdaten_speichern');
+        $meldungen = $zustand['meldungen'];
+        $werte = $zustand['werte'];
+        $stand = $zustand['stand'];
+        $gespeichert = $zustand['gespeichert'];
+    }
+}
+
+if ($werte === null || $stand === null) {
+    $vd = kern_vereinsdaten_lesen(STAMMDATEN_FELDER);
+    $dbStand = stammdaten_stand_aus_werten($vd);
+    if ($stand === null) {
+        $stand = $dbStand;
+    }
+    if ($werte === null) {
+        $werte = array_map(static fn($w): string => $w ?? '', $dbStand);
+    }
+}
+
+header('Cache-Control: no-store');
+?>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stammdaten</title>
+</head>
+<body>
+<p><a href="index.php">Zurück zum Adminbereich</a> | <a href="logo.php">Vereinslogo hochladen</a></p>
+<h1>Stammdaten des Vereins</h1>
+<p>Name, Kontakt-E-Mail und Kontakt-Telefon. Leere Felder werden als leer gespeichert.</p>
+<?= stammdaten_formular_html($werte, $stand, $token, $meldungen, $gespeichert) ?>
+</body>
+</html>
