@@ -40,10 +40,10 @@ Sponsoren entfallen.
 
 | Datentyp | Besitzer | Sichten und Bearbeitung in anderen Modulen |
 |---|---|---|
-| Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis |
+| Benutzer (Login) | Kern | alle Module (Rechte), verweist auf Personenbasis. Ausnahme beim Anlegen von Admin-Konten per `deploy/admin_anlegen.php` (direkter INSERT über `vc_anlegen`): siehe Abschnitt 9 |
 | Anmeldeversuche (Ratenbremse Adminbereich) | Kern | Ausdrücklich benannte Ausnahme zu Abschnitt 5.1 und 5.2: Der Adminbereich greift direkt auf diese Tabelle zu (Rechte nach Abschnitt 9), befristet, weil die Ratenbremse vor der Anmeldung greifen muss und es dazu noch keine Sitzung und keinen Benutzerkontext gibt. Die Ausnahme ist zu beenden, sobald eine Kern-Schnittstelle für Anmeldeversuche existiert; bis dahin gilt sie. |
 | Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
-| Vereinsangaben (Name, Logo, Kontakt) | Kern | Startseite. Der Adminbereich schreibt über die Kern-Schnittstelle `kern_vereinsdaten_speichern()`; die Datenbankrechte aus Abschnitt 9 sind nur das Werkzeug dieser Schnittstelle und kein Verstoß gegen 5.1. |
+| Vereinsangaben (Name, Logo, Kontakt) | Kern | Startseite. Der Adminbereich schreibt über die Kern-Schnittstelle `kern_vereinsdaten_speichern()`; die Datenbankrechte aus Abschnitt 9 sind nur das Werkzeug dieser Schnittstelle und kein Verstoß gegen 5.1. Name ist Pflicht, von E-Mail und Telefon mindestens eines (Abschnitt 9, 17.12.2026). |
 | Designwerte (Farben, Schriften, Abstände) | Kern | Gestaltungsebene, Adminbereich (Stand: Phase 2) |
 | Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben. Pipeline-Betriebsdaten stehen außerhalb des Eigentümer-Registers, weil sie keinem Modul gehören. |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
@@ -66,7 +66,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 2. **Ein Schreibweg pro Datentyp:** Änderungen laufen über die Schnittstelle des Besitzers.
 3. **Auswirkungsanzeige vor dem Speichern:** Der Benutzer sieht, an welchen Stellen eine Änderung erscheint.
 4. **Änderungsprotokoll:** Wer hat wann was geändert. Pflicht bei Finanzen und Personendaten sowie bei allen Vereinsangaben (Abschnitt 9).
-5. **Schutz vor gleichzeitigem Ändern:** Die zweite Speicherung eines Datensatzes wird abgelehnt, wenn sich der Stand inzwischen geändert hat.
+5. **Schutz vor gleichzeitigem Ändern:** Die zweite Speicherung eines Datensatzes wird abgelehnt, wenn sich der Stand inzwischen geändert hat. Stand ist der Vergleich der Werte, die der Benutzer beim Öffnen gesehen hat, nicht ein Zeitstempel (Entscheidung vom 17.12.2026, Abschnitt 9). Der Vergleich erfolgt je Feld: Gespeichert wird nur, wenn sich mindestens ein Feld geändert hat, und jedes geänderte Feld wird gegen den Wert geprüft, den der Benutzer gesehen hat. Der Fall A → B → A durch einen Dritten wird vom Änderungsprotokoll (Abschnitt 5.4) aufgedeckt, weil dort jede Änderung mit Benutzer und Werten steht.
 6. **Freigabe für sensible Bereiche:** Finanzen und Personendaten haben eigene Rechte und eine Bestätigung.
 7. **Prüfagent (Kontrolleur):** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert nichts selbst.
 8. **Öffentliche Erreichbarkeit:** Code des Kerns und anderer Module ist über den Webserver nicht direkt aufrufbar. Nur Bausteine der Startseite und der öffentlichen Seiten sind erreichbar. Das prüft der Kontrolleur bei jeder Änderung an deploy/nginx/.
@@ -175,7 +175,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden (Ergänzung zum Eintrag vom 15.12.2026):** Datenbank-Benutzer (vier):
   - `vc_web`: nur SELECT auf `kern_vereinsdaten` (Startseite).
   - `vc_admin`: SELECT, INSERT und UPDATE auf `kern_vereinsdaten` (Adminbereich), INSERT auf `kern_vereinsdaten_protokoll` (Änderungsprotokoll), SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse).
-  - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600).
+  - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600). Die Ausnahme ist befristet: Sie wird überprüft, sobald der Kern eine Schnittstelle für Benutzerkonten bereitstellt (Benutzerverwaltung, Abschnitt 3). Bis dahin gilt sie.
   - `vc_migrate`: nur für Migrationen über die Pipeline.
 - **Entschieden (Variante A):** Das Änderungsprotokoll gilt für alle Vereinsangaben (Name, Logo, Kontakt). Es hält Zeitpunkt, Benutzer, alten und neuen Wert fest. Der Protokolleintrag wird in derselben Transaktion geschrieben wie die Änderung.
 - **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Umgesetzt auf Test: Migrationsstufe in `deploy-staging.yml`, Skript `deploy/migrate.sh`. Der Prüfschritt fehlt. Auf Produktion nicht umgesetzt.
@@ -193,3 +193,5 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Adminbereich, bekannte Restrisiken Anmeldung:**
   - Ein Dritter kann einen Benutzernamen sperren.
   - Die Prüfung ist nicht atomar. Bei gleichzeitigen Versuchen sind Abweichungen möglich.
+- **Entschieden (17.12.2026), Kontaktdaten der Vereinsangaben:** Name ist Pflicht. Von E-Mail und Telefon muss mindestens eines gefüllt sein; beide sind freiwillig. Format der Felder: Beide Werte werden vor der Prüfung getrimmt; ein Wert aus reinen Leerzeichen gilt als leer. E-Mail: gültige Adresse nach `filter_var(..., FILTER_VALIDATE_EMAIL)`, maximal 254 Zeichen. Telefon: nur Ziffern, Leerzeichen, `+`, `/`, `-` und Klammern; mindestens 6 Ziffern. Leer ist bei beiden erlaubt. Regel bleibt: Name Pflicht, mindestens einer der beiden Kontaktwege gefüllt. Begründung: Ein Verein ohne gepflegte E-Mail darf die Stammdaten nicht blockiert bekommen, eine Startseite ohne jeden Kontaktweg ist aber unbrauchbar. Betrifft Abschnitt 4 (Zeile Vereinsangaben) und die Validierung im Adminbereich. Die Anpassung der Validierung im Formular folgt als eigener Pull Request nach Merge dieses Eintrags.
+- **Entschieden (17.12.2026), Begriff „Stand“ bei gleichzeitigem Ändern (Abschnitt 5, Punkt 5):** Stand heißt der Vergleich der Werte, die der Benutzer beim Öffnen gesehen hat, nicht ein Zeitstempel. Begründung: kein Migrationsbedarf, und für den Anwendungsfall reicht es. Grenze: Eine Änderung A → B → A durch einen Dritten fällt nicht auf. Der Vergleich erfolgt je Feld: Gespeichert wird nur, wenn sich mindestens ein Feld geändert hat, und jedes geänderte Feld wird gegen den Wert geprüft, den der Benutzer gesehen hat. Der Fall A → B → A wird vom Änderungsprotokoll (Abschnitt 5.4) aufgedeckt, weil dort jede Änderung mit Benutzer und Werten steht. Eine Versionsspalte bleibt möglich, falls das später gebraucht wird.
