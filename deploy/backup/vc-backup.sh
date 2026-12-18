@@ -12,13 +12,19 @@
 #  - Exit-Code 1, sobald irgendetwas nicht stimmt. Die Fehlermeldung geht zusaetzlich
 #    auf stderr; cron schickt daraus eine Mail an root (MAILTO in /etc/cron.d/vc-backup).
 #
-# Ueberschreibbar fuer Tests: VC_BACKUP_DIR, VC_BACKUP_KEEP_DAYS, VC_BACKUP_MINDESTGROESSE
+# Ueberschreibbar fuer Tests und Sonderfaelle:
+#   VC_BACKUP_DIR, VC_BACKUP_KEEP_DAYS, VC_BACKUP_MINDESTGROESSE
+#
+# Zur Mindestgroesse: Auf dem Testserver sind die Sicherungen derzeit 525 bis 526 Bytes gross,
+# weil vc_app noch fast leer ist. 200 Bytes liegt ueber einem leeren gzip-Container (etwa
+# 20 Bytes) und unter dem heutigen Ist-Wert. Mit echten Daten waechst die Datei deutlich
+# darueber.
 set -euo pipefail
 umask 077
 
 DIR="${VC_BACKUP_DIR:-/var/backups/vc}"
 KEEP_TAGE="${VC_BACKUP_KEEP_DAYS:-14}"
-MINDESTGROESSE="${VC_BACKUP_MINDESTGROESSE:-1024}"
+MINDESTGROESSE="${VC_BACKUP_MINDESTGROESSE:-200}"
 DATENBANKEN="vc_app vc_staging"
 MAX_ALTER_STUNDEN=36
 
