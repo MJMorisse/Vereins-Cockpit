@@ -55,8 +55,29 @@ putenv('VC_CONFIG_DIR=/tmp/x');
 pruefe('$_SERVER hat Vorrang vor putenv', vc_config_dir() === '/etc/vc-prod');
 konfig_zuruecksetzen();
 
+$_SERVER['VC_CONFIG_DIR'] = '   ';
+pruefe('nur Leerzeichen: Standard /etc/vc', vc_config_dir() === '/etc/vc');
+konfig_zuruecksetzen();
+
 $_SERVER['VC_CONFIG_DIR'] = '/';
-pruefe('nur Schraegstrich: Standard /etc/vc statt leerem Pfad', vc_config_dir() === '/etc/vc');
+pruefe('nur Schraegstrich: /', vc_config_dir() === '/');
+konfig_zuruecksetzen();
+
+$_SERVER['VC_CONFIG_DIR'] = '//';
+pruefe('nur Schraegstriche (zwei): /', vc_config_dir() === '/');
+konfig_zuruecksetzen();
+
+$_SERVER['VC_CONFIG_DIR'] = 42;
+pruefe('kein String in $_SERVER, getenv nicht gesetzt: Standard /etc/vc', vc_config_dir() === '/etc/vc');
+konfig_zuruecksetzen();
+
+$_SERVER['VC_CONFIG_DIR'] = 'rel/pfad';
+pruefe('relativer Pfad wird unveraendert zurueckgegeben (nur absolute Pfade sind sinnvoll)', vc_config_dir() === 'rel/pfad');
+konfig_zuruecksetzen();
+
+$_SERVER['VC_CONFIG_DIR'] = '/etc/vc-prod';
+putenv('VC_CONFIG_DIR=/tmp/x');
+pruefe('$_SERVER hat Vorrang vor putenv (zweiter Fall mit anderem Pfad)', vc_config_dir() === '/etc/vc-prod');
 konfig_zuruecksetzen();
 
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
