@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 // Tests fuer P1-02: Lesefehler im Adminbereich (Stammdaten und Logo).
+// Konzept Abschnitt 9 (Eintrag vom 18.12.2026): Bei Lesefehler bleibt das Formular sichtbar.
+// Beim Speichern wird "Die Vereinsdaten konnten nicht gespeichert werden." ausgegeben; es wird nichts
+// geschrieben und nichts ueberschrieben. Keine Verbindungsdetails in der Meldung.
 // Ausfuehrung: php tests/stammdaten_lesefehler_test.php
 // Keine Datenbank noetig: Attrappen ersetzen die Verbindung. VC_CONFIG_DIR zeigt auf einen nicht vorhandenen Ordner.
 
@@ -63,27 +66,49 @@ function attrappe_zeilen(array $zeilen): callable
 pruefe('Kern: Lesefehler ergibt null', kern_vereinsdaten_lesen_status(STAMMDATEN_FELDER, attrappe_fehler()) === null);
 pruefe('Kern: fehlende Angaben ergeben [] statt null', kern_vereinsdaten_lesen_status(STAMMDATEN_FELDER, attrappe_zeilen([])) === []);
 
-// Meldung bei Lesefehler: vorhanden, ohne Formular, ohne Verbindungsdetails.
-$meldung = admin_lesefehler_html();
-pruefe('Meldung: Text vorhanden', str_contains($meldung, 'derzeit nicht verfügbar'));
-pruefe('Meldung: kein Formular', !str_contains($meldung, '<form') && !str_contains($meldung, '<input'));
-pruefe('Meldung: keine Verbindungsdetails', !str_contains($meldung, 'Attrappe') && !str_contains($meldung, '.env'));
+// Meldung: Konzept-Wortlaut, ohne Verbindungsdetails.
+$meldung = ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH;
+pruefe('Meldung: Konzept-Wortlaut', $meldung === 'Die Vereinsdaten konnten nicht gespeichert werden.');
+pruefe('Meldung: keine Verbindungsdetails', preg_match('/Attrappe|\.env|DB_|mysql|VC_CONFIG_DIR|Verbindung/i', $meldung) !== 1);
 
-// Normalfall unveraendert: Stammdaten-Formular mit Speichern-Knopf bleibt vorhanden.
-$formular = stammdaten_formular_html(['name' => 'Testverein', 'kontakt_email' => '', 'kontakt_telefon' => ''], ['name' => 'Testverein', 'kontakt_email' => null, 'kontakt_telefon' => null], 'token', []);
-pruefe('Normalfall: Formular vorhanden', str_contains($formular, '<form') && str_contains($formular, 'Speichern'));
+// Lesefehler: Formular bleibt sichtbar und zeigt die Meldung.
+$formularLesefehler = stammdaten_formular_html(
+    array_fill_keys(STAMMDATEN_FELDER, ''),
+    array_fill_keys(STAMMDATEN_FELDER, null),
+    'token',
+    [$meldung]
+);
+pruefe('Lesefehler: Formular sichtbar', str_contains($formularLesefehler, '<form') && str_contains($formularLesefehler, '<button type="submit">Speichern</button>'));
+pruefe('Lesefehler: Konzept-Meldung im Formular', str_contains($formularLesefehler, 'Die Vereinsdaten konnten nicht gespeichert werden.'));
+pruefe('Lesefehler: keine Verbindungsdetails im Formular', preg_match('/Attrappe|\.env|DB_|mysql|VC_CONFIG_DIR|Verbindung/i', $formularLesefehler) !== 1);
 
-// Quelltext: Seiten nutzen den Fehlerstatus und nicht mehr den Wrapper, der Lesefehler als [] verbirgt.
+// Normalfall unveraendert: Formular mit Werten, ohne Lesefehler-Meldung.
+$formularNormal = stammdaten_formular_html(
+    ['name' => 'Testverein', 'kontakt_email' => '', 'kontakt_telefon' => ''],
+    ['name' => 'Testverein', 'kontakt_email' => null, 'kontakt_telefon' => null],
+    'token',
+    []
+);
+pruefe('Normalfall: Formular vorhanden', str_contains($formularNormal, '<form') && str_contains($formularNormal, 'Speichern'));
+pruefe('Normalfall: keine Lesefehler-Meldung', !str_contains($formularNormal, ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH));
+
+// Quelltext: Seiten zeigen bei Lesefehler das Formular, speichern nur ausserhalb des Lesefehlers.
 $stammdaten = (string) file_get_contents(__DIR__ . '/../web/admin/stammdaten.php');
 $logo = (string) file_get_contents(__DIR__ . '/../web/admin/logo.php');
+
 pruefe('Stammdaten: liest mit Fehlerstatus', str_contains($stammdaten, 'kern_vereinsdaten_lesen_status(STAMMDATEN_FELDER)'));
 pruefe('Stammdaten: kein Wrapper kern_vereinsdaten_lesen mehr', !str_contains($stammdaten, 'kern_vereinsdaten_lesen('));
-pruefe('Stammdaten: Speichern nur ohne Lesefehler', str_contains($stammdaten, '!$lesefehler && ($_SERVER'));
+pruefe('Stammdaten: Konzept-Meldung beim Speichern', str_contains($stammdaten, 'ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH'));
+pruefe('Stammdaten: Formular bleibt (keine Ausblende-Meldung mehr)', str_contains($stammdaten, 'stammdaten_formular_html(') && !str_contains($stammdaten, 'admin_lesefehler_html'));
+pruefe('Stammdaten: Speichern erst nach dem Lesefehler-Zweig', strpos($stammdaten, "'POST' && \$lesefehler) {") < strpos($stammdaten, 'stammdaten_post_verarbeiten('));
+
 pruefe('Logo: liest mit Fehlerstatus', str_contains($logo, "kern_vereinsdaten_lesen_status(['logo_pfad'])"));
 pruefe('Logo: kein Wrapper kern_vereinsdaten_lesen mehr', !str_contains($logo, 'kern_vereinsdaten_lesen('));
-pruefe('Logo: Upload nur ohne Lesefehler', str_contains($logo, '!$lesefehler && ($_SERVER'));
+pruefe('Logo: Konzept-Meldung beim Upload', str_contains($logo, 'ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH'));
+pruefe('Logo: Formular bleibt (keine Ausblende-Meldung mehr)', str_contains($logo, '<form method="post"') && !str_contains($logo, 'admin_lesefehler_html'));
+pruefe('Logo: Upload erst nach dem Lesefehler-Zweig', strpos($logo, "'POST' && \$lesefehler) {") < strpos($logo, 'kern_logo_hochladen('));
 
-echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
+echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
 }
