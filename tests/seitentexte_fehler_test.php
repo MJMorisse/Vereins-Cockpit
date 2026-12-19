@@ -143,7 +143,7 @@ $listeFehler = seite_aktuelles_liste_html(null);
 pruefe('Aktuelles: Fehler ohne "Derzeit gibt es keine Meldungen"', !str_contains($listeFehler, 'Derzeit gibt es keine Meldungen'));
 pruefe('Aktuelles: Fehler ungleich leer', $listeFehler !== seite_aktuelles_liste_html([]));
 
-pruefe('Kontakt: Fehler ohne "nicht angegeben"', !str_contains(seite_kontakt_inhalt_html(null, $verein, true), 'nicht angegeben'));
+pruefe('Kontakt: Seitentext-Fehler kennzeichnet E-Mail/Telefon nicht als Lesefehler (leere Angaben bleiben nicht angegeben)', substr_count(seite_kontakt_inhalt_html(null, $verein, true), 'nicht angegeben') === 2 && !str_contains(seite_kontakt_inhalt_html(null, $verein, true), 'derzeit nicht verfügbar'));
 pruefe('Kontakt: leer zeigt weiter "nicht angegeben"', str_contains(seite_kontakt_inhalt_html(null, $verein, false), 'nicht angegeben'));
 
 // Meldungen ohne Verbindungsdetails
@@ -158,13 +158,13 @@ $stand = ['titel' => 'Impressum', 'text' => 'Alter Text'];
 
 $dritterTitel = new TestVerbindung(['impressum' => ['titel' => 'Dritter Titel', 'text' => 'Alter Text']]);
 $r1 = kern_seitentext_speichern('impressum', ['titel' => 'Impressum', 'text' => 'Neuer Text'], 'admin', $stand, static fn(string $d): object => $dritterTitel);
-pruefe('Stand: Dritter ändert nur Titel, Text bleibt speicherbar', $r1['ok'] === true);
+pruefe('Stand: Dritter aendert nur Titel, Text bleibt speicherbar', $r1['ok'] === true);
 pruefe('Stand: Titel des Dritten bleibt erhalten, Text gespeichert', ($dritterTitel->seitentexte['impressum']['titel'] ?? '') === 'Dritter Titel' && ($dritterTitel->seitentexte['impressum']['text'] ?? '') === 'Neuer Text');
 pruefe('Stand: Protokoll nur fuer text', count($dritterTitel->protokoll) === 1 && $dritterTitel->protokoll[0][1] === 'text');
 
 $dritterText = new TestVerbindung(['impressum' => ['titel' => 'Impressum', 'text' => 'Dritter Text']]);
 $r2 = kern_seitentext_speichern('impressum', ['titel' => 'Neu', 'text' => 'Alter Text'], 'admin', $stand, static fn(string $d): object => $dritterText);
-pruefe('Stand: Dritter ändert nur Text, Titel-Aenderung speicherbar', $r2['ok'] === true);
+pruefe('Stand: Dritter aendert nur Text, Titel-Aenderung speicherbar', $r2['ok'] === true);
 pruefe('Stand: Text des Dritten wird nicht ueberschrieben', ($dritterText->seitentexte['impressum']['text'] ?? '') === 'Dritter Text');
 
 $konflikt = new TestVerbindung(['impressum' => ['titel' => 'Dritter Titel', 'text' => 'Alter Text']]);
