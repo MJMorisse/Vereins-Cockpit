@@ -7,8 +7,10 @@ declare(strict_types=1);
 // Ablauf nach dem Absenden in stammdaten_post_verarbeiten(); Schreiben nur ueber die Kern-Schnittstelle.
 // Auswirkungsanzeige (Konzept 5, Punkt 3) steht dauerhaft vor dem Speichern; geaenderte Felder sind markiert.
 // Funktioniert ohne JavaScript.
+// Lesefehler (P1-02): Ist die Datenbank nicht erreichbar, wird nur eine Meldung gezeigt; kein Formular, kein Speichern.
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/stammdaten_lib.php';
+require_once __DIR__ . '/lesefehler_lib.php';
 
 $benutzer = vc_admin_angemeldet();
 if ($benutzer === null) {
@@ -16,13 +18,17 @@ if ($benutzer === null) {
 }
 $token = vc_admin_csrf_token();
 
+// null = Lesefehler (Datenbank nicht erreichbar). [] oder Werte = Lesen hat funktioniert.
+$vd = kern_vereinsdaten_lesen_status(STAMMDATEN_FELDER);
+$lesefehler = $vd === null;
+
 $meldungen = [];
 // null = Formular zeigt den aktuellen Stand aus der Datenbank (GET, Erfolg, fehlender Stand).
 $werte = null;
 $stand = null;
 $gespeichert = null;
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+if (!$lesefehler && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
@@ -35,8 +41,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 }
 
-if ($werte === null || $stand === null) {
-    $vd = kern_vereinsdaten_lesen(STAMMDATEN_FELDER);
+if (!$lesefehler && ($werte === null || $stand === null)) {
     $dbStand = stammdaten_stand_aus_werten($vd);
     if ($stand === null) {
         $stand = $dbStand;
@@ -59,7 +64,11 @@ header('Cache-Control: no-store');
 <body>
 <p><a href="index.php">Zurück zum Adminbereich</a> | <a href="logo.php">Vereinslogo hochladen</a></p>
 <h1>Stammdaten des Vereins</h1>
+<?php if ($lesefehler): ?>
+<?= admin_lesefehler_html() ?>
+<?php else: ?>
 <p>Name, Kontakt-E-Mail und Kontakt-Telefon. Leere Felder werden als leer gespeichert.</p>
 <?= stammdaten_formular_html($werte, $stand, $token, $meldungen, $gespeichert) ?>
+<?php endif; ?>
 </body>
 </html>
