@@ -5,7 +5,9 @@ declare(strict_types=1);
 // Stand-Pruefung (Konzept 5, Punkt 5): Der Stand des Logos beim Oeffnen wird als verstecktes Feld mitgeschickt.
 // Fehlt das Feld, wird nichts gespeichert. Nach erfolgreichem Speichern wird der neue Stand ins Formular uebernommen.
 // Auswirkungsanzeige (Konzept 5, Punkt 3): Vor dem Hochladen steht im Formular, wo das Logo erscheint.
+// Lesefehler (P1-02): Ist die Datenbank nicht erreichbar, wird nur eine Meldung gezeigt; kein Formular, kein Speichern.
 require_once __DIR__ . '/anmeldung_lib.php';
+require_once __DIR__ . '/lesefehler_lib.php';
 require_once __DIR__ . '/../kern/logo.php';
 
 $benutzer = vc_admin_angemeldet();
@@ -13,11 +15,16 @@ if ($benutzer === null) {
     vc_admin_weiterleiten('login.php');
 }
 $token = vc_admin_csrf_token();
+
+// null = Lesefehler (Datenbank nicht erreichbar).
+$vd = kern_vereinsdaten_lesen_status(['logo_pfad']);
+$lesefehler = $vd === null;
+
 $meldungen = [];
 $erfolg = false;
 $standLogo = null;
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+if (!$lesefehler && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
@@ -39,9 +46,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 }
 
-if ($standLogo === null) {
+if (!$lesefehler && $standLogo === null) {
     // GET (oder POST ohne gueltige Anmeldung-Pruefung): aktueller Stand aus der Kern-Schnittstelle.
-    $vd = kern_vereinsdaten_lesen(['logo_pfad']);
     $standLogo = (string) ($vd['logo_pfad'] ?? '');
 }
 
@@ -60,6 +66,9 @@ header('Cache-Control: no-store');
 <body>
 <p><a href="index.php">Zurück zum Adminbereich</a></p>
 <h1>Vereinslogo hochladen</h1>
+<?php if ($lesefehler): ?>
+<?= admin_lesefehler_html() ?>
+<?php else: ?>
 <p>Erlaubt sind PNG, JPG und WebP, höchstens 2 MB.</p>
 <?php foreach ($meldungen as $m): ?>
 <p><?= htmlspecialchars((string) $m, ENT_QUOTES, 'UTF-8') ?></p>
@@ -79,5 +88,6 @@ header('Cache-Control: no-store');
   <label>Logo-Datei <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required></label>
   <button type="submit">Hochladen</button>
 </form>
+<?php endif; ?>
 </body>
 </html>
