@@ -20,7 +20,7 @@ Eine modulare Plattform für Sportvereine. Ein Verein pflegt seine Daten einmal 
 
 Die Reihenfolge ist die Entwicklungsreihenfolge.
 
-1. **Kern:** Homepage (Phase 1: nur Vereinsdaten auf der Startseite; Gestaltung und Designwerte in Phase 2, siehe Abschnitt 9), Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
+1. **Kern:** Homepage (Phase 1: nur Vereinsdaten auf der Startseite; Gestaltung und Designwerte in Phase 2, siehe Abschnitt 9), Benutzerverwaltung, Einstellungen, Dashboard, Aktuelles, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
 2. **Ehrenamtsverwaltung** (Rollen, Funktionen, Einsätze zu einer Person, dazu weitere Funktionen)
 3. **Mannschaftsverwaltung** (Kader, Spielerangaben zu einer Person)
 4. **Platzverwaltung** inkl. Spielplan-Import
@@ -47,6 +47,7 @@ Sponsoren entfallen.
 | Designwerte (Farben, Schriften, Abstände) | Kern | Gestaltungsebene, Adminbereich (Stand: Phase 2) |
 | Seitentexte (Inhalte der öffentlichen Seiten, Tabellen `kern_seitentexte`, `kern_seitentexte_protokoll`) | Kern | Schreibweg: `web/kern/seitentexte.php` (Adminbereich). Rechte nach Abschnitt 9 (Vorgeschlagen, Vergabe durch den Betreiber ausstehend). |
 | Aktuelles (Meldungen, Tabelle `kern_aktuelles`) | Kern | Schreibweg: `web/kern/aktuelles.php` (Adminbereich). Rechte nach Abschnitt 9 (Vorgeschlagen, Vergabe durch den Betreiber ausstehend). |
+| Herkunft „Basis-Modul“ (`web/basis/`) | Basis-Modul | keine eigenen Daten, keine Schreibwege. Schreiben erfolgt nur über die Kern-Schnittstellen `web/kern/seitentexte.php` und `web/kern/aktuelles.php` |
 | Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben. Pipeline-Betriebsdaten stehen außerhalb des Eigentümer-Registers, weil sie keinem Modul gehören. |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
@@ -109,8 +110,6 @@ Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
-Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet automatisch den Test auf `test.vereinscockpit.app`. `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
-
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
 Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge auf `staging` führt die Stufe „Migrationen anwenden (nur Test-Datenbank)“ in `deploy-staging.yml` `deploy/migrate.sh` aus. Ein Prüfschritt für Migrationen ist in `deploy-staging.yml` nicht vorhanden; Punkt 2 ist daher nicht als umgesetzt belegt. Offen: Eine Migrationsstufe in `deploy.yml` (Produktion) fehlt, ebenso die Freigabe-Logik für Produktion. Punkt 5 bleibt unverändert.
@@ -132,7 +131,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 1. Der Betreiber legt eine Asana-Aufgabe an und beschreibt das Ergebnis.
 2. Der Umsetzungs-Agent arbeitet in einem eigenen Branch, der von `staging` abgezweigt wird, und öffnet einen Pull Request nach `staging`. Er setzt die Asana-Aufgabe auf „Review“ und verweist auf den Pull Request. Die Produktion läuft nur über `main` und nur durch den Betreiber.
 3. GitHub Actions prüft automatisch: Tests, Eigentümer-Regel aus Abschnitt 4, Sicherheitscheck, Screenshots der betroffenen Seiten.
-4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts.
+4. Der Prüfagent (Kontrolleur) liest den Pull Request gegen dieses Konzept und schreibt einen Bericht als Kommentar. Er ändert nichts selbst.
 5. Nach dem Merge auf `staging` läuft die Änderung auf dem Test-Server, sobald `deploy-staging.yml` auf `staging` auslöst.
 6. Der Betreiber prüft die Testseite und Berichte und gibt die Produktion in GitHub frei.
 
@@ -206,6 +205,4 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - `vc_web`: SELECT auf `kern_seitentexte` und `kern_aktuelles` (öffentliche Seiten).
   - `vc_admin`: SELECT und UPDATE auf `kern_seitentexte`; INSERT auf `kern_seitentexte_protokoll`; SELECT, INSERT, UPDATE und DELETE auf `kern_aktuelles`.
   - Die Vergabe erfolgt durch den Betreiber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang (Abschnitt 8).
-  - Offen: SELECT auf `kern_seitentexte_protokoll` für `vc_admin` (spätere Protokollanzeige im Adminbereich). Noch nicht vorgesehen.
-- **Offen, Entscheidung durch den Projektinhaber:** Herkunft `web/basis/` im Eigentümer-Register (Abschnitt 4). Der Test-Agent und PR #70 verwenden bisher die Herkunft „Basis-Modul“; das Konzept kennt diese Herkunft nicht. Dieses Dokument entscheidet es nicht.
-- **Offen, Entscheidung durch den Projektinhaber:** Ist „News“ (Abschnitt 3, Kern) derselbe Datentyp wie „Aktuelles“ (Tabelle `kern_aktuelles`, Abschnitt 4)? Dieses Dokument entscheidet es nicht.
+  - Empfehlung: `vc_admin` erhält SELECT auf `kern_seitentexte_protokoll` (Protokollanzeige im Adminbereich). Status: Vorgeschlagen (Vergabe durch den Betreiber ausstehend).
