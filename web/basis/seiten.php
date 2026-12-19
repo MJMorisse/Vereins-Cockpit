@@ -35,17 +35,18 @@ function seite_text_inhalt_html(?array $eintrag, bool $lesefehler = false): stri
 
 /*
  * Kontaktseite: Einleitung aus den Seitentexten, Name, E-Mail, Telefon und Logo aus den Vereinsangaben. Kein Formular.
- * $lesefehler: Seitentexte nicht lesbar. Dann keine Aussage "nicht angegeben", sondern "derzeit nicht verfügbar".
+ * $lesefehler: Seitentexte nicht lesbar (nur die Einleitung betroffen).
+ * $vereinsLesefehler: Vereinsangaben nicht lesbar. E-Mail und Telefon zeigen dann "derzeit nicht verfügbar"
+ * statt "nicht angegeben" (fehlende Angaben ohne Lesefehler bleiben "nicht angegeben").
  */
-function seite_kontakt_inhalt_html(?array $eintrag, array $verein, bool $lesefehler = false): string
+function seite_kontakt_inhalt_html(?array $eintrag, array $verein, bool $lesefehler = false, bool $vereinsLesefehler = false): string
 {
     if ($lesefehler) {
         $h = "<p>Die Einleitung kann derzeit nicht geladen werden.</p>\n";
-        $fehlt = 'derzeit nicht verfügbar';
     } else {
         $h = $eintrag === null ? '' : vc_freitext_html($eintrag['text']);
-        $fehlt = 'nicht angegeben';
     }
+    $fehlt = $vereinsLesefehler ? 'derzeit nicht verfügbar' : 'nicht angegeben';
     $h .= "<dl class=\"kontakt\">\n";
     $h .= '<dt>Name</dt><dd>' . vc_e($verein['name']) . "</dd>\n";
     if ($verein['email'] !== '') {
@@ -94,6 +95,13 @@ function seite_aktuelles_detail_html(array $e): string
         . '<p class="anreisser">' . vc_e((string) $e['anreisser']) . "</p>\n"
         . vc_freitext_html((string) $e['text'])
         . "<p><a href=\"aktuelles.php\">Zurück zur Übersicht</a></p>\n";
+}
+
+/* Lesefehler (Datenbank nicht lesbar): eigene Meldung, kein 404 und keine Aussage ueber fehlende Eintraege. */
+function seite_lesefehler_html(): string
+{
+    return "<p>Die Inhalte können gerade nicht geladen werden. Bitte später erneut versuchen.</p>\n"
+        . "<p><a href=\"aktuelles.php\">Zur Übersicht aktueller Meldungen</a></p>\n";
 }
 
 /* Hinweis fuer nicht vorhandene oder nicht veroeffentlichte Eintraege (gleiche Ausgabe, kein Hinweis auf Gruende). */
