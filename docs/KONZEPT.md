@@ -111,8 +111,6 @@ Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
-Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet automatisch den Test auf `test.vereinscockpit.app`. `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
-
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
 Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge auf `staging` führt die Stufe „Migrationen anwenden (nur Test-Datenbank)“ in `deploy-staging.yml` `deploy/migrate.sh` aus. Ein Prüfschritt für Migrationen ist in `deploy-staging.yml` nicht vorhanden; Punkt 2 ist daher nicht als umgesetzt belegt. Offen: Eine Migrationsstufe in `deploy.yml` (Produktion) fehlt, ebenso die Freigabe-Logik für Produktion. Punkt 5 bleibt unverändert.
@@ -188,7 +186,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden (Variante A):** Das Änderungsprotokoll gilt für alle Vereinsangaben (Name, Logo, Kontakt). Es hält Zeitpunkt, Benutzer, alten und neuen Wert fest. Der Protokolleintrag wird in derselben Transaktion geschrieben wie die Änderung.
 - **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Umgesetzt auf Test: Migrationsstufe in `deploy-staging.yml`, Skript `deploy/migrate.sh`. Der Prüfschritt fehlt. Auf Produktion nicht umgesetzt.
 - **Offen:** Prüfen, ob die GitHub-Umgebung `production` tatsächlich einen Pflicht-Prüfer hat. Der Betreiber hat das bestätigt, eine Prüfung im Repository steht aus.
-- **Entschieden (19.12.2026):** Dokumentations-Agent. Zuständigkeit: schreibt Anleitungen und Seitenbeschreibungen nach jeder Umsetzung, nur auf dem Branch des Pull Requests. Das Betriebsprotokoll `docs/BETRIEB.md` bleibt beim Protokoll-Agenten. Schreibrecht: nur auf Umsetzungs-Branches, nicht auf `staging` und `main`, kein Merge.
+- **Entschieden (19.12.2026):** Dokumentations-Agent. Zuständigkeit: schreibt Anleitungen und Seitenbeschreibungen nach jeder Umsetzung, nur auf dem Branch des Pull Requests. Das Betriebsprotokoll `docs/BETRIEB.md` gehoert nicht zur Dokumentationsaufgabe. Schreibrecht: nur auf Umsetzungs-Branches, nicht auf `staging` und `main`, kein Merge.
 - **Offen:** Dienst-Account „VC Automation“. Alle Agenten sollen darunter laufen. Aktuell laufen Koordinator und Controlling noch unter dem persönlichen Konto.
 - **Adminbereich, Datenbankrechte (Ausnahme zu Abschnitt 5.1 und 5.2):** `vc_admin` erhält zusätzlich SELECT auf `kern_admin_benutzer` (Anmeldeprüfung) sowie SELECT und INSERT auf `kern_admin_anmeldeversuche` (Ratenbremse). Die Tabelle gehört dem Kern (Abschnitt 4). Der direkte Schreibzugriff aus dem Adminbereich gilt nur bis zur Kern-Schnittstelle.
 - **Adminbereich, Ratenbremse Anmeldung (Option B, Entscheidung des Betreibers vom 15.12.2026):**
