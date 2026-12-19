@@ -42,6 +42,18 @@ function kern_inhalte_verbindung(string $datei): PDO
 }
 
 /*
+ * Liefert die Verbindung fuer eine Konfigurationsdatei. $verbindung ist nur in Tests gesetzt (Attrappe statt Datenbank).
+ * Ohne Attrappe wird die echte Verbindung aufgebaut.
+ */
+function kern_inhalte_pdo(string $datei, ?callable $verbindung): object
+{
+    if ($verbindung !== null) {
+        return $verbindung($datei);
+    }
+    return kern_inhalte_verbindung(vc_config_dir() . '/' . $datei);
+}
+
+/*
  * Reine Logik: prueft Titel und Text eines Seitentextes (Pflichtfelder, Laenge).
  * Rueckgabe: ['werte' => bereinigte Werte, 'fehler' => Liste von Meldungen].
  */
@@ -84,11 +96,16 @@ function kern_seitentext_aenderungen(array $alt, array $neu): array
     return $aenderungen;
 }
 
-/* Liest alle Seitentexte ueber vc_web (nur SELECT). Rueckgabe: schluessel => ['titel' => ..., 'text' => ...]. Bei Fehler leer. */
-function kern_seitentexte_lesen(): array
+/*
+ * Liest alle Seitentexte ueber vc_web (nur SELECT).
+ * Rueckgabe: schluessel => ['titel' => ..., 'text' => ...]; bei leerem Bestand ein leeres Array.
+ * Rueckgabe null: Lesefehler (Datenbank nicht erreichbar oder Abfrage fehlgeschlagen). Das ist nicht dasselbe wie leerer Inhalt.
+ * $verbindung: nur fuer Tests (Attrappe statt Datenbank).
+ */
+function kern_seitentexte_lesen(?callable $verbindung = null): ?array
 {
     try {
-        $pdo = kern_inhalte_verbindung(vc_config_dir() . '/web-db.env');
+        $pdo = kern_inhalte_pdo('web-db.env', $verbindung);
         $ergebnis = [];
         foreach ($pdo->query('SELECT schluessel, titel, text FROM kern_seitentexte')->fetchAll() as $zeile) {
             if (in_array($zeile['schluessel'], KERN_SEITENTEXT_SCHLUESSEL, true)) {
@@ -98,17 +115,19 @@ function kern_seitentexte_lesen(): array
         return $ergebnis;
     } catch (Throwable $e) {
         error_log('VC Kern Seitentexte Lesefehler: ' . $e->getMessage());
-        return [];
+        return null;
     }
 }
 
 /*
  * Schreibt einen Seitentext ueber vc_admin (Transaktion, Zeilensperre, Stand-Pruefung wie Konzept 5, Punkt 5).
- * $erwartet: Titel und Text, wie der Benutzer sie beim Oeffnen gesehen hat (Pflicht).
+ * $erwartet: Titel und Text, wie der Benutzer sie beim Oeffnen gesehen hat (Pflicht, der Ausgangswert).
+ * Stand-Pruefung nur fuer Felder, deren neuer Wert vom Ausgangswert abweicht. Unveraenderte Felder behalten den aktuellen DB-Wert.
  * Rueckgabe bei Erfolg: ['ok' => true, 'fehler' => [], 'alt' => [...], 'neu' => [...]].
  * Bei Abweichung: ['ok' => false, 'konflikt' => true, ...] ohne Schreiben.
+ * $verbindung: nur fuer Tests (Attrappe statt Datenbank).
  */
-function kern_seitentext_speichern(string $schluessel, array $werte, string $benutzer, array $erwartet): array
+function kern_seitentext_speichern(string $schluessel, array $werte, string $benutzer, array $erwartet, ?callable $verbindung = null): array
 {
     $benutzer = trim($benutzer);
     if ($benutzer === '') {
@@ -129,7 +148,7 @@ function kern_seitentext_speichern(string $schluessel, array $werte, string $ben
     $neu = $pruefung['werte'];
 
     try {
-        $pdo = kern_inhalte_verbindung(vc_config_dir() . '/admin-db.env');
+        $pdo = kern_inhalte_pdo('admin-db.env', $verbindung);
         $pdo->beginTransaction();
 
         $lesen = $pdo->prepare('SELECT titel, text FROM kern_seitentexte WHERE schluessel = ? FOR UPDATE');
@@ -141,17 +160,24 @@ function kern_seitentext_speichern(string $schluessel, array $werte, string $ben
         }
         $alt = ['titel' => (string) $zeile['titel'], 'text' => (string) $zeile['text']];
 
+        // Stand-Pruefung nur fuer geaenderte Felder: Ausgangswert ($erwartet) gegen den aktuellen DB-Wert.
+        $ziel = $alt;
         foreach (['titel', 'text'] as $feld) {
-            if ((string) ($erwartet[$feld] ?? '') !== $alt[$feld]) {
+            $ausgang = (string) $erwartet[$feld];
+            if ($neu[$feld] === $ausgang) {
+                continue; // nicht geaendert: der aktuelle DB-Wert bleibt, auch wenn ein Dritter ihn geaendert hat
+            }
+            if ($ausgang !== $alt[$feld]) {
                 $pdo->rollBack();
                 return ['ok' => false, 'konflikt' => true, 'fehler' => [KERN_SEITENTEXT_KONFLIKT_MELDUNG], 'alt' => $alt];
             }
+            $ziel[$feld] = $neu[$feld];
         }
 
-        $aenderungen = kern_seitentext_aenderungen($alt, $neu);
+        $aenderungen = kern_seitentext_aenderungen($alt, $ziel);
         if ($aenderungen !== []) {
             $upd = $pdo->prepare('UPDATE kern_seitentexte SET titel = ?, text = ?, geaendert = NOW() WHERE schluessel = ?');
-            $upd->execute([$neu['titel'], $neu['text'], $schluessel]);
+            $upd->execute([$ziel['titel'], $ziel['text'], $schluessel]);
             $prot = $pdo->prepare('INSERT INTO kern_seitentexte_protokoll (schluessel, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())');
             foreach ($aenderungen as $a) {
                 $prot->execute([$schluessel, $a['feld'], $a['alter_wert'], $a['neuer_wert'], $benutzer]);
@@ -159,7 +185,7 @@ function kern_seitentext_speichern(string $schluessel, array $werte, string $ben
         }
 
         $pdo->commit();
-        return ['ok' => true, 'fehler' => [], 'alt' => $alt, 'neu' => $neu];
+        return ['ok' => true, 'fehler' => [], 'alt' => $alt, 'neu' => $ziel];
     } catch (Throwable $e) {
         if (isset($pdo) && $pdo->inTransaction()) {
             $pdo->rollBack();
