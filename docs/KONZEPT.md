@@ -144,9 +144,9 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 1. Der Koordinator prüft die Aufgabe gegen dieses Konzept und startet sie nur nach ausdrücklicher Bestätigung des Betreibers.
 2. Umsetzung: Branch von `staging` abzweigen, Pull Request nach `staging` (Test). Produktion nur über `main` und nur durch den Betreiber.
 3. Datenbank-Agent (Vorschlag, siehe Migrationen unten; nur bei Schema-Änderungen): Migrationsdatei im selben Pull Request.
-4. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
-5. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
-6. Dokumentation: zieht die Dokumentation auf dem Branch nach.
+4. Dokumentation: zieht die Dokumentation auf dem Branch nach.
+5. Test-Agent: prüft GitHub Actions und die Testseite, kommentiert am Pull Request.
+6. Kontrolleur: prüft den Pull Request gegen dieses Konzept, kommentiert am Pull Request.
 7. Koordinator meldet dem Betreiber Pull Request, Prüfergebnisse und offene Punkte.
 
 **Rechte der Agenten:**
@@ -154,7 +154,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - Agenten erstellen Branches und Pull Requests. Sie dürfen nicht direkt auf `main` schreiben.
 - Merge nach `staging`: nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur. Ein Merge nach `staging`, der DROP, DELETE oder TRUNCATE enthält, braucht die ausdrückliche Bestätigung des Betreibers im Pull Request (Vorschlag, Migrations-Punkt 5, Entscheidung offen). `main` ist der Produktionszweig und bleibt für Agenten gesperrt.
 - Produktion: Freigabe durch den Betreiber in der GitHub-Umgebung `production`.
-- Datenbank-Zugang: Agenten haben keinen Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
+- Datenbank-Zugang: Agenten haben keine Zugang zu Datenbanken. Migrationen laufen nur über die Pipeline.
 - Schreibende Aktionen in Asana bleiben freigabepflichtig.
 - Agenten sehen keine Geheimnisse (Deploy-Schlüssel, Passwörter).
 
@@ -209,3 +209,4 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - `vc_admin`: SELECT und UPDATE auf `kern_seitentexte`; INSERT auf `kern_seitentexte_protokoll`; SELECT, INSERT, UPDATE und DELETE auf `kern_aktuelles`.
   - Die Vergabe erfolgt durch den Betreiber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang (Abschnitt 8).
   - Empfehlung: `vc_admin` erhält SELECT auf `kern_seitentexte_protokoll` (Protokollanzeige im Adminbereich). Status: Vorgeschlagen (Vergabe durch den Betreiber ausstehend).
+- **Entschieden (19.12.2026):** Reihenfolge der Agentenkette: Umsetzung, Dokumentation, Test-Agent, Kontrolleur, Meldung. Begruendung: Test-Agent und Kontrolleur pruefen den endgueltigen Stand, der gemergt wird.
