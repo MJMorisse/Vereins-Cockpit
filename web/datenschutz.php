@@ -6,6 +6,7 @@ require_once __DIR__ . '/basis/vorlage.php';
 require_once __DIR__ . '/basis/seiten.php';
 
 $verein = vc_vereinsangaben();
-$e = kern_seitentexte_lesen()['datenschutz'] ?? null;
+$alle = kern_seitentexte_lesen();
+$e = ($alle ?? [])['datenschutz'] ?? null;
 $h1 = $e !== null && trim($e['titel']) !== '' ? $e['titel'] : 'Datenschutz';
-echo vc_seite_html('datenschutz', $h1, $verein, seite_text_inhalt_html($e));
+echo vc_seite_html('datenschutz', $h1, $verein, seite_text_inhalt_html($e, $alle === null));
