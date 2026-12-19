@@ -41,6 +41,11 @@ const TABELLEN_EIGENTUEMER = [
     'vc_design_werte' => 'Kern',
     // Abschnitt 4, Zeile "Migrationsstand": Betrieb/Pipeline (deploy/migrate.sh, kein Produktcode).
     'schema_migrations' => 'Betrieb',
+    // Abschnitt 4, Zeile "News / Aktuelles" (Konzeptaenderung, Betreiber gibt beim Merge frei): Kern.
+    'kern_aktuelles' => 'Kern',
+    // Abschnitt 4, Zeile "Seitentexte" (Konzeptaenderung, Betreiber gibt beim Merge frei): Kern. Protokoll wie Vereinsangaben.
+    'kern_seitentexte' => 'Kern',
+    'kern_seitentexte_protokoll' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.
@@ -119,6 +124,10 @@ function herkunft(string $pfad): ?string
         }
         if (($teile[1] ?? '') === 'kern' || count($teile) === 2) {
             return 'Kern';
+        }
+        // Vorlage und Seitenbausteine (web/basis/): keine eigenen Daten. Ein Schreibzugriff von dort ist ein Befund.
+        if (($teile[1] ?? '') === 'basis') {
+            return 'Basis-Modul';
         }
         return null;
     }
@@ -308,6 +317,7 @@ pruefe('Herkunft web/admin', herkunft('web/admin/login.php') === 'Adminbereich')
 pruefe('Herkunft web/kern', herkunft('web/kern/logo.php') === 'Kern');
 pruefe('Herkunft Startseite web/index.php', herkunft('web/index.php') === 'Kern');
 pruefe('Herkunft core', herkunft('core/Gestaltung/DesignSpeicher.php') === 'Kern');
+pruefe('Herkunft web/basis', herkunft('web/basis/seiten.php') === 'Basis-Modul');
 pruefe('Herkunft deploy', herkunft('deploy/admin_anlegen.php') === 'Betrieb');
 pruefe('Herkunft base-modul benannt', herkunft('base-modul/x.php') === 'Basis-Modul');
 pruefe('Herkunft unbekannter Ordner', herkunft('sonstiges/x.php') === null);

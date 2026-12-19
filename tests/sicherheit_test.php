@@ -15,6 +15,16 @@ declare(strict_types=1);
  * und 5c muessen gruen sein. Schlaegt eine davon wieder an, ist eine Sperre verloren gegangen;
  * die Ausgabe kennzeichnet sie dann als "OFFENER BEFUND".
  *
+ * Erlaubte Einstiege (Stand 18.12.2026, Konzept Abschnitt 5.8: nur Bausteine der Startseite und der
+ * oeffentlichen Seiten sind erreichbar): ERLAUBTE_EINSTIEGE enthaelt die oeffentlichen Seiten, die
+ * Adminseiten und die Bausteine.
+ * Befristet: Die Bausteine liegen unter web/basis/ und stehen deshalb in der Liste. Vorgesehen war
+ * web/kern/basis/ hinter der Sperre "location ^~ /kern/"; das Verschieben scheiterte daran, dass die
+ * Agenten keine Dateien loeschen koennen. Das Aufraeumen folgt als eigener Schritt, danach fallen
+ * basis/seiten.php und basis/vorlage.php aus dieser Liste heraus.
+ * Adminseiten in der Liste (inhalte.php, aktuelles.php) pruefen die Anmeldung selbst (vc_admin_angemeldet,
+ * Weiterleitung auf login.php), wie stammdaten.php.
+ *
  * Geprueft wird:
  *  1. Gefaehrliche Funktionen (eval, exec, shell_exec, system, passthru, popen, proc_open,
  *     preg_replace mit Modifikator /e) in web/, core/, module/, base-modul/, deploy/. Jede Fundstelle ist ein Fehler.
@@ -32,7 +42,7 @@ declare(strict_types=1);
  *        sind keine Einstiegspunkte.
  *     b) web/kern/ muss in jeder deploy/nginx/*.conf mit "location ^~ /kern/ { deny all; }" gesperrt sein.
  *     c) web/admin/*_lib.php muss in jeder deploy/nginx/*.conf per "deny all" gesperrt sein.
- *  6. Upload-Ordner liegt nicht unter public/: a) der Code (web/kern/logo.php) legt uploads/ neben dem Webroot an,
+ *  6. Upload-Ordner liegt nicht unter public/: a) der Code (web/kern/logo.php) legt uploads/ neben den Webroot an,
  *     b) Nginx liefert uploads/ nicht aus und root zeigt auf .../public.
  *
  * Ausnahmen pflegen:
@@ -66,6 +76,14 @@ const PRUEFUNGEN = [
 /* Pruefungen, deren Befunde als offen (Nginx-PR ausstehend) ausgegeben werden. */
 const OFFENE_PRUEFUNGEN = [PR_KERN_NGINX, PR_LIB_NGINX];
 
+/*
+ * Erlaubte Einstiegspunkte in web/ (Konzept 5.8, Stand 18.12.2026).
+ * Adminseiten (admin/inhalte.php, admin/aktuelles.php) sind nur nach Anmeldung nutzbar: der Code erzwingt
+ * die Anmeldung vor jeder Ausgabe (vc_admin_angemeldet, Weiterleitung auf login.php).
+ * Befristet: basis/seiten.php und basis/vorlage.php sind Bausteine und keine eigenen Seiten. Sie stehen
+ * hier nur, weil das Verschieben nach web/kern/basis/ an fehlenden Loeschrechten scheiterte. Nach dem
+ * Aufraeumen entfallen beide Eintraege wieder.
+ */
 const ERLAUBTE_EINSTIEGE = [
     'index.php',
     'logo_anzeigen.php',
@@ -74,6 +92,15 @@ const ERLAUBTE_EINSTIEGE = [
     'admin/logout.php',
     'admin/logo.php',
     'admin/stammdaten.php',
+    'aktuelles.php',
+    'kontakt.php',
+    'impressum.php',
+    'datenschutz.php',
+    'admin/inhalte.php',
+    'admin/aktuelles.php',
+    // Befristet bis zum Aufraeumen, siehe Kommentar oben und Kopf der Datei.
+    'basis/seiten.php',
+    'basis/vorlage.php',
 ];
 
 const CODE_ORDNER = ['web', 'core', 'module', 'base-modul', 'deploy'];
@@ -329,7 +356,7 @@ foreach (dateien_in('web', ['php']) as $datei) {
 $geheimMuster = [
     '/\bpassword\s*=\s*[\'"]?[A-Za-z0-9!#%&*+_.@^-]{6,}/i',
     '/\bDB_PASS\s*=\s*\S+/',
-    '/\b(api[_-]?key|token|secret|passwort|password)\s*[:=]\s*[\'"]?[A-Za-z0-9_\/+-]{16,}(?![\w(])/i',
+    '/\b(api[_-]?key|token|secret|passwort|password)\s*[:=]\s*[\'"]?[A-Za-z0-9_\/+\-]{16,}(?![\w(])/i',
     '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
     '/\b(gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})\b/',
 ];

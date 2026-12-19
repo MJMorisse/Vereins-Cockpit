@@ -63,10 +63,23 @@ function kern_logo_pfad_gueltig(string $pfad): bool
 
 /*
  * Liefert die Werte der angefragten Schluessel als Array schluessel => wert.
- * Fehler (Datei fehlt, pdo_mysql fehlt, Datenbank nicht erreichbar) werden ins error_log geschrieben,
- * die Funktion liefert dann ein leeres Array.
+ * Bei Lesefehler [] (Startseite zeigt dann die Platzhalter). Wer den Unterschied braucht, nutzt kern_vereinsdaten_lesen_status().
  */
 function kern_vereinsdaten_lesen(array $schluessel): array
+{
+    return kern_vereinsdaten_lesen_status($schluessel) ?? [];
+}
+
+/*
+ * Wie kern_vereinsdaten_lesen(), mit Lesefehler-Kennzeichen (Konzept Abschnitt 9).
+ * Rueckgabe:
+ *   null               Lesefehler (Extension, Konfiguration oder Datenbank). Keine Aussage ueber die Angaben moeglich.
+ *   []                 Keine Angabe fuer die angefragten Schluessel (kein Lesefehler).
+ *   schluessel => wert gelesene Angaben; fehlende Schluessel sind nicht enthalten.
+ * Lesefehler werden ins error_log geschrieben, ohne Verbindungsdetails.
+ * $verbindung: nur fuer Tests (Attrappe statt Datenbank); erhaelt den Dateinamen 'web-db.env'.
+ */
+function kern_vereinsdaten_lesen_status(array $schluessel, ?callable $verbindung = null): ?array
 {
     $angefragt = [];
     foreach ($schluessel as $s) {
@@ -78,47 +91,51 @@ function kern_vereinsdaten_lesen(array $schluessel): array
         return [];
     }
 
-    if (!extension_loaded('pdo_mysql')) {
-        error_log('VC Kern Vereinsdaten: Extension pdo_mysql fehlt, leeres Ergebnis.');
-        return [];
-    }
-
-    $pfad = vc_config_dir() . '/web-db.env';
-    $cfg = @parse_ini_file($pfad);
-    if ($cfg === false) {
-        error_log('VC Kern Vereinsdaten: ' . $pfad . ' nicht lesbar, leeres Ergebnis.');
-        return [];
-    }
-
     try {
-        $dsn = 'mysql:host=' . ($cfg['DB_HOST'] ?? 'localhost')
-             . ';dbname=' . ($cfg['DB_NAME'] ?? '')
-             . ';charset=utf8mb4';
-        $pdo = new PDO($dsn, $cfg['DB_USER'] ?? '', $cfg['DB_PASS'] ?? '', [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
-        ]);
-
+        $pdo = $verbindung !== null ? $verbindung('web-db.env') : _kern_vereinsdaten_lese_verbindung();
         $platzhalter = implode(', ', array_fill(0, count($angefragt), '?'));
         $stmt = $pdo->prepare("SELECT schluessel, wert FROM kern_vereinsdaten WHERE schluessel IN ($platzhalter)");
         $stmt->execute($angefragt);
-
-        $ergebnis = [];
-        foreach ($stmt->fetchAll() as $zeile) {
-            if ($zeile['schluessel'] === 'logo_pfad' && !kern_logo_pfad_gueltig((string) $zeile['wert'])) {
-                error_log('VC Kern Vereinsdaten: logo_pfad verworfen (Pruefregel verletzt).');
-                continue;
-            }
-            if (in_array($zeile['schluessel'], KERN_VEREINSDATEN_ERLAUBT, true)) {
-                $ergebnis[$zeile['schluessel']] = (string) $zeile['wert'];
-            }
-        }
-        return $ergebnis;
+        $zeilen = $stmt->fetchAll();
     } catch (Throwable $e) {
-        error_log('VC Kern Vereinsdaten DB-Fehler: ' . $e->getMessage());
-        return [];
+        error_log('VC Kern Vereinsdaten: Lesefehler (Details nicht protokolliert).');
+        return null;
     }
+
+    $ergebnis = [];
+    foreach ($zeilen as $zeile) {
+        if ($zeile['schluessel'] === 'logo_pfad' && !kern_logo_pfad_gueltig((string) $zeile['wert'])) {
+            error_log('VC Kern Vereinsdaten: logo_pfad verworfen (Pruefregel verletzt).');
+            continue;
+        }
+        if (in_array($zeile['schluessel'], KERN_VEREINSDATEN_ERLAUBT, true)) {
+            $ergebnis[$zeile['schluessel']] = (string) $zeile['wert'];
+        }
+    }
+    return $ergebnis;
+}
+
+/*
+ * Private Hilfsfunktion (nur fuer kern_vereinsdaten_lesen_status). Lese-Verbindung ueber web-db.env (vc_web, nur SELECT).
+ * Wirft bei fehlender Extension, nicht lesbarer Datei oder Verbindungsproblem eine Exception.
+ */
+function _kern_vereinsdaten_lese_verbindung(): PDO
+{
+    if (!extension_loaded('pdo_mysql')) {
+        throw new RuntimeException('pdo_mysql fehlt.');
+    }
+    $cfg = @parse_ini_file(vc_config_dir() . '/web-db.env');
+    if ($cfg === false) {
+        throw new RuntimeException('web-db.env nicht lesbar.');
+    }
+    $dsn = 'mysql:host=' . ($cfg['DB_HOST'] ?? 'localhost')
+         . ';dbname=' . ($cfg['DB_NAME'] ?? '')
+         . ';charset=utf8mb4';
+    return new PDO($dsn, $cfg['DB_USER'] ?? '', $cfg['DB_PASS'] ?? '', [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ]);
 }
 
 /*
