@@ -5,7 +5,10 @@ declare(strict_types=1);
 // Stand-Pruefung (Konzept 5, Punkt 5): Der Stand des Logos beim Oeffnen wird als verstecktes Feld mitgeschickt.
 // Fehlt das Feld, wird nichts gespeichert. Nach erfolgreichem Speichern wird der neue Stand ins Formular uebernommen.
 // Auswirkungsanzeige (Konzept 5, Punkt 3): Vor dem Hochladen steht im Formular, wo das Logo erscheint.
+// Lesefehler (Konzept Abschnitt 9, 18.12.2026): Das Formular bleibt sichtbar. Beim Hochladen wird nichts
+// gespeichert und nichts ueberschrieben; die Meldung ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH wird gezeigt.
 require_once __DIR__ . '/anmeldung_lib.php';
+require_once __DIR__ . '/lesefehler_lib.php';
 require_once __DIR__ . '/../kern/logo.php';
 
 $benutzer = vc_admin_angemeldet();
@@ -13,11 +16,19 @@ if ($benutzer === null) {
     vc_admin_weiterleiten('login.php');
 }
 $token = vc_admin_csrf_token();
+
+// null = Lesefehler (Datenbank nicht erreichbar).
+$vd = kern_vereinsdaten_lesen_status(['logo_pfad']);
+$lesefehler = $vd === null;
+
 $meldungen = [];
 $erfolg = false;
 $standLogo = null;
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $lesefehler) {
+    // Lesefehler: nichts hochladen, nichts ueberschreiben.
+    $meldungen[] = ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH;
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
@@ -39,9 +50,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 }
 
-if ($standLogo === null) {
+if (!$lesefehler && $standLogo === null) {
     // GET (oder POST ohne gueltige Anmeldung-Pruefung): aktueller Stand aus der Kern-Schnittstelle.
-    $vd = kern_vereinsdaten_lesen(['logo_pfad']);
     $standLogo = (string) ($vd['logo_pfad'] ?? '');
 }
 
@@ -60,10 +70,10 @@ header('Cache-Control: no-store');
 <body>
 <p><a href="index.php">Zurück zum Adminbereich</a></p>
 <h1>Vereinslogo hochladen</h1>
-<p>Erlaubt sind PNG, JPG und WebP, höchstens 2 MB.</p>
 <?php foreach ($meldungen as $m): ?>
 <p><?= htmlspecialchars((string) $m, ENT_QUOTES, 'UTF-8') ?></p>
 <?php endforeach; ?>
+<p>Erlaubt sind PNG, JPG und WebP, höchstens 2 MB.</p>
 <section>
   <h2>Auswirkung</h2>
   <p>Ein neues Logo ersetzt das bisherige. Es erscheint an folgender Stelle:</p>
