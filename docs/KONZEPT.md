@@ -20,7 +20,7 @@ Eine modulare Plattform für Sportvereine. Ein Verein pflegt seine Daten einmal 
 
 Die Reihenfolge ist die Entwicklungsreihenfolge.
 
-1. **Kern:** Homepage (Phase 1: nur Vereinsdaten auf der Startseite; Gestaltung und Designwerte in Phase 2, siehe Abschnitt 9), Benutzerverwaltung, Einstellungen, Dashboard, News, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
+1. **Kern:** Homepage (Phase 1: nur Vereinsdaten auf der Startseite; Gestaltung und Designwerte in Phase 2, siehe Abschnitt 9), Benutzerverwaltung, Einstellungen, Dashboard, Aktuelles, Galerie, Downloads, Grunddaten (Mannschaften, Trainingszeiten, Personenbasis)
 2. **Ehrenamtsverwaltung** (Rollen, Funktionen, Einsätze zu einer Person, dazu weitere Funktionen)
 3. **Mannschaftsverwaltung** (Kader, Spielerangaben zu einer Person)
 4. **Platzverwaltung** inkl. Spielplan-Import
@@ -47,6 +47,7 @@ Sponsoren entfallen.
 | Designwerte (Farben, Schriften, Abstände) | Kern | Gestaltungsebene, Adminbereich (Stand: Phase 2) |
 | Seitentexte (Inhalte der öffentlichen Seiten, Tabellen `kern_seitentexte`, `kern_seitentexte_protokoll`) | Kern | Schreibweg: `web/kern/seitentexte.php` (Adminbereich). Rechte nach Abschnitt 9 (Vorgeschlagen, Vergabe durch den Betreiber ausstehend). |
 | Aktuelles (Meldungen, Tabelle `kern_aktuelles`) | Kern | Schreibweg: `web/kern/aktuelles.php` (Adminbereich). Rechte nach Abschnitt 9 (Vorgeschlagen, Vergabe durch den Betreiber ausstehend). |
+| Herkunft „Basis-Modul“ (`web/basis/`) | Basis-Modul | keine eigenen Daten, keine Schreibwege. Schreiben erfolgt nur über die Kern-Schnittstellen `web/kern/seitentexte.php` und `web/kern/aktuelles.php` |
 | Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben. Pipeline-Betriebsdaten stehen außerhalb des Eigentümer-Registers, weil sie keinem Modul gehören. |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
@@ -206,6 +207,4 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - `vc_web`: SELECT auf `kern_seitentexte` und `kern_aktuelles` (öffentliche Seiten).
   - `vc_admin`: SELECT und UPDATE auf `kern_seitentexte`; INSERT auf `kern_seitentexte_protokoll`; SELECT, INSERT, UPDATE und DELETE auf `kern_aktuelles`.
   - Die Vergabe erfolgt durch den Betreiber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang (Abschnitt 8).
-  - Offen: SELECT auf `kern_seitentexte_protokoll` für `vc_admin` (spätere Protokollanzeige im Adminbereich). Noch nicht vorgesehen.
-- **Offen, Entscheidung durch den Projektinhaber:** Herkunft `web/basis/` im Eigentümer-Register (Abschnitt 4). Der Test-Agent und PR #70 verwenden bisher die Herkunft „Basis-Modul“; das Konzept kennt diese Herkunft nicht. Dieses Dokument entscheidet es nicht.
-- **Offen, Entscheidung durch den Projektinhaber:** Ist „News“ (Abschnitt 3, Kern) derselbe Datentyp wie „Aktuelles“ (Tabelle `kern_aktuelles`, Abschnitt 4)? Dieses Dokument entscheidet es nicht.
+  - Empfehlung: `vc_admin` erhält SELECT auf `kern_seitentexte_protokoll` (Protokollanzeige im Adminbereich). Status: Vorgeschlagen (Vergabe durch den Betreiber ausstehend).
