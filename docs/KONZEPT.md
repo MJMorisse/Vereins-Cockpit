@@ -111,6 +111,8 @@ Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
+Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet automatisch den Test auf `test.vereinscockpit.app`. `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
+
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
 Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge auf `staging` führt die Stufe „Migrationen anwenden (nur Test-Datenbank)“ in `deploy-staging.yml` `deploy/migrate.sh` aus. Ein Prüfschritt für Migrationen ist in `deploy-staging.yml` nicht vorhanden; Punkt 2 ist daher nicht als umgesetzt belegt. Offen: Eine Migrationsstufe in `deploy.yml` (Produktion) fehlt, ebenso die Freigabe-Logik für Produktion. Punkt 5 bleibt unverändert.
