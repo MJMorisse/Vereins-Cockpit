@@ -30,12 +30,31 @@ jobs:
           if [ "$found" -eq 0 ]; then echo 'Keine PHP-Dateien gefunden.'; fi
           echo 'PHP-Syntaxpruefung bestanden.'
 
+      # Alle Tests laufen, auch wenn einer fehlschlaegt. Fruehere Fassung brach mit
+      # "set -e" beim ersten Fehler ab, dadurch liefen die Tests danach gar nicht mehr.
+      # Ergebnis: je Test eine Zeile, am Ende eine Zusammenfassung und Exit 1, sobald
+      # mindestens ein Test fehlgeschlagen ist.
       - name: Tests ausfuehren
         run: |
-          set -e
+          gesamt=0
+          fehler=0
+          fehlgeschlagen=""
           for t in tests/*.php; do
             [ -f "$t" ] || continue
+            gesamt=$((gesamt + 1))
             echo "Test: $t"
-            php "$t"
+            if php "$t"; then
+              echo "BESTANDEN: $t"
+            else
+              echo "FEHLGESCHLAGEN: $t"
+              fehler=$((fehler + 1))
+              fehlgeschlagen="$fehlgeschlagen $t"
+            fi
           done
-          echo 'Tests abgeschlossen.'
+          echo '----------------------------------------------'
+          echo "Tests insgesamt: $gesamt, fehlgeschlagen: $fehler"
+          if [ "$fehler" -ne 0 ]; then
+            echo "Fehlgeschlagene Tests:$fehlgeschlagen"
+            exit 1
+          fi
+          echo 'Alle Tests bestanden.'
