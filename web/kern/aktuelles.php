@@ -63,11 +63,15 @@ function kern_aktuelles_pruefen(array $werte): array
     ];
 }
 
-/* Oeffentlich: veroeffentlichte Eintraege, neueste zuerst. Rueckgabe ohne Text. Bei Fehler leer. */
-function kern_aktuelles_liste_oeffentlich(): array
+/*
+ * Oeffentlich: veroeffentlichte Eintraege, neueste zuerst. Rueckgabe ohne Text.
+ * Rueckgabe null: Lesefehler. Rueckgabe []: kein veroeffentlichter Eintrag vorhanden.
+ * $verbindung: nur fuer Tests (Attrappe statt Datenbank).
+ */
+function kern_aktuelles_liste_oeffentlich(?callable $verbindung = null): ?array
 {
     try {
-        $pdo = kern_inhalte_verbindung(vc_config_dir() . '/web-db.env');
+        $pdo = kern_inhalte_pdo('web-db.env', $verbindung);
         $zeilen = $pdo->query('SELECT id, titel, datum, anreisser FROM kern_aktuelles WHERE veroeffentlicht = 1 ORDER BY datum DESC, id DESC')->fetchAll();
         return array_map(static fn(array $z): array => [
             'id' => (int) $z['id'],
@@ -77,7 +81,7 @@ function kern_aktuelles_liste_oeffentlich(): array
         ], $zeilen);
     } catch (Throwable $e) {
         error_log('VC Kern Aktuelles Lesefehler: ' . $e->getMessage());
-        return [];
+        return null;
     }
 }
 
