@@ -80,27 +80,36 @@ function kern_aktuelles_liste_oeffentlich(?callable $verbindung = null): ?array
             'anreisser' => (string) $z['anreisser'],
         ], $zeilen);
     } catch (Throwable $e) {
-        error_log('VC Kern Aktuelles Lesefehler: ' . $e->getMessage());
+        error_log('VC Kern Aktuelles Lesefehler: Listenabfrage fehlgeschlagen (Details nicht protokolliert).');
         return null;
     }
 }
 
-/* Oeffentlich: ein veroeffentlichter Eintrag mit Text, sonst null (nicht veroeffentlicht = wie nicht vorhanden). */
-function kern_aktuelles_einzel_oeffentlich(int $id): ?array
+/*
+ * Oeffentlich: ein veroeffentlichter Eintrag mit Text. Drei getrennte Zustaende (Konzept Abschnitt 9):
+ *   ['status' => 'gefunden', 'eintrag' => [...]]
+ *   ['status' => 'nicht_gefunden']  fehlt oder nicht veroeffentlicht (Seite: 404)
+ *   ['status' => 'lesefehler']      Datenbank nicht lesbar (Seite: eigene Meldung, kein 404)
+ * $verbindung: nur fuer Tests (Attrappe statt Datenbank).
+ */
+function kern_aktuelles_einzel_oeffentlich(int $id, ?callable $verbindung = null): array
 {
     try {
-        $pdo = kern_inhalte_verbindung(vc_config_dir() . '/web-db.env');
+        $pdo = kern_inhalte_pdo('web-db.env', $verbindung);
         $stmt = $pdo->prepare('SELECT id, titel, datum, anreisser, text FROM kern_aktuelles WHERE id = ? AND veroeffentlicht = 1');
         $stmt->execute([$id]);
         $z = $stmt->fetch();
-        if ($z === false) {
-            return null;
-        }
-        return ['id' => (int) $z['id'], 'titel' => (string) $z['titel'], 'datum' => (string) $z['datum'], 'anreisser' => (string) $z['anreisser'], 'text' => (string) $z['text']];
     } catch (Throwable $e) {
-        error_log('VC Kern Aktuelles Lesefehler: ' . $e->getMessage());
-        return null;
+        error_log('VC Kern Aktuelles Lesefehler: Einzelabfrage fehlgeschlagen (Details nicht protokolliert).');
+        return ['status' => 'lesefehler'];
     }
+    if (!is_array($z)) {
+        return ['status' => 'nicht_gefunden'];
+    }
+    return [
+        'status' => 'gefunden',
+        'eintrag' => ['id' => (int) $z['id'], 'titel' => (string) $z['titel'], 'datum' => (string) $z['datum'], 'anreisser' => (string) $z['anreisser'], 'text' => (string) $z['text']],
+    ];
 }
 
 /* Adminbereich: alle Eintraege (auch unveroeffentlichte), neueste zuerst. Wirft bei Fehler. */
