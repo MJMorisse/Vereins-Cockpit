@@ -100,13 +100,17 @@ pruefe('Stammdaten: liest mit Fehlerstatus', str_contains($stammdaten, 'kern_ver
 pruefe('Stammdaten: kein Wrapper kern_vereinsdaten_lesen mehr', !str_contains($stammdaten, 'kern_vereinsdaten_lesen('));
 pruefe('Stammdaten: Konzept-Meldung beim Speichern', str_contains($stammdaten, 'ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH'));
 pruefe('Stammdaten: Formular bleibt (keine Ausblende-Meldung mehr)', str_contains($stammdaten, 'stammdaten_formular_html(') && !str_contains($stammdaten, 'admin_lesefehler_html'));
-pruefe('Stammdaten: Speichern erst nach dem Lesefehler-Zweig', strpos($stammdaten, "'POST' && \$lesefehler) {") < strpos($stammdaten, 'stammdaten_post_verarbeiten('));
+$posLesefehlerStammdaten = strpos($stammdaten, '\'POST\' && $lesefehler) {');
+$posSpeichernStammdaten = strpos($stammdaten, '$zustand = stammdaten_post_verarbeiten(');
+pruefe('Stammdaten: Speichern erst nach dem Lesefehler-Zweig', $posLesefehlerStammdaten !== false && $posSpeichernStammdaten !== false && $posLesefehlerStammdaten < $posSpeichernStammdaten);
 
 pruefe('Logo: liest mit Fehlerstatus', str_contains($logo, "kern_vereinsdaten_lesen_status(['logo_pfad'])"));
 pruefe('Logo: kein Wrapper kern_vereinsdaten_lesen mehr', !str_contains($logo, 'kern_vereinsdaten_lesen('));
 pruefe('Logo: Konzept-Meldung beim Upload', str_contains($logo, 'ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH'));
 pruefe('Logo: Formular bleibt (keine Ausblende-Meldung mehr)', str_contains($logo, '<form method="post"') && !str_contains($logo, 'admin_lesefehler_html'));
-pruefe('Logo: Upload erst nach dem Lesefehler-Zweig', strpos($logo, "'POST' && \$lesefehler) {") < strpos($logo, 'kern_logo_hochladen('));
+$posLesefehlerLogo = strpos($logo, '\'POST\' && $lesefehler) {');
+$posUploadLogo = strpos($logo, '$ergebnis = kern_logo_hochladen(');
+pruefe('Logo: Upload erst nach dem Lesefehler-Zweig', $posLesefehlerLogo !== false && $posUploadLogo !== false && $posLesefehlerLogo < $posUploadLogo);
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
