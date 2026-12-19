@@ -5,7 +5,8 @@ declare(strict_types=1);
 // Stand-Pruefung (Konzept 5, Punkt 5): Der Stand des Logos beim Oeffnen wird als verstecktes Feld mitgeschickt.
 // Fehlt das Feld, wird nichts gespeichert. Nach erfolgreichem Speichern wird der neue Stand ins Formular uebernommen.
 // Auswirkungsanzeige (Konzept 5, Punkt 3): Vor dem Hochladen steht im Formular, wo das Logo erscheint.
-// Lesefehler (P1-02): Ist die Datenbank nicht erreichbar, wird nur eine Meldung gezeigt; kein Formular, kein Speichern.
+// Lesefehler (Konzept Abschnitt 9, 18.12.2026): Das Formular bleibt sichtbar. Beim Hochladen wird nichts
+// gespeichert und nichts ueberschrieben; die Meldung ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH wird gezeigt.
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/lesefehler_lib.php';
 require_once __DIR__ . '/../kern/logo.php';
@@ -24,7 +25,10 @@ $meldungen = [];
 $erfolg = false;
 $standLogo = null;
 
-if (!$lesefehler && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $lesefehler) {
+    // Lesefehler: nichts hochladen, nichts ueberschreiben.
+    $meldungen[] = ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH;
+} elseif (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
@@ -66,13 +70,10 @@ header('Cache-Control: no-store');
 <body>
 <p><a href="index.php">Zurück zum Adminbereich</a></p>
 <h1>Vereinslogo hochladen</h1>
-<?php if ($lesefehler): ?>
-<?= admin_lesefehler_html() ?>
-<?php else: ?>
-<p>Erlaubt sind PNG, JPG und WebP, höchstens 2 MB.</p>
 <?php foreach ($meldungen as $m): ?>
 <p><?= htmlspecialchars((string) $m, ENT_QUOTES, 'UTF-8') ?></p>
 <?php endforeach; ?>
+<p>Erlaubt sind PNG, JPG und WebP, höchstens 2 MB.</p>
 <section>
   <h2>Auswirkung</h2>
   <p>Ein neues Logo ersetzt das bisherige. Es erscheint an folgender Stelle:</p>
@@ -88,6 +89,5 @@ header('Cache-Control: no-store');
   <label>Logo-Datei <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required></label>
   <button type="submit">Hochladen</button>
 </form>
-<?php endif; ?>
 </body>
 </html>
