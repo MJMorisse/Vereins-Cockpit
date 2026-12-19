@@ -18,6 +18,7 @@ $gespeichert = null;
 $meldungen = [];
 $werte = null;
 $stand = null;
+$lesefehler = false;
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $gesendet = is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null;
@@ -35,7 +36,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 if ($werte === null || $stand === null) {
     $alle = kern_seitentexte_lesen();
-    $aktuell = $alle[$schluessel] ?? ['titel' => '', 'text' => ''];
+    $lesefehler = $alle === null;
+    $aktuell = ($alle ?? [])[$schluessel] ?? ['titel' => '', 'text' => ''];
     $werte = $werte ?? $aktuell;
     $stand = $stand ?? $aktuell;
 }
@@ -58,6 +60,9 @@ header('Cache-Control: no-store');
   <a href="inhalte.php?seite=<?= htmlspecialchars($k, ENT_QUOTES, 'UTF-8') ?>"<?= $k === $schluessel ? ' aria-current="page"' : '' ?>><?= htmlspecialchars($bez, ENT_QUOTES, 'UTF-8') ?></a>
 <?php endforeach; ?>
 </p>
+<?php if ($lesefehler): ?>
+<p role="alert"><strong>Warnung:</strong> Die gespeicherten Inhalte konnten nicht gelesen werden. Die Felder unten zeigen nicht den gespeicherten Stand. Bitte prüfen Sie den Stand, bevor Sie speichern.</p>
+<?php endif; ?>
 <?php if ($schluessel !== 'kontakt'): ?>
 <p><strong>Hinweis:</strong> Der Text ist ein Platzhalter, bis er ersetzt ist. Vor dem Livegang muss ein Anwalt den Text prüfen lassen.</p>
 <?php endif; ?>
