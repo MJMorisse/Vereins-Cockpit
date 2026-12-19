@@ -5,6 +5,7 @@ declare(strict_types=1);
  * Inhalte der oeffentlichen Seiten als reine Funktionen (ohne Datenbank, ohne Ausgabe).
  * Die Seitendateien (index.php, aktuelles.php, ...) laden die Daten und rufen diese Funktionen auf.
  * Alle Daten laufen durch vc_e() bzw. vc_freitext_html() (Konzept 6.3).
+ * Lesefehler (null) und leerer Inhalt ([] bzw. fehlender Eintrag) haben je eigene Meldungen.
  */
 require_once __DIR__ . '/vorlage.php';
 require_once __DIR__ . '/../kern/aktuelles.php';
@@ -17,30 +18,45 @@ function seite_datum_de(string $iso): string
     return $objekt === false ? vc_e($iso) : $objekt->format('d.m.Y');
 }
 
-/* Textseite (Impressum, Datenschutz). Fehlender Text: klar sichtbarer Hinweis, kein Inhalt erfunden. */
-function seite_text_inhalt_html(?array $eintrag): string
+/*
+ * Textseite (Impressum, Datenschutz). $lesefehler: Datenbank nicht lesbar (eigener Satz).
+ * Fehlender oder leerer Text: klar sichtbarer Hinweis, kein Inhalt erfunden.
+ */
+function seite_text_inhalt_html(?array $eintrag, bool $lesefehler = false): string
 {
+    if ($lesefehler) {
+        return "<p>Der Inhalt kann derzeit nicht geladen werden. Bitte versuchen Sie es später erneut.</p>\n";
+    }
     if ($eintrag === null || trim($eintrag['text']) === '') {
         return "<p>Der Inhalt ist derzeit nicht verfügbar.</p>\n";
     }
     return vc_freitext_html($eintrag['text']);
 }
 
-/* Kontaktseite: Einleitung aus den Seitentexten, Name, E-Mail, Telefon und Logo aus den Vereinsangaben. Kein Formular. */
-function seite_kontakt_inhalt_html(?array $eintrag, array $verein): string
+/*
+ * Kontaktseite: Einleitung aus den Seitentexten, Name, E-Mail, Telefon und Logo aus den Vereinsangaben. Kein Formular.
+ * $lesefehler: Seitentexte nicht lesbar. Dann keine Aussage "nicht angegeben", sondern "derzeit nicht verfügbar".
+ */
+function seite_kontakt_inhalt_html(?array $eintrag, array $verein, bool $lesefehler = false): string
 {
-    $h = $eintrag === null ? '' : vc_freitext_html($eintrag['text']);
+    if ($lesefehler) {
+        $h = "<p>Die Einleitung kann derzeit nicht geladen werden.</p>\n";
+        $fehlt = 'derzeit nicht verfügbar';
+    } else {
+        $h = $eintrag === null ? '' : vc_freitext_html($eintrag['text']);
+        $fehlt = 'nicht angegeben';
+    }
     $h .= "<dl class=\"kontakt\">\n";
     $h .= '<dt>Name</dt><dd>' . vc_e($verein['name']) . "</dd>\n";
     if ($verein['email'] !== '') {
         $h .= '<dt>E-Mail</dt><dd><a href="mailto:' . vc_e($verein['email']) . '">' . vc_e($verein['email']) . "</a></dd>\n";
     } else {
-        $h .= "<dt>E-Mail</dt><dd>nicht angegeben</dd>\n";
+        $h .= "<dt>E-Mail</dt><dd>$fehlt</dd>\n";
     }
     if ($verein['telefon'] !== '') {
         $h .= '<dt>Telefon</dt><dd>' . vc_e($verein['telefon']) . "</dd>\n";
     } else {
-        $h .= "<dt>Telefon</dt><dd>nicht angegeben</dd>\n";
+        $h .= "<dt>Telefon</dt><dd>$fehlt</dd>\n";
     }
     $h .= "</dl>\n";
     if ($verein['logo']) {
@@ -49,9 +65,14 @@ function seite_kontakt_inhalt_html(?array $eintrag, array $verein): string
     return $h;
 }
 
-/* Aktuelles-Liste: Titel (verlinkt), Datum, Anreisser. Nur die uebergebenen (veroeffentlichten) Eintraege. */
-function seite_aktuelles_liste_html(array $eintraege): string
+/*
+ * Aktuelles-Liste: Titel (verlinkt), Datum, Anreisser. $eintraege: null = Lesefehler, [] = keine veroeffentlichten Eintraege.
+ */
+function seite_aktuelles_liste_html(?array $eintraege): string
 {
+    if ($eintraege === null) {
+        return "<p>Die Meldungen können derzeit nicht geladen werden. Bitte versuchen Sie es später erneut.</p>\n";
+    }
     if ($eintraege === []) {
         return "<p>Derzeit gibt es keine Meldungen.</p>\n";
     }
@@ -82,20 +103,24 @@ function seite_nicht_gefunden_html(): string
         . "<p><a href=\"aktuelles.php\">Zur Übersicht aktueller Meldungen</a></p>\n";
 }
 
-/* Startseite: Begruessung und die drei neuesten veroeffentlichten Aktuelles-Eintraege. */
-function seite_start_inhalt_html(array $aktuelles): string
+/*
+ * Startseite: Begruessung und die drei neuesten veroeffentlichten Aktuelles-Eintraege.
+ * $aktuelles: null = Lesefehler (eigener Satz), [] = keine veroeffentlichten Eintraege.
+ */
+function seite_start_inhalt_html(?array $aktuelles): string
 {
     $h = "<p class=\"intro\">Willkommen auf der Homepage Ihres Vereins.</p>\n"
         . "<div class=\"bereiche\">\n"
         . "<section class=\"bereich\"><h2>Termine</h2><p>folgt in Kürze</p></section>\n"
         . "<section class=\"bereich\"><h2>Mannschaften</h2><p>folgt in Kürze</p></section>\n"
         . "<section class=\"bereich\"><h2>Aktuelles</h2>\n";
-    $zeige = array_slice($aktuelles, 0, 3);
-    if ($zeige === []) {
+    if ($aktuelles === null) {
+        $h .= "<p>Aktuelles kann derzeit nicht geladen werden.</p>\n";
+    } elseif ($aktuelles === []) {
         $h .= "<p>Derzeit keine Meldungen.</p>\n";
     } else {
         $h .= "<ul>\n";
-        foreach ($zeige as $e) {
+        foreach (array_slice($aktuelles, 0, 3) as $e) {
             $h .= '<li><a href="aktuelles.php?id=' . (int) $e['id'] . '">' . vc_e((string) $e['titel']) . '</a> <span class="datum">'
                 . seite_datum_de((string) $e['datum']) . "</span></li>\n";
         }
