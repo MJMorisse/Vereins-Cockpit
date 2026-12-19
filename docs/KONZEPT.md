@@ -120,7 +120,7 @@ Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge
 2. **Prüfen:** Der Datenbank-Agent prüft die Datei gegen Abschnitt 4 (Eigentümer der Datentypen), auf Wiederholbarkeit und darauf, ob sie Personendaten löscht. Der Kontrolleur prüft ebenfalls.
 3. **Test:** Die Migrationen laufen automatisch auf `vc_staging`, sobald der Pull Request auf `staging` gemergt ist. Eine Freigabe pro Migration ist nicht nötig.
 4. **Produktion:** Die Migrationen laufen mit dem Produktions-Deployment. Der Betreiber gibt pro Deployment einmal in der Umgebung `production` frei, nicht pro Migration. Dieselbe Datei, die auf Test gelaufen ist, läuft auf Produktion.
-5. **Ausnahmen:** Migrationen, die Personendaten löschen oder Tabellen entfernen (`DROP`, `DELETE`, `TRUNCATE`), brauchen eine ausdrücklich Bestätigung im Pull Request durch den Betreiber.
+5. **Ausnahmen:** Migrationen, die Personendaten löschen oder Tabellen entfernen (`DROP`, `DELETE`, `TRUNCATE`), brauchen eine ausdrückliche Bestätigung im Pull Request durch den Betreiber.
 6. **Gegenrichtung:** Jede Migration nennt im Pull Request, wie sie rückgängig gemacht wird. Die tägliche Sicherung (`vc-backup.sh`) bleibt die letzte Absicherung.
 7. **Umsetzung:** Ein Migrations-Skript unter `deploy/` und eine Migrationsstufe in `deploy-staging.yml` und `deploy.yml`. Eigene Aufgabe in Asana.
 
