@@ -1,5 +1,3 @@
-### KONZEPT.md
-
 # Konzept Vereins-Cockpit (Entwurf)
 
 Status: Entwurf. Änderungen an diesem Dokument laufen über Pull Request und Freigabe durch den Betreiber.
