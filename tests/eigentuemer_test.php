@@ -356,9 +356,10 @@ pruefe('Probe: INSERT in base-modul/ wird rot', count($probe['befunde']) >= 1);
 $probe = pruefe_datei('web/kern/probe.php', "<?php\n\$s = 'INSERT INTO {\$t} (a) VALUES (1)';");
 pruefe('Probe: dynamischer Tabellenname wird rot (ohne Eintrag)', count($probe['befunde']) >= 1 && $probe['nicht_pruefbar'] === []);
 
-// Ausnahmen je Schreibart: Adminbereich-Datei darf nur INSERT auf kern_admin_anmeldeversuche.
+// Soll-Zustand P1-03 (Konzept Abschnitt 4/5.1): Keine Ausnahme mehr. INSERT aus web/admin/ auf kern_admin_anmeldeversuche
+// ist genau ein Befund: Herkunft Adminbereich, erwarteter Eigentuemer Kern.
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'INSERT INTO kern_admin_anmeldeversuche (a) VALUES (1)';");
-pruefe('Ausnahme anmeldung_lib INSERT ist erlaubt', $x['befunde'] === [] && count($x['ausnahmen']) === 1);
+pruefe('Befund: INSERT aus web/admin/ auf kern_admin_anmeldeversuche ist genau ein Befund', count($x['befunde']) === 1 && $x['ausnahmen'] === [] && str_contains($x['befunde'][0], 'Herkunft: Adminbereich') && str_contains($x['befunde'][0], 'Erwarteter Eigentuemer: Kern'));
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'UPDATE kern_admin_anmeldeversuche SET erfolgreich = 1';");
 pruefe('Ausnahme anmeldung_lib UPDATE wird rot', count($x['befunde']) >= 1);
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'DELETE FROM kern_admin_anmeldeversuche WHERE id = 1';");
