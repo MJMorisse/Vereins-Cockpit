@@ -13,6 +13,7 @@ if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === basename(__FILE__
 
 require_once __DIR__ . '/../kern/admin_passwort.php';
 require_once __DIR__ . '/../kern/anmeldeversuche.php';
+require_once __DIR__ . '/../kern/konto_aktiv.php';
 
 /*
  * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
@@ -59,12 +60,25 @@ function vc_admin_sitzung_starten(): void
     ]);
 }
 
-/** Gibt den angemeldeten Benutzernamen zurueck oder null. */
+/*
+ * Gibt den angemeldeten Benutzernamen zurueck oder null.
+ * Prueft bei jeder Anfrage, ob das Konto noch aktiv ist (Kern: web/kern/konto_aktiv.php).
+ * Ist es deaktiviert oder nicht mehr vorhanden, wird die Sitzung beendet. Bei einem Lesefehler gilt der Zugang als nicht angemeldet.
+ */
 function vc_admin_angemeldet(): ?string
 {
     vc_admin_sitzung_starten();
     $name = $_SESSION['admin_benutzername'] ?? null;
-    return (is_string($name) && $name !== '') ? $name : null;
+    if (!is_string($name) || $name === '') {
+        return null;
+    }
+    $aktiv = kern_admin_konto_aktiv($name);
+    if ($aktiv === false) {
+        $_SESSION = [];
+        session_destroy();
+        return null;
+    }
+    return $aktiv === true ? $name : null;
 }
 
 /** Leitet weiter und beendet das Skript. */

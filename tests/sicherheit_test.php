@@ -98,6 +98,8 @@ const ERLAUBTE_EINSTIEGE = [
     'datenschutz.php',
     'admin/inhalte.php',
     'admin/aktuelles.php',
+    // Benutzerverwaltung (M2-02): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst.
+    'admin/benutzer.php',
     // Befristet bis zum Aufraeumen, siehe Kommentar oben und Kopf der Datei.
     'basis/seiten.php',
     'basis/vorlage.php',
