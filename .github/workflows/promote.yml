@@ -80,7 +80,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          BESTEHEND=$(gh pr list --base main --head staging --state open --json number --jq '.[0] // ""' | jq -r '.number // empty' 2>/dev/null || true)
+          BESTEHEND=$(gh pr list --base main --head staging --state open --json number --jq '.[0].number // empty')
           if [ -n "$BESTEHEND" ]; then
             echo "Pull Request #$BESTEHEND besteht bereits: ${{ github.server_url }}/${{ github.repository }}/pull/$BESTEHEND"
             exit 0
