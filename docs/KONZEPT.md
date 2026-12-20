@@ -36,6 +36,43 @@ Die Reihenfolge ist die Entwicklungsreihenfolge.
 
 Sponsoren entfallen.
 
+### 3a. Arbeitsmodule des 90-Tage-Plans
+
+Abschnitt 3 beschreibt die **Produktmodule** der Plattform. Für die Abarbeitung ist der Plan in **Arbeitsmodule** gegliedert. Beides ist nicht dasselbe: Ein Arbeitsmodul kann mehrere Produktmodule enthalten.
+
+| Achse | Bezeichnung | Beispiel |
+|---|---|---|
+| Produkt | Modul nach Abschnitt 3 | "Medienbibliothek" |
+| Arbeit | Arbeitsmodul M1 bis M8 | "M5 - Erweiterte Module" |
+| Aufgabe | Arbeitsmodul + laufende Nummer | "M5-04 Medienbibliothek" |
+
+**Reihenfolge der Arbeitsmodule:**
+
+| Nr. | Arbeitsmodul | Inhalt | Asana-GID |
+|---|---|---|---|
+| M1 | Technik (abgeschlossen) | Server, Domain, Absicherung, Backup, Staging, Deployment, Pipeline | `1221684847097432` |
+| M2 | Kern | Interne Werkzeuge herauslösen, Benutzerverwaltung, Grunddaten, Dashboard, Modulschnittstelle | `1221684835437462` |
+| M3 | Design-Konfigurator | Entscheidung Ablageort, Tabelle der Designwerte, Adminseite mit Vorschau, Kontrastprüfung | `1221684954673310` |
+| M4 | Basis-Modul | Startseite, Aktuelles, Kontakt, Impressum, Datenschutz; Modulliste je Verein, Setup-Assistent | `1221684835438259` |
+| M5 | Erweiterte Module | Die Produktmodule 2 bis 13 aus Abschnitt 3 als M5-01 bis M5-12 | `1221684847097368` |
+| M6 | Verkauf und Automatisierung | Registrierung, Stripe, Rechnungen, Kündigung, Provisioning, Willkommens-Mails | `1221684835455175` |
+| M7 | Markt und Recht | Pilotvereine, Gewerbe und Steuer, AVV, Rechtstexte, Preise, Verkaufsseite, erste Kunden, Kennzahlen | `1221684847026319` |
+| M8 | Betrieb | Deploy-Härtung, externe Sicherung, Monitoring, Backups je Verein, Hilfecenter, Ticketsystem | `1221684835475460` |
+
+**Zuordnung M5 zu Abschnitt 3:** M5-01 Ehrenamt, M5-02 Mannschaft, M5-03 Platz einschließlich Spielplan-Import, M5-04 Medienbibliothek, M5-05 Finanzen, M5-06 Training, M5-07 Events, M5-08 Schiedsrichter, M5-09 Umfragen, M5-10 Aufgaben, M5-11 Inventar, M5-12 Chatbot. Die Reihenfolge ist die Entwicklungsreihenfolge aus Abschnitt 3.
+
+**Was die Ordnung nicht aussagt:**
+- Ein Arbeitsmodul ist kein Termin. Es gibt keine Fristen (Abschnitt 8, Entscheidung 20.12.2026).
+- Ein Meilenstein ist ein Prüfpunkt am Ende eines Arbeitsmoduls, kein Datum.
+- Die Reihenfolge ist bindend, die Nummern sind stabil. Wird eine Aufgabe gestrichen, bleibt ihre Nummer frei.
+- **Keine Aufgabe darf eine höhere Nummer als Voraussetzung nennen.** Eine Aufgabe darf nur Aufgaben mit kleinerer Nummer voraussetzen; sie darf spätere blockieren, aber nicht von ihnen abhängen. Querverweise ("siehe M6-07", "Übergabe an M6-05") sind erlaubt, solange sie keine Bedingung sind. Höher heißt: später in der Reihenfolge der Tabelle oben, erst nach Modulnummer, dann nach laufender Nummer. Der Koordinator prüft das vor jedem Start und meldet Verstöße.
+- Aufgaben werden als Unteraufgabe ihres Arbeitsmoduls geführt. Erledigte Aufgaben aus der Zeit vor dem 20.12.2026 bleiben ohne Arbeitsmodul.
+- P-Nummern (zum Beispiel P1-03, P1-08) in Abschnitt 4, 8 und 9 sind historische Bezeichnungen aus der Zeit vor dem 20.12.2026. Sie bleiben als Beleg stehen und werden nicht auf M-Nummern umgeschrieben.
+
+**Blockaden (Stand 20.12.2026):**
+- M3-01 (Ablageort des DesignSpeichers) blockiert M3-02 bis M3-04 sowie M4-03. Grund: Der Code liegt in `core/Gestaltung/`, das von keinem Deploy-Weg ausgeliefert wird.
+- M8 steht in der Reihenfolge hinten. Getragene Lücke: Solange M8 offen ist, fehlt der Sicherungs-Wächter im Produktions-Deploy und es gibt keine externe Sicherung.
+
 ## 4. Besitzer der Datentypen
 
 | Datentyp | Besitzer | Sichten und Bearbeitung in anderen Modulen |
@@ -98,18 +135,18 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Entscheidungen stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
 
-**Reihenfolge statt Fristen:** Aufgaben in Asana tragen keine Fristen. Die Reihenfolge der Abarbeitung bestimmt die Numerierung (Präfix und laufende Nummer, z. B. `P1-03` vor `P1-06` vor `P2-01`). Tag- und Phasenangaben in den Notizen sind Orientierung, keine Frist. Überfällige Aufgaben gibt es deshalb nicht; als Nächstes dran ist die niedrigste noch offene Nummer.
+**Reihenfolge statt Fristen:** Aufgaben in Asana tragen keine Fristen. Die Reihenfolge der Abarbeitung bestimmt die Numerierung: `M<Modul>-<Nummer>`, zum Beispiel `M2-01` vor `M2-05` vor `M4-01`. Welche Module es gibt und in welcher Reihenfolge sie stehen, regelt Abschnitt 3a. Tag- und Phasenangaben stehen nicht mehr in den Notizen; sie wurden am 20.12.2026 entfernt, weil sie nach der Umstellung falsch waren. Überfällige Aufgaben gibt es deshalb nicht; als Nächstes dran ist die niedrigste noch offene Nummer.
 
 **Umgebungen (Ist-Stand Staging, Stand 17.12.2026; Produktion wie beschlossen):**
 
 | Umgebung | Adresse | Workflow | Freigabe |
 |---|---|---|---|
 | Test (Staging) | `test.vereinscockpit.app`, Zugangsschutz per htpasswd | `deploy-staging.yml`: Push auf `staging` mit Änderungen unter `web/**`, `deploy/**` oder `db/migrations/**` | automatisch |
-| Produktion (Live) | `vereinscockpit.app` | `deploy.yml`: Push auf `main` mit Änderungen unter `web/` | keine zweite Freigabe: der Merge nach `main` durch den Betreiber ist die Freigabe |
+| Produktion (Live) | `vereinscockpit.app` | `deploy.yml`: Push auf `main` mit Änderungen unter `web/`, `deploy/` oder `db/migrations/` | keine zweite Freigabe: der Merge nach `main` durch den Betreiber ist die Freigabe |
 
 Test und Produktion liegen auf demselben Server, mit getrennten Webroots (`/var/www/vc-staging/public`, `/var/www/vereins-cockpit/public`) und getrennten Datenbanken (`vc_staging`, `vc_app`). Die Konfiguration wird über `VC_CONFIG_DIR` gewählt: Test ohne Variable (`/etc/vc`), Produktion `/etc/vc-prod` über `fastcgi_param` im Nginx-Block. Ohne diese Trennung lesen beide Umgebungen dieselben Dateien; das war der Fehler vom 18.12.2026.
 
-Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`, `deploy/**`, `db/migrations/**`) und enthält die Migrationsstufe (`deploy/migrate.sh` auf `vc_staging`). `deploy.yml` löst nur bei Push auf `main` aus und hat keine Migrationsstufe. Belegt durch den erfolgreichen Lauf „Deploy Staging“ Nr. 23 auf Branch `staging` am 15.12.2026.
+Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`, `deploy/**`, `db/migrations/**`) und enthält die Migrationsstufe (`deploy/migrate.sh` auf `vc_staging`). `deploy.yml` löst nur bei Push auf `main` aus und führt die Migrationen vor dem Code-Austausch aus. Die Migrationsstufe ist vorhanden. Belegt durch den erfolgreichen Lauf „Deploy Staging“ Nr. 23 auf Branch `staging` am 15.12.2026.
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
 
@@ -117,11 +154,11 @@ Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen
 
 **Übernahme nach Live (ein Knopf):** Die Produktion wird ausschließlich über `main` aktualisiert. Die Übernahme von Test nach Live läuft über einen eigenen Workflow „Promote“, den nur der Betreiber startet. Der Workflow prüft vor dem Merge: die letzten Prüfläufe auf `staging` sind grün, es gibt keinen offenen Pull Request nach `staging`, und `main` lässt sich ohne Konflikt mit `staging` zusammenführen. Das Label `geprüft` gilt für Pull Requests nach `staging`: Test-Agent und Kontrolleur setzen es, und ohne dieses Label wird ein Umsetzungs-Pull-Request nicht nach `staging` gemergt. Der Promote-Workflow prüft es nicht, weil er den Pull Request nach `main` selbst erstellt. Danach legt er den Pull Request `staging` → `main` an und endet. Den Merge löst der Betreiber mit einem Klick aus; ein automatischer Merge durch einen Workflow ist nicht eingerichtet, weil GitHub die Actions-App in diesem Repository nicht als Ausnahme im Ruleset zulässt (geprüft am 20.12.2026). Der Merge durch den Betreiber ist die Freigabe und startet `deploy.yml` unmittelbar; der Lauf beginnt ohne weitere Rückfrage (Entscheidung vom 20.12.2026, Abschnitt 9). Ein manueller Start von `deploy.yml` ist nur auf `main` möglich; ein Lauf mit einem anderen Branch bricht ohne Deployment ab.
 
-**Reihenfolge in beiden Deploy-Wege:** Erst laufen die Migrationen, dann wird der Code ausgetauscht. Bricht die Migration ab, bleibt die jeweilige Umgebung auf dem alten Stand. Beide Deploy-Wege prüfen vorher die Statusdatei der Datenbanksicherung (Alter und Zustand) und brechen bei einem Fehler sichtbar ab. Keine Zugangsdaten und keine Dateninhalte in den Meldungen.
+**Reihenfolge der Deploy-Wege (Ist-Stand, berichtigt am 20.12.2026):** Im Produktions-Weg laufen die Migrationen vor dem Code-Austausch; bricht die Migration ab, bleibt die Produktion auf dem alten Stand. Im Test-Weg wird der Code zuerst ausgetauscht und danach migriert. Die Reihenfolge ist dort umgekehrt; offen als M8-01. Der Test-Weg prüft die Statusdatei der Datenbanksicherung (Alter und Zustand) als letzten Schritt des Laufs und scheitert bei einem Fehler sichtbar. Weil die Prüfung nach Code-Austausch und Migration läuft, verhindert sie den Deploy nicht; sie macht ihn nachträglich als fehlerhaft sichtbar. Der Produktions-Weg prüft die Statusdatei gar nicht; das ist offen und steht als M8-01 in Asana. In Produktion ist eine ausgefallene Sicherung damit unsichtbar. Keine Zugangsdaten und keine Dateninhalte in den Meldungen.
 
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
-Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge auf `staging` führt die Stufe „Migrationen anwenden (nur Test-Datenbank)“ in `deploy-staging.yml` `deploy/migrate.sh` aus. Ein Prüfschritt für Migrationen ist in `deploy-staging.yml` nicht vorhanden; Punkt 2 ist daher nicht als umgesetzt belegt. Offen: Eine Migrationsstufe in `deploy.yml` (Produktion) fehlt. Punkt 5 bleibt unverändert.
+Status (belegt): Migrationsdateien liegen unter `db/migrations/`. Nach dem Merge auf `staging` führt die Stufe „Migrationen anwenden (nur Test-Datenbank)“ in `deploy-staging.yml` `deploy/migrate.sh` aus. Ein Prüfschritt für Migrationen ist in `deploy-staging.yml` nicht vorhanden; Punkt 2 ist daher nicht als umgesetzt belegt. Vorhanden: `deploy.yml` führt die Migrationen aus, und zwar vor dem Code-Austausch. Der Kommentar zu P1-08 in der Datei betrifft die Sperre des manuellen Starts, nicht die Migrationen. Punkt 5 bleibt unverändert.
 
 1. **Schreiben:** Der Datenbank-Agent schreibt jede Schema-Änderung als Migrationsdatei unter `db/migrations/` (z. B. `0001_design_werte.sql`) in einem Pull Request. Agenten haben keinen Zugang zu den Datenbanken.
 2. **Prüfen:** Der Datenbank-Agent prüft die Datei gegen Abschnitt 4 (Eigentümer der Datentypen), auf Wiederholbarkeit und darauf, ob sie Personendaten löscht. Der Kontrolleur prüft ebenfalls.
@@ -192,7 +229,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - `vc_anlegen`: nur INSERT auf `kern_admin_benutzer`, nur für das Anlegen von Admin-Konten per Kommandozeile (`deploy/admin_anlegen.php`). Zugangsdaten in `/etc/vc/anlegen-db.env` (root:root, Rechte 600). In der Produktion liegt die Datei in `/etc/vc-prod/anlegen-db.env`; das Skript wird dort mit `VC_CONFIG_DIR=/etc/vc-prod` aufgerufen. Die Ausnahme ist befristet: Sie wird überprüft, sobald der Kern eine Schnittstelle für Benutzerkonten bereitstellt (Benutzerverwaltung, Abschnitt 3). Bis dahin gilt sie.
   - `vc_migrate`: nur für Migrationen über die Pipeline.
 - **Entschieden (Variante A):** Das Änderungsprotokoll gilt für alle Vereinsangaben (Name, Logo, Kontakt). Es hält Zeitpunkt, Benutzer, alten und neuen Wert fest. Der Protokolleintrag wird in derselben Transaktion geschrieben wie die Änderung.
-- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Umgesetzt auf Test: Migrationsstufe in `deploy-staging.yml`, Skript `deploy/migrate.sh`. Der Prüfschritt fehlt. Auf Produktion nicht umgesetzt.
+- **Vorgeschlagen:** Datenbank-Migrationen automatisch auf Test, auf Produktion einmal pro Deployment frei (Abschnitt 8). Umgesetzt auf Test: Migrationsstufe in `deploy-staging.yml`, Skript `deploy/migrate.sh`. Der Prüfschritt fehlt. Berichtigung 20.12.2026: Die Migrationsstufe in `deploy.yml` ist vorhanden.
 - **Entschieden (20.12.2026):** Keine zweite Freigabe in der GitHub-Umgebung `production`; der Pflicht-Prüfer entfällt. Der Merge des Pull Requests `staging` → `main` durch den Betreiber ist die Freigabe für Live. Begründung: Der Betreiber arbeitet allein; eine zweite Bestätigung im selben Vorgang ist ein zusätzlicher Handgriff ohne Prüfwert. Folge: `deploy.yml` läuft nach dem Merge unmittelbar, es gibt keine Wartestellung. Grenze: Die Freigabe bleibt beim Betreiber, ein Agent merged nie nach `main`. Die Umgebung `production` bleibt bestehen, weil dort die Deploy-Secrets hinterlegt sind.
 - **Entschieden (19.12.2026):** Dokumentations-Agent. Zuständigkeit: schreibt Anleitungen und Seitenbeschreibungen nach jeder Umsetzung, nur auf dem Branch des Pull Requests. Das Betriebsprotokoll `docs/BETRIEB.md` gehoert nicht zur Dokumentationsaufgabe. Schreibrecht: nur auf Umsetzungs-Branches, nicht auf `staging` und `main`, kein Merge.
 - **Entschieden (20.12.2026):** Ausnahme beendet (P1-03). Der Adminbereich schreibt Anmeldeversuche nicht mehr direkt; der Schreibweg ist `web/kern/anmeldeversuche.php`. `vc_admin` behält SELECT und INSERT auf `kern_admin_anmeldeversuche`, weil die Ratenbremse vor der Sitzung greifen muss und die Kern-Schnittstelle mit dieser Verbindung arbeitet. Die Rechte sind Werkzeug der Schnittstelle, kein eigener Schreibweg.
@@ -219,5 +256,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden (20.12.2026):** Übernahme von Test nach Live über den Workflow „Promote“: Der Workflow prüft die Vorbedingungen und legt den Pull Request `staging` → `main` an. Den Merge löst der Betreiber mit einem Klick aus. Ein automatischer Merge durch einen Workflow ist nicht eingerichtet, weil GitHub die Actions-App im Ruleset dieses Repositories nicht als Ausnahme zulässt (geprüft am 20.12.2026). Freigabe für Live bleibt beim Betreiber, nie bei einem Agenten.
 - **Entschieden (20.12.2026):** „Grün“ heißt: alle GitHub-Prüfungen erfolgreich und das Label `geprüft` gesetzt. Das Label setzen Test-Agent und Kontrolleur; es ist Voraussetzung für den Merge nach `staging`. Freie Kommentare sind kein Kriterium. Für den Merge nach `main` prüft der Promote-Workflow zusätzlich die Prüfläufe auf `staging` und dass kein offener Pull Request nach `staging` besteht.
 - **Entschieden (20.12.2026):** Ein manueller Start des Produktions-Deploys ist nur auf `main` möglich. Andere Branches werden abgewiesen.
-- **Entschieden (20.12.2026):** In beiden Deploy-Wege laufen die Migrationen vor dem Code-Austausch, und beide prüfen vorher die Statusdatei der Datenbanksicherung.
+- **Ist-Stand (Berichtigung 20.12.2026, offen als M8-01):** Migrationen und Code-Austausch laufen in beiden Deploy-Wegen; die Reihenfolge unterscheidet sich. Produktion migriert vor dem Code-Austausch, der Test-Weg tauscht den Code zuerst aus und migriert danach. Die Statusdatei der Datenbanksicherung prüft bisher nur der Test-Weg, und zwar als letzten Schritt des Laufs.
 - **Entschieden (20.12.2026), Klarstellung „VC Automation“:** „VC Automation“ ist der Name der Agenten-Laufzeit in Langdock, nicht eine GitHub-Identität. GitHub-Aktionen (Branches, Pull Requests, Kommentare) laufen über das verbundene GitHub-Konto; Merges nach `main` macht der Betreiber mit einem Klick auf „Merge pull request“; der Promote-Workflow erstellt nur den Pull Request. Damit ist der bisher offene Punkt „Dienst-Account" präzisiert: Ein zweites GitHub-Konto für Agenten-Pull-Requests ist nicht erforderlich.
+- **Entschieden (20.12.2026):** Der 90-Tage-Plan ist modular geordnet statt in Phasen. Acht Arbeitsmodule M1 bis M8, Aufgaben mit `M<Modul>-<Nummer>`. Die Produktmodule aus Abschnitt 3 liegen in M5. Aufgaben sind Unteraufgaben ihres Arbeitsmoduls; erledigte Aufgaben bleiben flach. Fristen entfallen vollständig, die Reihenfolge ersetzt sie (Abschnitt 3a und 8). Begründung: Die Phasen P1 bis P4 hatten Tagesspannen in den Notizen, die nach dem Umbau falsch waren und am 20.12.2026 entfernt wurden; außerdem brachte die Phaseneinteilung Arbeitsschritte zusammen, die nichts miteinander zu tun haben.
+- **Klarstellung (20.12.2026):** "Phase" hat im Dokument zwei Bedeutungen. In Abschnitt 3, 4, 6 und 9 (Gestaltungsebene) meint "Phase 1" und "Phase 2" die Produktstufe der Gestaltung; das bleibt so. Für den Plan gibt es keine Phasen mehr. Ist die Planeinteilung gemeint, heißt sie "Arbeitsmodul".
