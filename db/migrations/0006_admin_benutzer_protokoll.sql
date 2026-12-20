@@ -1,7 +1,7 @@
 -- Eigentuemer: Kern (Konzept Abschnitt 4). Aenderungsprotokoll der Adminkonten (Konzept Abschnitt 5.4).
 -- Eine Zeile pro Aenderung am Konto, geschrieben in derselben Transaktion wie die Aenderung.
 -- Keine Passwoerter und keine Hashes. Gespeichert werden Zeitpunkt, Handelnder, Aktion, Zielkonto und alte/neue Werte.
-CREATE TABLE kern_admin_benutzer_protokoll (
+CREATE TABLE IF NOT EXISTS kern_admin_benutzer_protokoll (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   zeitpunkt DATETIME NOT NULL,
   handelnder VARCHAR(64) NOT NULL,
