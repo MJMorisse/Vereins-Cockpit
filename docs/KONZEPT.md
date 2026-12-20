@@ -98,6 +98,8 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 **Aufgaben:** Asana (Projekt „[VC] 90-Tage-Plan“) ist die führende Aufgabenliste. Entscheidungen stehen in diesem Dokument und im Betriebsprotokoll `docs/BETRIEB.md`. Eine Entscheidung gilt erst, wenn sie hier steht.
 
+**Reihenfolge statt Fristen:** Aufgaben in Asana tragen keine Fristen. Die Reihenfolge der Abarbeitung bestimmt die Numerierung (Präfix und laufende Nummer, z. B. `P1-03` vor `P1-06` vor `P2-01`). Tag- und Phasenangaben in den Notizen sind Orientierung, keine Frist. Überfällige Aufgaben gibt es deshalb nicht; als Nächstes dran ist die niedrigste noch offene Nummer.
+
 **Umgebungen (Ist-Stand Staging, Stand 17.12.2026; Produktion wie beschlossen):**
 
 | Umgebung | Adresse | Workflow | Freigabe |
@@ -210,3 +212,4 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Die Vergabe erfolgt durch den Betreiber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang (Abschnitt 8).
   - Empfehlung: `vc_admin` erhält SELECT auf `kern_seitentexte_protokoll` (Protokollanzeige im Adminbereich). Status: Vorgeschlagen (Vergabe durch den Betreiber ausstehend).
 - **Entschieden (19.12.2026):** Reihenfolge der Agentenkette: Umsetzung, Dokumentation, Test-Agent, Kontrolleur, Meldung. Begruendung: Test-Agent und Kontrolleur pruefen den endgueltigen Stand, der gemergt wird.
+- **Entschieden (20.12.2026):** Keine Fristen in Asana. Die Reihenfolge der Abarbeitung bestimmt die Numerierung der Aufgaben; Tag- und Phasenangaben sind Orientierung, keine Frist. Begründung: Der Projektinhaber arbeitet, wenn er Zeit hat, nicht nach Frist. Der Projekt-Koordinator meldet deshalb keine Fälligkeiten, sondern die nächste offene Nummer, Blocker und Aufgaben ohne Akzeptanzkriterien.
