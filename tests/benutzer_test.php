@@ -8,6 +8,7 @@ declare(strict_types=1);
 $_SERVER['VC_CONFIG_DIR'] = sys_get_temp_dir() . '/vc_test_kein_ordner_' . getmypid();
 
 require_once __DIR__ . '/../web/kern/benutzer.php';
+require_once __DIR__ . '/../web/kern/konto_aktiv.php';
 
 const TEST_PW = 'Sicheres-Passwort-123';
 const TEST_PW2 = 'Anderes-Passwort-456';
@@ -74,12 +75,16 @@ final class TestDb
 /* Attrappe fuer eine Anweisung. Erkennt nur die SQL-Texte aus web/kern/benutzer.php. */
 final class TestAnweisung
 {
+    /** @var array<int, mixed> */
+    private array $params = [];
+
     public function __construct(private TestDb $db, private string $sql)
     {
     }
 
     public function execute(array $params = []): bool
     {
+        $this->params = $params;
         if ($this->sql === KERN_BENUTZER_EINFUEGEN_SQL) {
             $id = $this->db->naechsteId++;
             $this->db->konten[$id] = ['id' => $id, 'benutzername' => $params[0], 'passwort_hash' => $params[1], 'aktiv' => 1, 'angelegt_am' => '2026-12-20 11:00:00'];
@@ -95,6 +100,19 @@ final class TestAnweisung
             $this->db->schreibzugriffe++;
         }
         return true;
+    }
+
+    /** Einzelzeile fuer die Sitzungspruefung (aktiv oder nicht vorhanden). */
+    public function fetch(): array|false
+    {
+        if ($this->sql === KERN_KONTO_AKTIV_SQL) {
+            foreach ($this->db->konten as $konto) {
+                if ($konto['benutzername'] === $this->params[0]) {
+                    return ['aktiv' => $konto['aktiv']];
+                }
+            }
+        }
+        return false;
     }
 
     public function fetchAll(): array
@@ -270,6 +288,16 @@ pruefe('Liste: leerer Bestand ist [] (nicht null)', kern_benutzer_liste(vb($dbQ)
 $dbR = db_mit($zweiAktiv);
 $dbR->verbindungFehler = true;
 pruefe('Liste: Lesefehler liefert null', kern_benutzer_liste(vb($dbR)) === null);
+
+// --- Sitzungsende: Pruefung bei jeder Anfrage (kern_admin_konto_aktiv, web/kern/konto_aktiv.php) ---
+// true = Sitzung bleibt, false = Sitzung endet und Zugriff wird abgewiesen, null = Lesefehler, kein Zugriff.
+pruefe('Sitzung: aktives Konto bleibt angemeldet (true)', kern_admin_konto_aktiv('anna', vb(db_mit($annaAktivBenInaktiv))) === true);
+pruefe('Sitzung: deaktiviertes Konto endet (false)', kern_admin_konto_aktiv('ben', vb(db_mit($annaAktivBenInaktiv))) === false);
+pruefe('Sitzung: Konto nicht in der Datenbank endet (false)', kern_admin_konto_aktiv('niemand', vb(db_mit($annaAktivBenInaktiv))) === false);
+$dbSitzungFehler = db_mit($zweiAktiv);
+$dbSitzungFehler->verbindungFehler = true;
+pruefe('Sitzung: Lesefehler liefert null, keine stille Erlaubnis', kern_admin_konto_aktiv('anna', vb($dbSitzungFehler)) === null);
+pruefe('Sitzung: null fuehrt zu abgewiesenem Zugang', !kern_benutzer_zugang_erlaubt(null));
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
