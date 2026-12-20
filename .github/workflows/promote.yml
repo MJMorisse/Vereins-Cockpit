@@ -66,12 +66,25 @@ jobs:
           echo "OK: keine offenen Pull Requests nach staging."
 
           # 3. Alle Prueflaeufe zum staging-Commit erfolgreich.
+          # Ein Merge-Commit traegt meist keine eigenen Prueflaeufe; sie haengen am
+          # Kopf des gemergten Pull Requests (zweiter Elternteil). Dort wird deshalb
+          # nachgesehen, bevor abgebrochen wird (Lauf 1 am 20.12.2026).
           SHA=$(git rev-parse origin/staging)
           echo "staging-Commit: $SHA"
-          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" > /tmp/checks.json
+          PRUEF_SHA=$SHA
+          gh api "repos/$GITHUB_REPOSITORY/commits/$PRUEF_SHA/check-runs" > /tmp/checks.json
           ANZAHL=$(jq '.total_count' /tmp/checks.json)
+          if [ "$ANZAHL" -eq 0 ]; then
+            ZWEITER=$(git rev-parse --verify --quiet "$SHA^2" || true)
+            if [ -n "$ZWEITER" ]; then
+              PRUEF_SHA=$ZWEITER
+              echo "Hinweis: keine Prueflaeufe am staging-Commit, pruefe den Kopf des gemergten Pull Requests: $PRUEF_SHA"
+              gh api "repos/$GITHUB_REPOSITORY/commits/$PRUEF_SHA/check-runs" > /tmp/checks.json
+              ANZAHL=$(jq '.total_count' /tmp/checks.json)
+            fi
+          fi
           if [ "$ANZAHL" -lt 1 ]; then
-            echo "FEHLER: keine Prueflaeufe fuer $SHA gefunden."
+            echo "FEHLER: keine Prueflaeufe fuer $SHA gefunden, auch nicht am Kopf des gemergten Pull Requests."
             exit 1
           fi
           NICHT_OK=$(jq -r '.check_runs[] | select((.status != "completed") or ((.conclusion != "success") and (.conclusion != "neutral") and (.conclusion != "skipped"))) | "  \(.name): \(.status)/\(.conclusion)"' /tmp/checks.json)
@@ -80,7 +93,7 @@ jobs:
             echo "$NICHT_OK"
             exit 1
           fi
-          echo "OK: $ANZAHL Prueflaeufe erfolgreich."
+          echo "OK: $ANZAHL Prueflaeufe erfolgreich ($PRUEF_SHA)."
 
       - name: Pull Request nach main anlegen
         env:
