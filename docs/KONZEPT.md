@@ -45,8 +45,8 @@ Sponsoren entfallen.
 | Personenbasis (Name, Kontakt, Mitgliedsstatus) | Kern | alle Module, die Personen brauchen |
 | Vereinsangaben (Name, Logo, Kontakt) | Kern | Startseite. Der Adminbereich schreibt über die Kern-Schnittstelle `kern_vereinsdaten_speichern()`; die Datenbankrechte aus Abschnitt 9 sind nur das Werkzeug dieser Schnittstelle und kein Verstoß gegen 5.1. Name ist Pflicht, von E-Mail und Telefon mindestens eines (Abschnitt 9, 17.12.2026). |
 | Designwerte (Farben, Schriften, Abstände) | Kern | Gestaltungsebene, Adminbereich (Stand: Phase 2) |
-| Seitentexte (Inhalte der öffentlichen Seiten, Tabellen `kern_seitentexte`, `kern_seitentexte_protokoll`) | Kern | Schreibweg: `web/kern/seitentexte.php` (Adminbereich). Rechte nach Abschnitt 9 (Vorgeschlagen, Vergabe durch den Betreiber ausstehend). |
-| Aktuelles (Meldungen, Tabelle `kern_aktuelles`) | Kern | Schreibweg: `web/kern/aktuelles.php` (Adminbereich). Rechte nach Abschnitt 9 (Vorgeschlagen, Vergabe durch den Betreiber ausstehend). |
+| Seitentexte (Inhalte der öffentlichen Seiten, Tabellen `kern_seitentexte`, `kern_seitentexte_protokoll`) | Kern | Schreibweg: `web/kern/seitentexte.php` (Adminbereich). Rechte nach Abschnitt 9: auf `vc_staging` am 20.12.2026 vergeben. Offen: SELECT auf `kern_seitentexte_protokoll` für `vc_admin` (Anzeige des Änderungsprotokolls). |
+| Aktuelles (Meldungen, Tabelle `kern_aktuelles`) | Kern | Schreibweg: `web/kern/aktuelles.php` (Adminbereich). Rechte nach Abschnitt 9: auf `vc_staging` am 20.12.2026 vergeben. |
 | Herkunft „Basis-Modul“ (`web/basis/`) | Basis-Modul | keine eigenen Daten, keine Schreibwege. Schreiben erfolgt nur über die Kern-Schnittstellen `web/kern/seitentexte.php` und `web/kern/aktuelles.php` Status: Vorgeschlagen (Name offen). |
 | Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben. Pipeline-Betriebsdaten stehen außerhalb des Eigentümer-Registers, weil sie keinem Modul gehören. |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
@@ -112,8 +112,6 @@ Test und Produktion liegen auf demselben Server, mit getrennten Webroots (`/var/
 Ist-Stand: `deploy-staging.yml` löst bei Push auf `staging` aus (Pfade `web/**`, `deploy/**`, `db/migrations/**`) und enthält die Migrationsstufe (`deploy/migrate.sh` auf `vc_staging`). `deploy.yml` löst nur bei Push auf `main` aus und hat keine Migrationsstufe. Belegt durch den erfolgreichen Lauf „Deploy Staging“ Nr. 23 auf Branch `staging` am 15.12.2026.
 
 Der Test-Server nutzt eine eigene Datenbank (`vc_staging`) und den Pfad `/var/www/vc-staging/public/`. Produktion und Test sind getrennt.
-
-Agenten erstellen Branches und Pull Requests und dürfen nach grünen Prüfungen von GitHub Actions, Test-Agent und Kontrolleur nach `staging` mergen. Der Merge nach `staging` startet automatisch den Test auf `test.vereinscockpit.app`. `main` ist der Produktionszweig und bleibt für Agenten gesperrt. Die Produktion wird nur durch den Betreiber freigegeben und nie durch einen Agenten ausgelöst; sie wartet auf die Freigabe des Betreibers in GitHub.
 
 **Datenbank-Migrationen (Vorschlag, Entscheidung offen):**
 
@@ -211,4 +209,4 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - `vc_admin`: SELECT und UPDATE auf `kern_seitentexte`; INSERT auf `kern_seitentexte_protokoll`; SELECT, INSERT, UPDATE und DELETE auf `kern_aktuelles`.
   - Offen (ausdrücklich): SELECT auf `kern_seitentexte_protokoll` für `vc_admin` (spätere Protokollanzeige).
 - **Entschieden (19.12.2026):** Reihenfolge der Agentenkette: Umsetzung, Dokumentation, Test-Agent, Kontrolleur, Meldung. Begruendung: Test-Agent und Kontrolleur pruefen den endgueltigen Stand, der gemergt wird.
-- **Entschieden (20.12.2026):** Keine Fristen in Asana. Die Reihenfolge der Abarbeitung bestimmt die Numerierung der Aufgaben; Tag- und Phasenangaben sind Orientierung, keine Frist. Begründung: Der Projektinhaber arbeitet, wenn er Zeit hat, nicht nach Frist. Der Projekt-Koordinator meldet deshalb keine Fälligkeiten, sondern die nächste offene Nummer, Blocker und Aufgaben ohne Akzeptanzkriterien.
+- **Entschieden (20.12.2026):** Keine Fristen in Asana. Die Reihenfolge der Abarbeitung bestimmt die Numerierung der Aufgaben; Tag- und Phasenangaben sind Orientierung, keine Frist. Begründung: Der Projektinhaber arbeitet, wenn er Zeit hat, nicht nach Frist. Der Projekt-Koordinator meldet deshalb keine Fristen, sondern die nächste offene Nummer, Blocker und Aufgaben ohne Akzeptanzkriterien.
