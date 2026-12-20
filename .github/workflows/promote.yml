@@ -4,7 +4,7 @@ name: Promote (Test nach Live)
 # Prueft die Vorbedingungen und legt den Pull Request staging -> main an.
 # Merged nicht selbst: GitHub laesst die Actions-App in diesem Repository nicht
 # als Ausnahme im Ruleset zu (geprueft 20.12.2026). Den Merge loest der Betreiber aus.
-# Nach dem Merge laeuft deploy.yml und wartet auf die Freigabe in der Umgebung production.
+# Der Merge ist die Freigabe: deploy.yml laeuft danach unmittelbar (Abschnitt 9).
 
 on:
   workflow_dispatch:
@@ -89,5 +89,5 @@ jobs:
             --base main \
             --head staging \
             --title "Uebernahme nach Live: staging nach main" \
-            --body "Automatisch angelegt vom Workflow Promote (Konzept Abschnitt 8). Vorbedingungen geprueft: Prueflaeufe auf staging gruen, kein offener Pull Request nach staging, main ist in staging enthalten. Der Merge erfolgt durch den Projektinhaber; danach laeuft der Produktions-Deploy und wartet auf die Freigabe in der Umgebung production."
-          echo "Pull Request angelegt. Merge durch den Projektinhaber."
+            --body "Automatisch angelegt vom Workflow Promote (Konzept Abschnitt 8). Vorbedingungen geprueft: Prueflaeufe auf staging gruen, kein offener Pull Request nach staging, main ist in staging enthalten. Der Merge erfolgt durch den Projektinhaber und ist die Freigabe: deploy.yml laeuft danach unmittelbar, ohne weitere Rueckfrage."
+          echo "Pull Request angelegt. Merge durch den Projektinhaber - damit freigegeben."
