@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 // Anmeldung im Adminbereich, Teilschritt 1 (nur Login).
 // Hilfsfunktionen. Diese Datei gibt nichts aus und oeffnet beim Laden keine Datenbankverbindung.
+// Anmeldeversuche laufen ueber die Kern-Schnittstelle web/kern/anmeldeversuche.php (kein SQL in web/admin/).
 
 // Direktaufruf dieser Datei ist nicht vorgesehen.
 if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === basename(__FILE__)) {
@@ -11,6 +12,7 @@ if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === basename(__FILE__
 }
 
 require_once __DIR__ . '/../kern/admin_passwort.php';
+require_once __DIR__ . '/../kern/anmeldeversuche.php';
 
 /*
  * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
@@ -34,8 +36,8 @@ if (!function_exists('vc_config_dir')) {
     }
 }
 
-const VC_ADMIN_FEHLVERSUCHE_MAX = 5;
-const VC_ADMIN_SPERRE_SEKUNDEN = 900; // 15 Minuten
+const VC_ADMIN_FEHLVERSUCHE_MAX = KERN_ANMELDEVERSUCHE_FEHLVERSUCHE_MAX;
+const VC_ADMIN_SPERRE_SEKUNDEN = KERN_ANMELDEVERSUCHE_SPERRE_SEKUNDEN; // 15 Minuten
 const VC_ADMIN_PASSWORT_EINGABE_MAX_BYTES = 1024;
 const VC_ADMIN_BENUTZERNAME_MAX_BYTES = 64;
 const VC_ADMIN_MELDUNG_FALSCH = 'Benutzername oder Passwort falsch.';
@@ -219,64 +221,29 @@ function vc_admin_anmeldung_erlaubt(?array $zeile, string $passwort): bool
 }
 
 /**
- * Traegt einen Versuch in kern_admin_anmeldeversuche ein (erfolgreich 0 oder 1).
- * Gilt fuer bekannte und unbekannte Benutzernamen gleich.
+ * Traegt einen Versuch ein (erfolgreich 0 oder 1). Gilt fuer bekannte und unbekannte Benutzernamen gleich.
+ * Ruft die Kern-Schnittstelle auf; das SQL steht in web/kern/anmeldeversuche.php.
  */
 function vc_admin_versuch_eintragen(PDO $pdo, string $name, bool $erfolgreich, int $jetzt): void
 {
-    $stmt = $pdo->prepare(
-        'INSERT INTO kern_admin_anmeldeversuche (benutzername, erfolgreich, zeitpunkt) VALUES (?, ?, ?)'
-    );
-    $stmt->execute([$name, $erfolgreich ? 1 : 0, date('Y-m-d H:i:s', $jetzt)]);
+    kern_anmeldeversuche_eintragen(new KernAnmeldeversucheTabelle($pdo), $name, $erfolgreich, $jetzt);
 }
 
 /**
  * Sperrentscheidung nach der Ratenbremse (je Benutzername). Reine Funktion, Zeit als Unix-Sekunden.
- *
- * Gesperrt, wenn die letzten VC_ADMIN_FEHLVERSUCHE_MAX Fehlversuche nach dem letzten Erfolg
- * innerhalb von VC_ADMIN_SPERRE_SEKUNDEN liegen. Die Sperre endet genau VC_ADMIN_SPERRE_SEKUNDEN
- * nach dem juengsten dieser Fehlversuche. Abgewiesene Versuche werden nicht gespeichert
- * und verlaengern die Sperre daher nie.
+ * Delegiert an die Kern-Schnittstelle (web/kern/anmeldeversuche.php).
  *
  * @param list<array{erfolgreich:bool,zeit:int}> $verlauf Versuche, aelteste zuerst
  */
 function vc_admin_sperre_aus_verlauf(array $verlauf, int $jetzt): bool
 {
-    $fehlzeiten = [];
-    for ($i = count($verlauf) - 1; $i >= 0; $i--) {
-        if ($verlauf[$i]['erfolgreich']) {
-            break;
-        }
-        $fehlzeiten[] = $verlauf[$i]['zeit'];
-    }
-    return vc_admin_sperre_aktiv($fehlzeiten, $jetzt);
+    return kern_anmeldeversuche_sperre_aus_verlauf($verlauf, $jetzt);
 }
 
 /**
- * Kern der Sperrlogik auf den Fehlzeiten nach dem letzten Erfolg. Reine Funktion.
- *
- * @param list<int> $fehlzeiten Zeitpunkte der Fehlversuche nach dem letzten Erfolg (beliebige Reihenfolge)
- */
-function vc_admin_sperre_aktiv(array $fehlzeiten, int $jetzt): bool
-{
-    sort($fehlzeiten, SORT_NUMERIC);
-    $anzahl = count($fehlzeiten);
-    if ($anzahl < VC_ADMIN_FEHLVERSUCHE_MAX) {
-        return false;
-    }
-    $ausloeser = $fehlzeiten[$anzahl - 1];
-    $erster = $fehlzeiten[$anzahl - VC_ADMIN_FEHLVERSUCHE_MAX];
-    if ($ausloeser - $erster > VC_ADMIN_SPERRE_SEKUNDEN) {
-        return false;
-    }
-    return $jetzt < $ausloeser + VC_ADMIN_SPERRE_SEKUNDEN;
-}
-
-/**
- * Wertet die Versuchszeilen aus. Reine Funktion, keine Datenbank.
- * Erwartet die Zeilen so, wie die Abfrage sie liefert (neueste zuerst), und gibt sie aelteste zuerst zurueck.
- * Ein nicht lesbarer Zeitstempel wirft PDOException. Im Anmeldeablauf (login.php) wird das wie jeder andere
- * Datenbankfehler behandelt: Meldung "nicht verfuegbar", keine Sperre, Protokoll ohne Zeitstempel-Inhalt.
+ * Wertet die Versuchszeilen aus. Reine Funktion, keine Datenbank. Delegiert an die Kern-Schnittstelle.
+ * Ein nicht lesbarer Zeitstempel wirft PDOException und wird im Anmeldeablauf (login.php) wie ein
+ * Datenbankfehler behandelt: Meldung "nicht verfuegbar", keine Sperre.
  *
  * @param list<array<string,mixed>> $zeilen
  * @return list<array{erfolgreich:bool,zeit:int}>
@@ -284,31 +251,16 @@ function vc_admin_sperre_aktiv(array $fehlzeiten, int $jetzt): bool
  */
 function vc_admin_verlauf_aus_zeilen(array $zeilen): array
 {
-    $verlauf = [];
-    foreach (array_reverse($zeilen) as $zeile) {
-        $zeit = strtotime((string) ($zeile['zeitpunkt'] ?? ''));
-        if ($zeit === false) {
-            throw new PDOException('Zeitstempel in den Anmeldeversuchen ist nicht lesbar.');
-        }
-        $verlauf[] = ['erfolgreich' => ((int) ($zeile['erfolgreich'] ?? 0)) === 1, 'zeit' => $zeit];
-    }
-    return $verlauf;
+    return kern_anmeldeversuche_verlauf_aus_zeilen($zeilen);
 }
 
 /**
- * Liest die fuenf juengsten Versuche des Benutzernamens und wertet sie aus. Nur SELECT.
- * Ein Erfolg unter diesen fuenf beendet die Zaehlung, daher reichen fuenf Zeilen.
- * Wirft PDOException, wenn ein Zeitstempel nicht lesbar ist (siehe vc_admin_verlauf_aus_zeilen).
+ * Prueft ueber die Kern-Schnittstelle, ob der Benutzername gesperrt ist. Nur lesend.
+ * Wirft PDOException, wenn ein Zeitstempel nicht lesbar ist.
  */
 function vc_admin_sperre_pruefen(PDO $pdo, string $name, int $jetzt): bool
 {
-    $stmt = $pdo->prepare(
-        'SELECT erfolgreich, zeitpunkt FROM kern_admin_anmeldeversuche WHERE benutzername = ? ORDER BY id DESC LIMIT 5'
-    );
-    $stmt->execute([$name]);
-    $zeilen = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    return vc_admin_sperre_aus_verlauf(vc_admin_verlauf_aus_zeilen($zeilen), $jetzt);
+    return kern_anmeldeversuche_pruefen(new KernAnmeldeversucheTabelle($pdo), $name, $jetzt);
 }
 
 /** Gilt fuer die Abmeldung: nur POST mit gueltigem CSRF-Token. */
