@@ -35,12 +35,17 @@ const TABELLEN_EIGENTUEMER = [
     'kern_vereinsdaten_protokoll' => 'Kern',
     // Abschnitt 4, Zeile "Benutzer (Login)": Kern.
     'kern_admin_benutzer' => 'Kern',
-    // Abschnitt 4, Zeile "Anmeldeversuche (Ratenbremse Adminbereich)": Kern. Direkter Zugriff nur ueber AUSNAHMEN.
+    // Abschnitt 4, Zeile "Anmeldeversuche (Ratenbremse Adminbereich)": Kern. Schreibweg: web/kern/anmeldeversuche.php.
     'kern_admin_anmeldeversuche' => 'Kern',
     // Abschnitt 4, Zeile "Designwerte (Farben, Schriften, Abstaende)": Kern (Phase 2).
     'vc_design_werte' => 'Kern',
     // Abschnitt 4, Zeile "Migrationsstand": Betrieb/Pipeline (deploy/migrate.sh, kein Produktcode).
     'schema_migrations' => 'Betrieb',
+    // Abschnitt 4, Zeile "News / Aktuelles" (Konzeptaenderung, Betreiber gibt beim Merge frei): Kern.
+    'kern_aktuelles' => 'Kern',
+    // Abschnitt 4, Zeile "Seitentexte" (Konzeptaenderung, Betreiber gibt beim Merge frei): Kern. Protokoll wie Vereinsangaben.
+    'kern_seitentexte' => 'Kern',
+    'kern_seitentexte_protokoll' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.
@@ -48,15 +53,10 @@ const TABELLEN_EIGENTUEMER = [
 const MODULORDNER = [];
 
 // Befristete oder begruendete Ausnahmen von der Eigentuemer-Regel. Ausnahme gilt nur fuer Datei, Tabelle und Schreibart.
+// Die Ausnahme fuer web/admin/anmeldung_lib.php (kern_admin_anmeldeversuche) ist entfallen: Der Adminbereich schreibt
+// nicht mehr direkt, der Schreibweg ist web/kern/anmeldeversuche.php (P1-03). Das Streichen des Ausnahme-Eintrags in
+// Konzept Abschnitt 4 und 9 folgt als eigener PR nach dem Rechteentzug.
 const AUSNAHMEN = [
-    [
-        'datei' => 'web/admin/anmeldung_lib.php',
-        'tabelle' => 'kern_admin_anmeldeversuche',
-        'arten' => ['INSERT'],
-        'grund' => 'Ratenbremse Adminbereich. Die Sperre muss vor der Anmeldung greifen. Dafuer gibt es noch keine Sitzung und keinen Benutzerkontext. Der INSERT geht direkt auf die Tabelle, nicht ueber eine Kern-Schnittstelle. Lesende Zugriffe (SELECT) sind nicht Gegenstand dieser Ausnahme.',
-        'konzept' => 'Konzept Abschnitt 4 (Zeile Anmeldeversuche, Ausnahme benannt), Abschnitt 5.1 und 5.2 (Ausnahme), Abschnitt 9 (vc_admin: SELECT und INSERT auf kern_admin_anmeldeversuche). Code-Audit: docs/CODE-AUDIT.md, B3 / A1.',
-        'befristet' => 'Ja. Endet, sobald eine Kern-Schnittstelle fuer Anmeldeversuche existiert (Konzept Abschnitt 4).',
-    ],
     [
         'datei' => 'deploy/admin_anlegen.php',
         'tabelle' => 'kern_admin_benutzer',
@@ -119,6 +119,10 @@ function herkunft(string $pfad): ?string
         }
         if (($teile[1] ?? '') === 'kern' || count($teile) === 2) {
             return 'Kern';
+        }
+        // Vorlage und Seitenbausteine (web/basis/): keine eigenen Daten. Ein Schreibzugriff von dort ist ein Befund.
+        if (($teile[1] ?? '') === 'basis') {
+            return 'Basis-Modul';
         }
         return null;
     }
@@ -308,6 +312,7 @@ pruefe('Herkunft web/admin', herkunft('web/admin/login.php') === 'Adminbereich')
 pruefe('Herkunft web/kern', herkunft('web/kern/logo.php') === 'Kern');
 pruefe('Herkunft Startseite web/index.php', herkunft('web/index.php') === 'Kern');
 pruefe('Herkunft core', herkunft('core/Gestaltung/DesignSpeicher.php') === 'Kern');
+pruefe('Herkunft web/basis', herkunft('web/basis/seiten.php') === 'Basis-Modul');
 pruefe('Herkunft deploy', herkunft('deploy/admin_anlegen.php') === 'Betrieb');
 pruefe('Herkunft base-modul benannt', herkunft('base-modul/x.php') === 'Basis-Modul');
 pruefe('Herkunft unbekannter Ordner', herkunft('sonstiges/x.php') === null);
@@ -351,9 +356,10 @@ pruefe('Probe: INSERT in base-modul/ wird rot', count($probe['befunde']) >= 1);
 $probe = pruefe_datei('web/kern/probe.php', "<?php\n\$s = 'INSERT INTO {\$t} (a) VALUES (1)';");
 pruefe('Probe: dynamischer Tabellenname wird rot (ohne Eintrag)', count($probe['befunde']) >= 1 && $probe['nicht_pruefbar'] === []);
 
-// Ausnahmen je Schreibart: Adminbereich-Datei darf nur INSERT auf kern_admin_anmeldeversuche.
+// Soll-Zustand P1-03 (Konzept Abschnitt 4/5.1): Keine Ausnahme mehr. INSERT aus web/admin/ auf kern_admin_anmeldeversuche
+// ist genau ein Befund: Herkunft Adminbereich, erwarteter Eigentuemer Kern.
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'INSERT INTO kern_admin_anmeldeversuche (a) VALUES (1)';");
-pruefe('Ausnahme anmeldung_lib INSERT ist erlaubt', $x['befunde'] === [] && count($x['ausnahmen']) === 1);
+pruefe('Befund: INSERT aus web/admin/ auf kern_admin_anmeldeversuche ist genau ein Befund', count($x['befunde']) === 1 && $x['ausnahmen'] === [] && str_contains($x['befunde'][0], 'Herkunft: Adminbereich') && str_contains($x['befunde'][0], 'Erwarteter Eigentuemer: Kern'));
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'UPDATE kern_admin_anmeldeversuche SET erfolgreich = 1';");
 pruefe('Ausnahme anmeldung_lib UPDATE wird rot', count($x['befunde']) >= 1);
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'DELETE FROM kern_admin_anmeldeversuche WHERE id = 1';");
