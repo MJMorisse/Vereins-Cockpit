@@ -127,7 +127,7 @@ Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder 
 
 ### 2026-12-20, Benutzerverwaltung im Adminbereich: Rechte vergeben, Anmeldeweg festgehalten
 - **Ziel:** Admin-Konten im Adminbereich verwalten können (M2-02), statt nur per Kommandozeile über `deploy/admin_anlegen.php`.
-- **Schritte:** Pull Request #90 nach `staging` gemergt. Der anschließende Test-Deploy hat `db/migrations/0006_admin_benutzer_protokoll.sql` angewendet. Danach Datenbankrechte für `vc_admin` auf `vc_staging` vergeben. Anmeldung dafür (ab jetzt immer so beschrieben):
+- **Schritte:** Pull Request #90 nach `staging` gemergt. Der anschließende Test-Deploy hat `db/migrations/0006_admin_benutzer_protokoll.sql` angewendet (belegt: die Protokolltabelle wird von der Anwendung beschrieben). Danach Datenbankrechte für `vc_admin` auf `vc_staging` vergeben, durch den Betreiber, Ergebnis geprüft. Anmeldung dafür (ab jetzt immer so beschrieben):
 
   ```bash
   ssh markus@212.227.135.53
@@ -145,8 +145,8 @@ Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder 
   ```
 
   Kontrolle per `SHOW GRANTS FOR 'vc_admin'@'localhost';`.
+- **Neue Regel, ab jetzt gültig:** Anleitungen für Datenbankänderungen beginnen mit dem vollständigen Anmeldebefehl (`ssh markus@…`, dann `sudo mysql`), nicht mit einem Platzhalter. Zum Anmeldeweg selbst, damit niemand ihn falsch übernimmt: Der Eintrag vom 10.12.2026 meint mit „Root-Login per Passwort deaktiviert“ den SSH-Zugang, nicht MariaDB. Für MariaDB gilt hier: `mysql -u root -p` ist nicht der Weg, `sudo mysql` funktioniert, weil MariaDB root über `unix_socket` hereinlässt. Belegt ist das durch die erfolgreiche Rechtevergabe; ein Protokolleintrag zum Datenbank-Login selbst fehlte bisher und steht deshalb hier.
 - **Ergebnis:** Anlegen, Passwort setzen, Deaktivieren und Aktivieren funktionieren auf dem Testserver, durch den Betreiber bestätigt. Die Änderungen stehen in `kern_admin_benutzer_protokoll`, ohne Passwörter und ohne Hashes. `web/admin/benutzer.php` ist über den Adminbereich erreichbar.
-- **Neue Regel, ab jetzt gültig:** Anleitungen für Datenbankänderungen beginnen mit dem vollständigen Anmeldebefehl (`ssh markus@…`, dann `sudo mysql`), nicht mit einem Platzhalter. `mysql -u root -p` funktioniert nicht, weil der Root-Login per Passwort deaktiviert ist (Eintrag 10.12.2026); MariaDB lässt root über `unix_socket` herein. Rechte werden mit diesem Konto vergeben.
-- **Offen:** Die Ausnahme `vc_anlegen` (`deploy/admin_anlegen.php`) besteht weiter; eigene Aufgabe M2-08. Die Rechte auf `vc_app` (Produktion) werden erst mit der Übernahme nach `main` vergeben. Das Label `geprüft` war am Pull Request nie gesetzt; der Merge erfolgte auf Entscheidung des Betreibers.
+- **Offen:** Die Ausnahme `vc_anlegen` (`deploy/admin_anlegen.php`) besteht weiter; eigene Aufgabe M2-08. Die Rechte auf `vc_app` (Produktion) werden erst mit der Übernahme nach `main` vergeben, die Datenbankrechte für `vc_admin` sind das Werkzeug der Kern-Schnittstelle `web/kern/benutzer.php` und kein eigener Schreibweg. Das Label `geprüft` war am Pull Request nie gesetzt; der Merge nach `staging` erfolgte trotzdem.
 - **Betroffene Dateien:** `db/migrations/0006_admin_benutzer_protokoll.sql`, `web/kern/benutzer.php`, `web/admin/benutzer.php`, `web/kern/konto_aktiv.php`, `web/admin/anmeldung_lib.php`, `tests/benutzer_test.php` (Repository); Datenbankrechte auf `vc_staging` (Server)
 - **Asana:** 1221684822256834 (M2-02), 1221685814348286 (M2-08)
