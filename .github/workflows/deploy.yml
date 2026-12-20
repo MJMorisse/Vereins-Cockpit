@@ -20,6 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # P1-08: Ein manueller Start darf nur auf main laufen. Sonst koennte ein
+      # Lauf mit einem anderen Branch Code in die Produktionspfade schreiben,
+      # der in main fehlt (Konzept Abschnitt 8 und 9, Entscheidung 20.12.2026).
+      - name: Manueller Start nur auf main
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -eu
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "FEHLER: Der Produktions-Deploy darf nur auf main gestartet werden (uebergeben: ${GITHUB_REF}). Es wurde nichts ausgerollt."
+            exit 1
+          fi
+          echo "OK: manueller Start auf main."
+
       - name: SSH vorbereiten
         run: |
           mkdir -p ~/.ssh

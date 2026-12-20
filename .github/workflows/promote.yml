@@ -1,0 +1,93 @@
+name: Promote (Test nach Live)
+
+# Uebernahme von Test nach Live (Konzept Abschnitt 8).
+# Prueft die Vorbedingungen und legt den Pull Request staging -> main an.
+# Merged nicht selbst: GitHub laesst die Actions-App in diesem Repository nicht
+# als Ausnahme im Ruleset zu (geprueft 20.12.2026). Den Merge loest der Betreiber aus.
+# Nach dem Merge laeuft deploy.yml und wartet auf die Freigabe in der Umgebung production.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Nur der Projektinhaber darf starten
+        run: |
+          set -eu
+          if [ "${{ github.actor }}" != "MJMorisse" ]; then
+            echo "FEHLER: Nur der Projektinhaber darf die Uebernahme starten (gestartet von ${{ github.actor }})."
+            exit 1
+          fi
+          echo "OK: gestartet von ${{ github.actor }}."
+
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Vorbedingungen pruefen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main staging
+
+          # 1. main muss in staging enthalten sein (kein Auseinanderlaufen).
+          if ! git merge-base --is-ancestor origin/main origin/staging; then
+            echo "FEHLER: main und staging sind auseinandergelaufen. Bitte erst angleichen, dann erneut starten."
+            exit 1
+          fi
+          echo "OK: main ist in staging enthalten."
+
+          # 2. Kein offener Pull Request nach staging.
+          OFFEN=$(gh pr list --base staging --state open --json number --jq 'length')
+          if [ "$OFFEN" != "0" ]; then
+            echo "FEHLER: es gibt $OFFEN offene Pull Requests nach staging. Erst abschliessen, dann uebernehmen."
+            gh pr list --base staging --state open --json number,title --jq '.[] | "  #\(.number) \(.title)"'
+            exit 1
+          fi
+          echo "OK: keine offenen Pull Requests nach staging."
+
+          # 3. Alle Prueflaeufe zum staging-Commit erfolgreich.
+          SHA=$(git rev-parse origin/staging)
+          echo "staging-Commit: $SHA"
+          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" > /tmp/checks.json
+          ANZAHL=$(jq '.total_count' /tmp/checks.json)
+          if [ "$ANZAHL" -lt 1 ]; then
+            echo "FEHLER: keine Prueflaeufe fuer $SHA gefunden."
+            exit 1
+          fi
+          NICHT_OK=$(jq -r '.check_runs[] | select((.status != "completed") or ((.conclusion != "success") and (.conclusion != "neutral") and (.conclusion != "skipped"))) | "  \(.name): \(.status)/\(.conclusion)"' /tmp/checks.json)
+          if [ -n "$NICHT_OK" ]; then
+            echo "FEHLER: nicht alle Prueflaeufe sind erfolgreich:"
+            echo "$NICHT_OK"
+            exit 1
+          fi
+          echo "OK: $ANZAHL Prueflaeufe erfolgreich."
+
+      - name: Pull Request nach main anlegen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          BESTEHEND=$(gh pr list --base main --head staging --state open --json number --jq '.[0].number // empty')
+          if [ -n "$BESTEHEND" ]; then
+            echo "Pull Request #$BESTEHEND besteht bereits: ${{ github.server_url }}/${{ github.repository }}/pull/$BESTEHEND"
+            exit 0
+          fi
+          gh pr create \
+            --base main \
+            --head staging \
+            --title "Uebernahme nach Live: staging nach main" \
+            --body "Automatisch angelegt vom Workflow Promote (Konzept Abschnitt 8). Vorbedingungen geprueft: Prueflaeufe auf staging gruen, kein offener Pull Request nach staging, main ist in staging enthalten. Der Merge erfolgt durch den Projektinhaber; danach laeuft der Produktions-Deploy und wartet auf die Freigabe in der Umgebung production."
+          echo "Pull Request angelegt. Merge durch den Projektinhaber."
