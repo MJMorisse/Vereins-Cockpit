@@ -46,6 +46,8 @@ const TABELLEN_EIGENTUEMER = [
     // Abschnitt 4, Zeile "Seitentexte" (Konzeptaenderung, Betreiber gibt beim Merge frei): Kern. Protokoll wie Vereinsangaben.
     'kern_seitentexte' => 'Kern',
     'kern_seitentexte_protokoll' => 'Kern',
+    // M2-02, Konzept Abschnitt 5.4 (Aenderungsprotokoll der Adminkonten). Besitzer wie kern_admin_benutzer: Kern.
+    'kern_admin_benutzer_protokoll' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.
