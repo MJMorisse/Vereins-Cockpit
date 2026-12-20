@@ -42,12 +42,19 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin main staging
 
-          # 1. main muss in staging enthalten sein (kein Auseinanderlaufen).
-          if ! git merge-base --is-ancestor origin/main origin/staging; then
-            echo "FEHLER: main und staging sind auseinandergelaufen. Bitte erst angleichen, dann erneut starten."
+          # 1. staging muss sich konfliktfrei mit main zusammenfuehren lassen.
+          # Geprueft wird der Merge, nicht die Reihenfolge der Commits. Nach jeder
+          # Uebernahme hat main einen Commit, den staging nicht hat; das ist normal
+          # und kein Hindernis. Die fruehere Vorfahren-Pruefung blockierte deshalb
+          # jeden zweiten Lauf (Lauf 1 am 20.12.2026, Konzept Abschnitt 8).
+          if ! git merge-tree --write-tree origin/main origin/staging > /tmp/merge.out 2>&1; then
+            echo "FEHLER: staging laesst sich nicht konfliktfrei mit main zusammenfuehren."
+            echo "Betroffene Stellen:"
+            sed -n '1,20p' /tmp/merge.out
             exit 1
           fi
-          echo "OK: main ist in staging enthalten."
+          NUR_MAIN=$(git rev-list --count origin/staging..origin/main)
+          echo "OK: konfliktfreier Merge mit main. Commits nur auf main: $NUR_MAIN."
 
           # 2. Kein offener Pull Request nach staging.
           OFFEN=$(gh pr list --base staging --state open --json number --jq 'length')
@@ -89,5 +96,5 @@ jobs:
             --base main \
             --head staging \
             --title "Uebernahme nach Live: staging nach main" \
-            --body "Automatisch angelegt vom Workflow Promote (Konzept Abschnitt 8). Vorbedingungen geprueft: Prueflaeufe auf staging gruen, kein offener Pull Request nach staging, main ist in staging enthalten. Der Merge erfolgt durch den Projektinhaber und ist die Freigabe: deploy.yml laeuft danach unmittelbar, ohne weitere Rueckfrage."
+            --body "Automatisch angelegt vom Workflow Promote (Konzept Abschnitt 8). Vorbedingungen geprueft: Prueflaeufe auf staging gruen, kein offener Pull Request nach staging, main laesst sich konfliktfrei mit staging zusammenfuehren. Der Merge erfolgt durch den Projektinhaber und ist die Freigabe: deploy.yml laeuft danach unmittelbar, ohne weitere Rueckfrage."
           echo "Pull Request angelegt. Merge durch den Projektinhaber - damit freigegeben."
