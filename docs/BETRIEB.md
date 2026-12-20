@@ -117,3 +117,10 @@ Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infra
 ## Hinweis: Anführungszeichen in der Konfigurationsdatei
 
 Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder doppelter Anführungszeichen. Ein Passwort, das am Anfang und am Ende dasselbe Anführungszeichen trägt, wird dadurch verändert. Bei der Einrichtung der Konfigurationsdatei daher auf Anführungszeichen am Rand des Passworts achten.
+
+### 2026-12-20, P1-03 gemergt: Ausnahme Anmeldeversuche beendet, Rechte Seitentexte auf Staging
+- **Ziel:** Direkten Schreibzugriff des Adminbereichs auf `kern_admin_anmeldeversuche` beenden (P1-03). Fehlende Datenbankrechte für Seitentexte und Aktuelles auf dem Test-Server nachtragen.
+- **Schritte:** P1-03 als Pull Request #78 gemergt (Merge `d129dc4`). Lauf „Deploy Staging“ 32 grün. Rechte für `kern_seitentexte`, `kern_seitentexte_protokoll` und `kern_aktuelles` auf `vc_staging` nachträglich vergeben. Rechte von `vc_admin` auf `kern_admin_anmeldeversuche` per `SHOW GRANTS` auf dem Testserver geprüft.
+- **Ergebnis:** Die Ausnahme für den direkten Schreibweg ist beendet. Der Schreibweg ist `web/kern/anmeldeversuche.php`. `vc_admin` behält SELECT und INSERT auf `kern_admin_anmeldeversuche`, weil die Ratenbremse vor der Anmeldung und damit vor dem Benutzerkontext greifen muss; ein Rechteentzug würde die Anmeldung unbrauchbar machen. Speichern in `admin/inhalte.php` auf dem Test-Server ist durch die nachgetragenen Rechte behoben.
+- **Betroffene Dateien:** `web/kern/anmeldeversuche.php`, `docs/KONZEPT.md`, `docs/BETRIEB.md` (Repository); Datenbankrechte auf `vc_staging` (Server)
+- **Asana:** 1221581348551454 (P1-03), 1221371281974180 (P2-03)
