@@ -60,6 +60,8 @@ const TABELLEN_EIGENTUEMER = [
     // M2-03c, Konzept Abschnitt 4 (Zeile "Trainingszeit") und Abschnitt 9 (Entscheidung 21.12.2026): Kern.
     // Schreibweg: web/kern/trainingszeiten.php.
     'kern_trainingszeiten' => 'Kern',
+    // M2-03c, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026: Protokoll ist Pflicht, Migration 0011). Besitzer wie kern_trainingszeiten: Kern.
+    'kern_trainingszeiten_protokoll' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.
