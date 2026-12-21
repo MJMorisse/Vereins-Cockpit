@@ -84,7 +84,7 @@ Abschnitt 3 beschreibt die **Produktmodule** der Plattform. Für die Abarbeitung
 | Designwerte (Farben, Schriften, Abstände) | Kern | Gestaltungsebene, Adminbereich (Stand: Phase 2) |
 | Seitentexte (Inhalte der öffentlichen Seiten, Tabellen `kern_seitentexte`, `kern_seitentexte_protokoll`) | Kern | Schreibweg: `web/kern/seitentexte.php` (Adminbereich). Rechte nach Abschnitt 9: auf `vc_staging` am 20.12.2026 vergeben. Offen: SELECT auf `kern_seitentexte_protokoll` für `vc_admin` (Anzeige des Änderungsprotokolls). |
 | Aktuelles (Meldungen, Tabelle `kern_aktuelles`) | Kern | Schreibweg: `web/kern/aktuelles.php` (Adminbereich). Rechte nach Abschnitt 9: auf `vc_staging` am 20.12.2026 vergeben. |
-| Herkunft "Basis-Modul" (`web/basis/`) | Basis-Modul | keine eigenen Daten, keine Schreibwege. Schreiben erfolgt nur über die Kern-Schnittstellen `web/kern/seitentexte.php` und `web/kern/aktuelles.php` Status: Vorgeschlagen (Name offen). |
+| Herkunft „Basis-Modul“ (`web/basis/`) | Basis-Modul | keine eigenen Daten, keine Schreibwege. Schreiben erfolgt nur über die Kern-Schnittstellen `web/kern/seitentexte.php` und `web/kern/aktuelles.php` Status: Vorgeschlagen (Name offen). |
 | Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben. Pipeline-Betriebsdaten stehen außerhalb des Eigentümer-Registers, weil sie keinem Modul gehören. |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
