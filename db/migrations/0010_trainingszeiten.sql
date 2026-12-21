@@ -2,6 +2,7 @@
 -- Trainingszeit: Wochentag, Beginn, Ende, Ort und optional eine Mannschaft (Verweis auf kern_mannschaften, nie Kopie).
 -- Kein Personenbezug. Aenderungsprotokoll steht in der eigenen Migration 0011_trainingszeiten_protokoll.sql (Pflicht, Entscheidung 21.12.2026).
 -- Archivieren statt Loeschen: archiviert_am ist NULL für aktive Zeiten, gesetzt für archivierte. Diese Datei enthaelt keine Loeschanweisung.
+-- Ruecknahme: siehe Beschreibung des Pull Requests; diese Datei enthaelt bewusst keine Loeschanweisung.
 -- Keine Rechtevergabe in dieser Datei. Rechte vergibt der Projektinhaber.
 CREATE TABLE kern_trainingszeiten (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
