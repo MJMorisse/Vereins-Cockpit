@@ -7,9 +7,11 @@ declare(strict_types=1);
  * Stand-Pruefung (Konzept 5.5): der Stand beim Oeffnen wird je Feld als verstecktes Feld mitgeschickt.
  * Funktioniert ohne JavaScript; Fehler und Leerzustaende stehen im HTML.
  * Umlaute in PHP-Texten als \u{...} in doppelten Anfuehrungszeichen; im HTML-Teil als Entitaeten.
+ * M2-03b: Die Mannschaften der Person werden nur angezeigt (Verweis auf web/kern/mannschaften.php), nicht kopiert.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/personen.php';
+require_once __DIR__ . '/../kern/mannschaften.php';
 
 function personen_h(string $text): string
 {
@@ -190,6 +192,17 @@ if ($ansicht === 'liste') {
     }
 }
 
+$mannschaftenDerPerson = [];
+$mannschaftenFehler = false;
+if ($ansicht === 'bearbeiten' && $id !== null) {
+    $zugeordnet = kern_mannschaften_von_person($id);
+    if ($zugeordnet === null) {
+        $mannschaftenFehler = true;
+    } else {
+        $mannschaftenDerPerson = $zugeordnet;
+    }
+}
+
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html>
@@ -247,6 +260,21 @@ fieldset { border: 1px solid #999; padding: 1rem; }
 <p><a href="personen.php">Zur Liste</a></p>
 <h2><?= $ansicht === 'neu' ? 'Person anlegen' : 'Person bearbeiten' ?></h2>
 <?= personen_formular($formAktion, $id, $werte ?? personen_stand_aus_zeile([]), $formAktion === 'speichern' ? ($stand ?? $werte) : null, $token) ?>
+<?php if ($ansicht === 'bearbeiten' && $id !== null): ?>
+<h2>Mannschaften</h2>
+<?php if ($mannschaftenFehler): ?>
+<p class="fehler" role="alert">Die Mannschaften dieser Person k&ouml;nnen gerade nicht geladen werden.</p>
+<?php elseif ($mannschaftenDerPerson === []): ?>
+<p>Diese Person ist keiner Mannschaft zugeordnet.</p>
+<?php else: ?>
+<ul class="liste">
+<?php foreach ($mannschaftenDerPerson as $m): ?>
+<li><?= personen_h((string) $m['name']) ?><?= ((bool) $m['aktiv']) ? '' : ' <span class="klein">(deaktiviert)</span>' ?></li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
+<p><a href="mannschaften.php">Mannschaften pflegen</a> (Zuordnung und Entfernung dort)</p>
+<?php endif; ?>
 <?php endif; ?>
 </body>
 </html>
