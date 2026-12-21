@@ -2,7 +2,7 @@
 -- Eine Person existiert genau einmal: dublettenschluessel ist eindeutig.
 -- Der Schluessel (Nachname|Vorname, klein geschrieben, getrimmt) wird von web/kern/personen.php gesetzt.
 -- Laenge: 2 x 100 Zeichen plus Trennzeichen = 201, passt in 210.
--- Rueckgabe (manuell, durch den Betreiber, nur bei Bedarf): DROP TABLE kern_personen; (nicht Teil dieser Migration).
+-- Ruecknahme (manuell, durch den Betreiber, nur bei Bedarf): Tabelle kern_personen wird entfernt. Nicht Teil dieser Migration.
 CREATE TABLE kern_personen (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   vorname VARCHAR(100) NOT NULL,
