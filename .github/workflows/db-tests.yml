@@ -4,6 +4,9 @@ name: Datenbanktests
 # Getrennt von php-lint.yml, weil diese Tests eine laufende Datenbank brauchen.
 # Die Tests liegen in tests/db/, damit die Schleife in php-lint.yml (tests/*.php)
 # sie nicht ohne Datenbank ausfuehrt.
+# Keine festen Zugangsdaten in dieser Datei: Das Passwort fuer das Testkonto wird bei
+# jedem Lauf zufaellig erzeugt. Das Repository ist oeffentlich, tests/sicherheit_test.php
+# meldet sonst einen Befund.
 on:
   pull_request:
   workflow_dispatch:
@@ -18,7 +21,7 @@ jobs:
       mariadb:
         image: mariadb:11.4
         env:
-          MARIADB_ROOT_PASSWORD: root_nur_wegwerf
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
           MARIADB_DATABASE: vc_test
         ports:
           - 3306:3306
@@ -45,12 +48,17 @@ jobs:
           fi
           mysql --version
 
-      - name: Testkonto in der Wegwerf-Datenbank anlegen
+      # Das Passwort des Testkontos entsteht erst im Lauf und wird nur an die
+      # folgenden Schritte uebergeben. Es steht nirgends im Repository.
+      - name: Wegwerf-Datenbank und Testkonto vorbereiten
         run: |
           set -e
-          mysql --host=127.0.0.1 --port=3306 --user=root --password=root_nur_wegwerf --protocol=TCP -e "
+          pw="$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "VC_TEST_DB_PASS=$pw" >> "$GITHUB_ENV"
+          mysql --host=127.0.0.1 --port=3306 --user=root --protocol=TCP --skip-password -e "
             CREATE DATABASE IF NOT EXISTS vc_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-            CREATE USER IF NOT EXISTS 'vc_test'@'%' IDENTIFIED BY 'vc_test_pw';
+            CREATE USER IF NOT EXISTS 'vc_test'@'%' IDENTIFIED BY '$pw';
             GRANT ALL PRIVILEGES ON vc_test.* TO 'vc_test'@'%';
             FLUSH PRIVILEGES;"
           echo 'Testkonto bereit.'
@@ -70,7 +78,6 @@ jobs:
           VC_TEST_DB_HOST: 127.0.0.1
           VC_TEST_DB_NAME: vc_test
           VC_TEST_DB_USER: vc_test
-          VC_TEST_DB_PASS: vc_test_pw
         run: |
           gesamt=0
           fehler=0
