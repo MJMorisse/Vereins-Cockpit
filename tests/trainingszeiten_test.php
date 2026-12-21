@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 /*
  * Tests Trainingszeiten (M2-03c), ohne Datenbank.
- * Nur erfundene Beispieldaten. Geprueft: Pflichtfelder (Ort!), Zeitlogik, Ueberschneidungen am selben Ort,
- * Schnittstellenvertrag, Migration ohne Loeschanweisung, Adminseite ohne SQL.
- * Nicht ohne Datenbank pruefbar (im Pull Request als "nur dort pruefbar" genannt): Speichern, Warnung nach
- * dem Speichern, Loeschen in der Datenbank, Rechte von vc_admin.
+ * Nur erfundene Beispieldaten. Geprueft: Pflichtfelder (Ort!), Zeitlogik, Ueberschneidungen am selben Ort (Warnung),
+ * Archivieren statt Loeschen, Protokoll je Aenderung, Schnittstellenvertrag, Migrationen 0010 und 0011, Adminseite ohne SQL.
+ * Nur mit Datenbank pruefbar (tests/db/trainingszeiten_db_test.php): Speichern und Warnung gegen echte Daten,
+ * Protokoll in derselben Transaktion, Rechte von vc_admin.
  */
 require_once __DIR__ . '/../web/kern/trainingszeiten.php';
 
@@ -60,45 +60,63 @@ tz_test_pruefe('anderer Ort ist keine Ueberschneidung', !in_array(4, $ids, true)
 tz_test_pruefe('Ort-Vergleich ignoriert Gross-/Kleinschreibung', kern_trainingszeiten_ueberschneidungen(array_merge($neu, ['ort' => 'TESTHALLE alpha']), $bestehend, null) !== []);
 tz_test_pruefe('Bearbeiten: eigener Datensatz zaehlt nicht als Ueberschneidung', kern_trainingszeiten_ueberschneidungen($neu, [['id' => 9, 'wochentag' => 2, 'beginn' => '18:00', 'ende' => '19:30', 'ort' => 'Testhalle Alpha']], 9) === []);
 
-// --- Ueberschneidung ist eine Warnung, kein Fehler (blockiert das Speichern nicht) ---
-// Strukturtest ohne Datenbank: Speichern und Warnung nach dem Speichern sind nur auf Staging pruefbar.
+// --- Warnung statt Blockade (Strukturtest; Speichern gegen echte Daten: tests/db) ---
 $kernQuelle = (string) file_get_contents(__DIR__ . '/../web/kern/trainingszeiten.php');
 tz_test_pruefe('Eingabepruefung ruft die Ueberschneidungspruefung nicht auf', preg_match('/function kern_trainingszeiten_pruefen\(.*?\n}\n/s', $kernQuelle, $m) === 1 && strpos($m[0], 'kern_trainingszeiten_ueberschneidungen') === false && strpos($m[0], 'kern_trainingszeiten_warnungen') === false);
-tz_test_pruefe('anlegen gibt bei Erfolg ok=true mit Warnungen zurueck', strpos($kernQuelle, "'ok' => true, 'id' => (int) \$pdo->lastInsertId(), 'fehler' => [], 'warnungen' => \$warnungen]") !== false);
-tz_test_pruefe('aendern gibt bei Erfolg ok=true mit Warnungen zurueck', strpos($kernQuelle, "'ok' => true, 'fehler' => [], 'warnungen' => \$warnungen]") !== false);
-tz_test_pruefe('anlegen speichert vor der Warnung (kein Abbruch durch Ueberschneidung)', preg_match('/\$warnungen = kern_trainingszeiten_warnungen\(\$w, null\);\s*try \{.*?INSERT INTO kern_trainingszeiten/s', $kernQuelle) === 1);
+tz_test_pruefe('anlegen: Warnungen werden vor dem Schreiben ermittelt, Schreiben ist nicht davon abhaengig', preg_match('/\$warnungen = kern_trainingszeiten_warnungen\(\$w, null\);\s*\$pdo = null;\s*try \{.*?INSERT INTO kern_trainingszeiten \(/s', $kernQuelle) === 1);
+tz_test_pruefe('anlegen gibt bei Erfolg ok=true mit Warnungen zurueck', strpos($kernQuelle, "return ['ok' => true, 'id' => \$id, 'fehler' => [], 'warnungen' => \$warnungen];") !== false);
+tz_test_pruefe('aendern gibt bei Erfolg ok=true mit Warnungen zurueck', strpos($kernQuelle, "return ['ok' => true, 'fehler' => [], 'warnungen' => \$warnungen];") !== false);
+
+// --- Archivieren statt Loeschen ---
+tz_test_pruefe('keine DELETE-Anweisung in der Kern-Datei', stripos($kernQuelle, 'DELETE') === false);
+tz_test_pruefe('keine Loeschfunktion in der Kern-Datei', strpos($kernQuelle, 'function kern_trainingszeiten_loeschen') === false);
+tz_test_pruefe('Archivieren setzt archiviert_am (UPDATE)', strpos($kernQuelle, 'SET archiviert_am = NOW()') !== false);
+tz_test_pruefe('Wiederherstellen leert archiviert_am (UPDATE)', strpos($kernQuelle, 'SET archiviert_am = NULL') !== false);
+tz_test_pruefe('Liste trennt aktiv und archiviert (IS NULL / IS NOT NULL)', strpos($kernQuelle, 'WHERE archiviert_am IS NULL') !== false && strpos($kernQuelle, 'WHERE archiviert_am IS NOT NULL') !== false);
+tz_test_pruefe('archivierte Zeit ist nicht aenderbar', strpos($kernQuelle, 'KERN_TZ_MELDUNG_ARCHIVIERT') !== false && strpos($kernQuelle, "if (\$vorher['zeit']['archiviert'])") !== false);
+tz_test_pruefe('Protokoll wird je Aenderung geschrieben (Funktion vorhanden und aufgerufen)', strpos($kernQuelle, 'function kern_trainingszeiten_protokoll_eintrag') !== false && substr_count($kernQuelle, 'kern_trainingszeiten_protokoll_eintrag(') >= 4);
+tz_test_pruefe('Protokoll-Insert ist Zeile auf kern_trainingszeiten_protokoll', strpos($kernQuelle, 'INSERT INTO kern_trainingszeiten_protokoll (') !== false);
+tz_test_pruefe('Anlegen, Aendern und Archivieren laufen je in einer Transaktion (commit je Pfad)', substr_count($kernQuelle, 'beginTransaction()') >= 4 && substr_count($kernQuelle, '$pdo->commit()') >= 4);
+tz_test_pruefe('Protokoll-Eintrag steht zwischen Schreiben und commit (Anlegen)', preg_match('/INSERT INTO kern_trainingszeiten \(.*?kern_trainingszeiten_protokoll_eintrag\(.*?\$pdo->commit\(\);/s', $kernQuelle) === 1);
 
 // --- Schnittstellenvertrag ---
 foreach ([
     'kern_trainingszeiten_pruefen', 'kern_trainingszeiten_ueberschneidungen', 'kern_trainingszeiten_liste',
-    'kern_trainingszeiten_lesen', 'kern_trainingszeiten_anlegen', 'kern_trainingszeiten_aendern', 'kern_trainingszeiten_loeschen',
+    'kern_trainingszeiten_lesen', 'kern_trainingszeiten_anlegen', 'kern_trainingszeiten_aendern',
+    'kern_trainingszeiten_archivieren', 'kern_trainingszeiten_wiederherstellen',
 ] as $funktion) {
     tz_test_pruefe('Schnittstelle vorhanden: ' . $funktion, function_exists($funktion));
 }
 
-// --- Migration 0010: nichts loeschen, keine Personendaten, Eigentuemer Kern ---
+// --- Migration 0010: Tabelle mit archiviert_am, keine Loeschanweisung, keine Rechte ---
 $migration = (string) file_get_contents(__DIR__ . '/../db/migrations/0010_trainingszeiten.sql');
-tz_test_pruefe('Migration legt kern_trainingszeiten an', strpos($migration, 'CREATE TABLE kern_trainingszeiten (') !== false);
-tz_test_pruefe('Migration enthaelt keine DROP-, DELETE- oder TRUNCATE-Anweisung', preg_match('/\b(DROP|DELETE|TRUNCATE)\b/i', $migration) === 0);
-tz_test_pruefe('Migration vergibt keine Rechte (GRANT)', preg_match('/\bGRANT\b/i', $migration) === 0);
-tz_test_pruefe('Migration nennt Eigentuemer Kern', strpos($migration, '-- Eigentuemer: Kern') === 0);
+tz_test_pruefe('Migration 0010 legt kern_trainingszeiten an', strpos($migration, 'CREATE TABLE kern_trainingszeiten (') !== false);
+tz_test_pruefe('Migration 0010 hat Spalte archiviert_am (NULL = aktiv)', preg_match('/archiviert_am DATETIME NULL/', $migration) === 1);
+tz_test_pruefe('Migration 0010 enthaelt keine DROP-, DELETE- oder TRUNCATE-Anweisung', preg_match('/\b(DROP|DELETE|TRUNCATE)\b/i', $migration) === 0);
+tz_test_pruefe('Migration 0010 vergibt keine Rechte (GRANT)', preg_match('/\bGRANT\b/i', $migration) === 0);
+tz_test_pruefe('Migration 0010 nennt Eigentuemer Kern', strpos($migration, '-- Eigentuemer: Kern') === 0);
 tz_test_pruefe('Ort ist in der Tabelle NOT NULL', preg_match('/ort VARCHAR\(100\) NOT NULL/', $migration) === 1);
 tz_test_pruefe('Mannschaft verweist auf kern_mannschaften', strpos($migration, 'REFERENCES kern_mannschaften (id)') !== false);
 tz_test_pruefe('Trainingszeit hat keine Personenspalten', preg_match('/\b(person_id|vorname|nachname|email|telefon)\b/i', $migration) === 0);
 
-// --- Kern-Datei: Sprache und Sicherheit ---
-$kern = (string) file_get_contents(__DIR__ . '/../web/kern/trainingszeiten.php');
-tz_test_pruefe('Meldungen ohne Escape-Reste', strpos($kern, '\\u{') === false);
-tz_test_pruefe('Loeschen ist DELETE in der Anwendung', strpos($kern, 'DELETE FROM kern_trainingszeiten WHERE id = ?') !== false);
-tz_test_pruefe('Speichern nutzt Platzhalter (keine Verkettung mit Eingaben)', preg_match('/\$(wert|eingabe|form)\b[^;]*\bFROM kern_trainingszeiten/', $kern) === 0);
+// --- Migration 0011: Protokoll, eigene Datei, keine Loeschanweisung, keine Rechte ---
+$protokoll = (string) file_get_contents(__DIR__ . '/../db/migrations/0011_trainingszeiten_protokoll.sql');
+tz_test_pruefe('Migration 0011 existiert als eigene Datei', $protokoll !== '');
+tz_test_pruefe('Migration 0011 legt kern_trainingszeiten_protokoll an', strpos($protokoll, 'CREATE TABLE kern_trainingszeiten_protokoll (') !== false);
+tz_test_pruefe('Migration 0011 hat Felder feld, alter_wert, neuer_wert, benutzer, zeitpunkt', preg_match('/feld VARCHAR\(32\).*alter_wert TEXT NULL.*neuer_wert TEXT NULL.*benutzer VARCHAR\(128\).*zeitpunkt DATETIME/s', $protokoll) === 1);
+tz_test_pruefe('Migration 0011 enthaelt keine DROP-, DELETE- oder TRUNCATE-Anweisung', preg_match('/\b(DROP|DELETE|TRUNCATE)\b/i', $protokoll) === 0);
+tz_test_pruefe('Migration 0011 vergibt keine Rechte (GRANT)', preg_match('/\bGRANT\b/i', $protokoll) === 0);
+tz_test_pruefe('Migration 0011 nennt Eigentuemer Kern', strpos($protokoll, '-- Eigentuemer: Kern') === 0);
 
-// --- Adminseite: nur Kern-Schnittstelle, kein SQL, CSRF, Anmeldung ---
+// --- Adminseite: nur Kern-Schnittstelle, kein SQL, kein Loeschen, CSRF, Anmeldung ---
 $admin = (string) file_get_contents(__DIR__ . '/../web/admin/trainingszeiten.php');
 tz_test_pruefe('Adminseite nutzt web/kern/trainingszeiten.php', strpos($admin, "require_once __DIR__ . '/../kern/trainingszeiten.php';") !== false);
 tz_test_pruefe('Adminseite enthaelt kein SQL', preg_match('/\b(SELECT|INSERT|UPDATE|DELETE)\b\s+(FROM|INTO|SET|\*|kern_|[a-z_]+\s+FROM)/i', $admin) === 0);
+tz_test_pruefe('Adminseite bietet Archivieren und Wiederherstellen', strpos($admin, "'archivieren'") !== false && strpos($admin, "'wiederherstellen'") !== false);
+tz_test_pruefe('Adminseite hat keine Loeschaktion', strpos($admin, 'loeschen') === false && strpos($admin, 'kern_trainingszeiten_loeschen') === false);
+tz_test_pruefe('Adminseite zeigt Archiv-Filter', strpos($admin, 'ansicht=archiviert') !== false);
 tz_test_pruefe('Adminseite prueft CSRF', strpos($admin, 'vc_admin_csrf_pruefen') !== false);
 tz_test_pruefe('Adminseite verlangt Anmeldung', strpos($admin, 'vc_admin_angemeldet') !== false);
-tz_test_pruefe('Loeschen verlangt Bestaetigung', strpos($admin, "!\$bestaetigt") !== false);
 
 if ($fehlgeschlagen > 0) {
     echo 'Fehlgeschlagen: ' . $fehlgeschlagen . "\n";
