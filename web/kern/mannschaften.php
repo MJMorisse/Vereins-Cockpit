@@ -1,0 +1,338 @@
+<?php
+declare(strict_types=1);
+
+/*
+ * Eigentuemer: Kern (Konzept Abschnitt 2 Punkt 2, Abschnitt 4).
+ * Entscheidung offen: Abschnitt 4 nennt bei Mannschaft "Mannschaftsverwaltung (Grunddaten im Kern)".
+ * Die Eintragung als Kern ist vorlaeufig; Entscheidung beim Projektinhaber.
+ * Schnittstelle fuer Mannschaften: Tabellen kern_mannschaften und kern_mannschaften_personen (db/migrations/0009_mannschaften.sql).
+ * Personen werden nur ueber ihre Kennung verknuepft, nie kopiert. Verbindung und Personenangaben: web/kern/personen.php.
+ * Zuordnungen stehen im Personenprotokoll (kern_personen_protokoll, Feld 'mannschaft', Konzept 5.4).
+ * Die Mannschaft selbst hat kein Pflichtprotokoll: Konzept 5.4 nennt Personendaten, Finanzen und Vereinsangaben.
+ * Dies ist die einzige Stelle mit SQL auf die Mannschafts-Tabellen. Adminseiten nutzen nur diese Funktionen.
+ */
+require_once __DIR__ . '/personen.php';
+
+const KERN_MANNSCHAFTEN_MELDUNG_DUBLETTE = 'Eine Mannschaft mit diesem Namen gibt es schon.';
+const KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN = 'Die Mannschaft konnte nicht gespeichert werden.';
+const KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN = 'Die Mannschaft wurde nicht gefunden.';
+const KERN_MANNSCHAFTEN_MELDUNG_PERSON = 'Die Person wurde nicht gefunden oder ist ausgetreten und kann nicht zugeordnet werden.';
+const KERN_MANNSCHAFTEN_MELDUNG_DOPPELT = 'Die Person ist dieser Mannschaft schon zugeordnet.';
+const KERN_MANNSCHAFTEN_MELDUNG_NICHT_ZUGEORDNET = 'Die Person ist dieser Mannschaft nicht zugeordnet.';
+
+/* Gleicher Name bei Gross-/Kleinschreibung und Leerzeichen am Rand gilt als dieselbe Mannschaft. */
+function kern_mannschaften_namensschluessel(string $name): string
+{
+    return mb_strtolower(trim($name), 'UTF-8');
+}
+
+/*
+ * Prueft den Namen. Reine Logik, ohne Datenbank.
+ * Rueckgabe: ['wert' => getrimmter Name, 'fehler' => Liste von Meldungen].
+ */
+function kern_mannschaften_pruefen_name(string $name): array
+{
+    $text = trim($name);
+    $fehler = [];
+    if ($text === '') {
+        $fehler[] = 'Name ist ein Pflichtfeld.';
+    } elseif (mb_strlen($text, 'UTF-8') > 100) {
+        $fehler[] = 'Name: hoechstens 100 Zeichen.';
+    } elseif (!mb_check_encoding($text, 'UTF-8') || preg_match('/\p{Cc}/u', $text) === 1 || strpbrk($text, '<>') !== false) {
+        $fehler[] = 'Name: ungueltige Zeichen.';
+    }
+    return ['wert' => $text, 'fehler' => $fehler];
+}
+
+/* Benutzer fuer das Protokoll muss gesetzt sein und passt in die Spalte (128 Zeichen). */
+function kern_mannschaften_benutzer_gueltig(string $benutzer): bool
+{
+    $b = trim($benutzer);
+    return $b !== '' && mb_strlen($b, 'UTF-8') <= 128;
+}
+
+/* Liste aller Mannschaften, sortiert nach Name. null = Lesefehler. */
+function kern_mannschaften_liste(): ?array
+{
+    try {
+        $stmt = _kern_personen_verbindung()->query('SELECT id, name, aktiv FROM kern_mannschaften ORDER BY name, id');
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Mannschaften Liste: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/* Eine Mannschaft. Rueckgabe: ['ok' => bool (false = Lesefehler), 'mannschaft' => Array oder null (nicht gefunden)]. */
+function kern_mannschaften_lesen(int $id): array
+{
+    if ($id <= 0) {
+        return ['ok' => true, 'mannschaft' => null];
+    }
+    try {
+        $stmt = _kern_personen_verbindung()->prepare('SELECT id, name, aktiv FROM kern_mannschaften WHERE id = ?');
+        $stmt->execute([$id]);
+        $zeile = $stmt->fetch();
+        return ['ok' => true, 'mannschaft' => $zeile === false ? null : $zeile];
+    } catch (Throwable $e) {
+        error_log('VC Kern Mannschaften Lesen: Lesefehler (Details nicht protokolliert).');
+        return ['ok' => false, 'mannschaft' => null];
+    }
+}
+
+/* Legt eine Mannschaft an. Rueckgabe: ['ok', 'id', 'fehler']. */
+function kern_mannschaften_anlegen(string $name, string $benutzer): array
+{
+    if (!kern_mannschaften_benutzer_gueltig($benutzer)) {
+        return ['ok' => false, 'id' => null, 'fehler' => ['Benutzer fehlt oder ist zu lang. Die Mannschaft wurde nicht angelegt.']];
+    }
+    $pruefung = kern_mannschaften_pruefen_name($name);
+    if ($pruefung['fehler'] !== []) {
+        return ['ok' => false, 'id' => null, 'fehler' => $pruefung['fehler']];
+    }
+    $n = $pruefung['wert'];
+    try {
+        $pdo = _kern_personen_verbindung();
+        $anlegen = $pdo->prepare(
+            'INSERT INTO kern_mannschaften (name, namensschluessel, aktiv, erstellt_am, geaendert_am) VALUES (?, ?, 1, NOW(), NOW())'
+        );
+        $anlegen->execute([$n, kern_mannschaften_namensschluessel($n)]);
+        return ['ok' => true, 'id' => (int) $pdo->lastInsertId(), 'fehler' => []];
+    } catch (Throwable $e) {
+        if ($e instanceof PDOException && (string) $e->getCode() === '23000') {
+            return ['ok' => false, 'id' => null, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_DUBLETTE]];
+        }
+        error_log('VC Kern Mannschaften Anlegen: Schreibfehler (Details nicht protokolliert).');
+        return ['ok' => false, 'id' => null, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN]];
+    }
+}
+
+/* Benennt eine Mannschaft um. Rueckgabe: ['ok', 'fehler']. */
+function kern_mannschaften_umbenennen(int $id, string $name, string $benutzer): array
+{
+    if (!kern_mannschaften_benutzer_gueltig($benutzer)) {
+        return ['ok' => false, 'fehler' => ['Benutzer fehlt oder ist zu lang. Die Aenderung wurde nicht gespeichert.']];
+    }
+    if ($id <= 0) {
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN]];
+    }
+    $pruefung = kern_mannschaften_pruefen_name($name);
+    if ($pruefung['fehler'] !== []) {
+        return ['ok' => false, 'fehler' => $pruefung['fehler']];
+    }
+    $n = $pruefung['wert'];
+    $pdo = null;
+    try {
+        $pdo = _kern_personen_verbindung();
+        $pdo->beginTransaction();
+        $lesen = $pdo->prepare('SELECT name FROM kern_mannschaften WHERE id = ? FOR UPDATE');
+        $lesen->execute([$id]);
+        $zeile = $lesen->fetch();
+        $lesen->closeCursor();
+        if ($zeile === false) {
+            $pdo->rollBack();
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN]];
+        }
+        if ((string) $zeile['name'] !== $n) {
+            $update = $pdo->prepare('UPDATE kern_mannschaften SET name = ?, namensschluessel = ?, geaendert_am = NOW() WHERE id = ?');
+            $update->execute([$n, kern_mannschaften_namensschluessel($n), $id]);
+        }
+        $pdo->commit();
+        return ['ok' => true, 'fehler' => []];
+    } catch (Throwable $e) {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($e instanceof PDOException && (string) $e->getCode() === '23000') {
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_DUBLETTE]];
+        }
+        error_log('VC Kern Mannschaften Umbenennen: Schreibfehler (Details nicht protokolliert).');
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN]];
+    }
+}
+
+/*
+ * Aktiv oder inaktiv setzen. Inaktive Mannschaften behalten ihre Zuordnungen.
+ * Rueckgabe: ['ok', 'fehler'].
+ */
+function kern_mannschaften_aktiv_setzen(int $id, bool $aktiv, string $benutzer): array
+{
+    if (!kern_mannschaften_benutzer_gueltig($benutzer)) {
+        return ['ok' => false, 'fehler' => ['Benutzer fehlt oder ist zu lang. Die Aenderung wurde nicht gespeichert.']];
+    }
+    if ($id <= 0) {
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN]];
+    }
+    $pdo = null;
+    try {
+        $pdo = _kern_personen_verbindung();
+        $pdo->beginTransaction();
+        $lesen = $pdo->prepare('SELECT aktiv FROM kern_mannschaften WHERE id = ? FOR UPDATE');
+        $lesen->execute([$id]);
+        $zeile = $lesen->fetch();
+        $lesen->closeCursor();
+        if ($zeile === false) {
+            $pdo->rollBack();
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN]];
+        }
+        $neu = $aktiv ? 1 : 0;
+        if ((int) $zeile['aktiv'] !== $neu) {
+            $update = $pdo->prepare('UPDATE kern_mannschaften SET aktiv = ?, geaendert_am = NOW() WHERE id = ?');
+            $update->execute([$neu, $id]);
+        }
+        $pdo->commit();
+        return ['ok' => true, 'fehler' => []];
+    } catch (Throwable $e) {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('VC Kern Mannschaften Aktiv: Schreibfehler (Details nicht protokolliert).');
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN]];
+    }
+}
+
+/*
+ * Personen einer Mannschaft (Verweis auf kern_personen, keine Kopie). null = Lesefehler.
+ * Rueckgabe: Liste von ['id', 'vorname', 'nachname', 'mitgliedsstatus'].
+ */
+function kern_mannschaften_personen(int $mannschaftId): ?array
+{
+    try {
+        $stmt = _kern_personen_verbindung()->prepare(
+            'SELECT p.id, p.vorname, p.nachname, p.mitgliedsstatus FROM kern_mannschaften_personen mp '
+            . 'JOIN kern_personen p ON p.id = mp.person_id WHERE mp.mannschaft_id = ? ORDER BY p.nachname, p.vorname, p.id'
+        );
+        $stmt->execute([$mannschaftId]);
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Mannschaften Personen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/*
+ * Mannschaften einer Person. null = Lesefehler.
+ * Rueckgabe: Liste von ['id', 'name', 'aktiv'].
+ */
+function kern_mannschaften_von_person(int $personId): ?array
+{
+    try {
+        $stmt = _kern_personen_verbindung()->prepare(
+            'SELECT m.id, m.name, m.aktiv FROM kern_mannschaften_personen mp '
+            . 'JOIN kern_mannschaften m ON m.id = mp.mannschaft_id WHERE mp.person_id = ? ORDER BY m.name, m.id'
+        );
+        $stmt->execute([$personId]);
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Mannschaften von Person: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/*
+ * Ordnet eine Person einer Mannschaft zu. Ausgetretene Personen werden nicht zugeordnet.
+ * Protokoll: eine Zeile im Personenprotokoll, Feld 'mannschaft', neuer Wert = Name der Mannschaft.
+ * Rueckgabe: ['ok', 'fehler'].
+ */
+function kern_mannschaften_zuordnen(int $mannschaftId, int $personId, string $benutzer): array
+{
+    if (!kern_mannschaften_benutzer_gueltig($benutzer)) {
+        return ['ok' => false, 'fehler' => ['Benutzer fehlt oder ist zu lang. Die Zuordnung wurde nicht gespeichert.']];
+    }
+    if ($mannschaftId <= 0 || $personId <= 0) {
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN]];
+    }
+    $pdo = null;
+    try {
+        $pdo = _kern_personen_verbindung();
+        $pdo->beginTransaction();
+
+        $mLesen = $pdo->prepare('SELECT name FROM kern_mannschaften WHERE id = ? FOR UPDATE');
+        $mLesen->execute([$mannschaftId]);
+        $mannschaft = $mLesen->fetch();
+        $mLesen->closeCursor();
+        if ($mannschaft === false) {
+            $pdo->rollBack();
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN]];
+        }
+
+        $pLesen = $pdo->prepare('SELECT id, mitgliedsstatus FROM kern_personen WHERE id = ? FOR UPDATE');
+        $pLesen->execute([$personId]);
+        $person = $pLesen->fetch();
+        $pLesen->closeCursor();
+        if ($person === false || (string) $person['mitgliedsstatus'] === 'ausgetreten') {
+            $pdo->rollBack();
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_PERSON]];
+        }
+
+        $anlegen = $pdo->prepare('INSERT INTO kern_mannschaften_personen (mannschaft_id, person_id, zugeordnet_am) VALUES (?, ?, NOW())');
+        $anlegen->execute([$mannschaftId, $personId]);
+
+        $protokoll = $pdo->prepare(
+            'INSERT INTO kern_personen_protokoll (person_id, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())'
+        );
+        $protokoll->execute([$personId, 'mannschaft', null, (string) $mannschaft['name'], trim($benutzer)]);
+
+        $pdo->commit();
+        return ['ok' => true, 'fehler' => []];
+    } catch (Throwable $e) {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($e instanceof PDOException && (string) $e->getCode() === '23000') {
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_DOPPELT]];
+        }
+        error_log('VC Kern Mannschaften Zuordnen: Schreibfehler (Details nicht protokolliert).');
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN]];
+    }
+}
+
+/*
+ * Entfernt die Zuordnung einer Person zu einer Mannschaft. Die Person bleibt erhalten.
+ * Protokoll: eine Zeile im Personenprotokoll, Feld 'mannschaft', alter Wert = Name der Mannschaft.
+ * Rueckgabe: ['ok', 'fehler'].
+ */
+function kern_mannschaften_entfernen(int $mannschaftId, int $personId, string $benutzer): array
+{
+    if (!kern_mannschaften_benutzer_gueltig($benutzer)) {
+        return ['ok' => false, 'fehler' => ['Benutzer fehlt oder ist zu lang. Die Aenderung wurde nicht gespeichert.']];
+    }
+    if ($mannschaftId <= 0 || $personId <= 0) {
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_ZUGEORDNET]];
+    }
+    $pdo = null;
+    try {
+        $pdo = _kern_personen_verbindung();
+        $pdo->beginTransaction();
+
+        $mLesen = $pdo->prepare('SELECT name FROM kern_mannschaften WHERE id = ? FOR UPDATE');
+        $mLesen->execute([$mannschaftId]);
+        $mannschaft = $mLesen->fetch();
+        $mLesen->closeCursor();
+        if ($mannschaft === false) {
+            $pdo->rollBack();
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_GEFUNDEN]];
+        }
+
+        $loeschen = $pdo->prepare('DELETE FROM kern_mannschaften_personen WHERE mannschaft_id = ? AND person_id = ?');
+        $loeschen->execute([$mannschaftId, $personId]);
+        if ($loeschen->rowCount() === 0) {
+            $pdo->rollBack();
+            return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_ZUGEORDNET]];
+        }
+
+        $protokoll = $pdo->prepare(
+            'INSERT INTO kern_personen_protokoll (person_id, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())'
+        );
+        $protokoll->execute([$personId, 'mannschaft', (string) $mannschaft['name'], null, trim($benutzer)]);
+
+        $pdo->commit();
+        return ['ok' => true, 'fehler' => []];
+    } catch (Throwable $e) {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('VC Kern Mannschaften Entfernen: Schreibfehler (Details nicht protokolliert).');
+        return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN]];
+    }
+}
