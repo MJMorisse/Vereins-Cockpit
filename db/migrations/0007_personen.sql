@@ -1,3 +1,4 @@
+-- Eigentuemer: Kern
 -- Personenbasis. Eigentuemer: Kern (Konzept Abschnitt 4).
 -- Eine Person existiert genau einmal: dublettenschluessel ist eindeutig.
 -- Der Schluessel (Nachname|Vorname, klein geschrieben, getrimmt) wird von web/kern/personen.php gesetzt.
