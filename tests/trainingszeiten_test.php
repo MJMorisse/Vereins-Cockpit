@@ -76,7 +76,20 @@ tz_test_pruefe('Liste trennt aktiv und archiviert (IS NULL / IS NOT NULL)', strp
 tz_test_pruefe('archivierte Zeit ist nicht aenderbar', strpos($kernQuelle, 'KERN_TZ_MELDUNG_ARCHIVIERT') !== false && strpos($kernQuelle, "if (\$vorher['zeit']['archiviert'])") !== false);
 tz_test_pruefe('Protokoll wird je Aenderung geschrieben (Funktion vorhanden und aufgerufen)', strpos($kernQuelle, 'function kern_trainingszeiten_protokoll_eintrag') !== false && substr_count($kernQuelle, 'kern_trainingszeiten_protokoll_eintrag(') >= 4);
 tz_test_pruefe('Protokoll-Insert ist Zeile auf kern_trainingszeiten_protokoll', strpos($kernQuelle, 'INSERT INTO kern_trainingszeiten_protokoll (') !== false);
-tz_test_pruefe('Anlegen, Aendern und Archivieren laufen je in einer Transaktion (commit je Pfad)', substr_count($kernQuelle, 'beginTransaction()') >= 4 && substr_count($kernQuelle, '$pdo->commit()') >= 4);
+// Je Vorgang: Funktion oeffnet genau eine Transaktion, schreibt die Protokollzeile vor dem commit und rollt im Fehlerfall zurueck.
+// Archivieren laeuft ueber kern_trainingszeiten_status_setzen (gemeinsame Funktion fuer Archivieren und Wiederherstellen).
+$rumpfVon = static function (string $name) use ($kernQuelle): string {
+    return preg_match('/function ' . $name . '\(.*?\n}\n/s', $kernQuelle, $m) === 1 ? $m[0] : '';
+};
+foreach (['kern_trainingszeiten_anlegen', 'kern_trainingszeiten_aendern', 'kern_trainingszeiten_status_setzen'] as $vorgang) {
+    $rumpf = $rumpfVon($vorgang);
+    tz_test_pruefe($vorgang . ': Transaktion, Protokoll vor commit, Rollback im Fehlerfall',
+        $rumpf !== ''
+        && substr_count($rumpf, 'beginTransaction()') === 1
+        && preg_match('/beginTransaction\(\).*kern_trainingszeiten_protokoll_eintrag\(.*\$pdo->commit\(\)/s', $rumpf) === 1
+        && substr_count($rumpf, '$pdo->commit()') === 1
+        && strpos($rumpf, 'rollBack()') !== false);
+}
 tz_test_pruefe('Protokoll-Eintrag steht zwischen Schreiben und commit (Anlegen)', preg_match('/INSERT INTO kern_trainingszeiten \(.*?kern_trainingszeiten_protokoll_eintrag\(.*?\$pdo->commit\(\);/s', $kernQuelle) === 1);
 
 // --- Schnittstellenvertrag ---
