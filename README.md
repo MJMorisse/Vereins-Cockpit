@@ -81,7 +81,7 @@ Impressum und Datenschutz sind bis zur Ersetzung klar markierte Platzhaltertexte
 
 1. **Aufraeumen Bausteine:** `web/basis/seiten.php` und `web/basis/vorlage.php` stehen befristet in `ERLAUBTE_EINSTIEGE` in `tests/sicherheit_test.php`. Grund: Agenten koennen keine Dateien loeschen. Geplant ist, die Bausteine nach `web/kern/basis/` zu verschieben und danach die Eintraege zu entfernen. Offen.
 2. **Protokoll-Anzeige:** Das Aenderungsprotokoll (Seitentexte und Personen) ist im Adminbereich noch nicht sichtbar (siehe Datenbankrechte oben).
-3. **Konzept:** Die Personenbasis ist in `docs/KONZEPT.md` (Abschnitt 4, 5.8) mit Vorschlaegen aus PR #92 eingetragen. Die Aufnahme der Seite `web/admin/personen.php` in Abschnitt 5.8 ist eine offene Entscheidung des Projektinhabers. Die Tabellenrechte fuer `vc_admin` sind noch nicht im Konzept eingetragen und werden vom Projektinhaber vergeben.
+3. **Konzept:** Die Personenbasis ist in `docs/KONZEPT.md` (Abschnitt 4, 5.8) mit Vorschlaegen aus PR #92 eingetragen. Die Aufnahme der Seite `web/admin/personen.php` in Abschnitt 5.8 ist eine offene Entscheidung des Projektinhabers. Die Tabellenrechte fuer `vc_admin` sind im Konzept (Abschnitt 9) festgelegt: SELECT, INSERT und UPDATE auf `kern_personen`, INSERT auf `kern_personen_protokoll`. Die Vergabe durch den Projektinhaber steht noch aus.
 4. **Personenbasis (PR #92):** Mitgliedsstatus-Werte, Kontaktregel und Dublettenregel sind vorlaeufig und vom Projektinhaber zu bestaetigen (siehe `docs/PERSONEN.md`). Die Adminseite ist noch nicht im Browser geprueft (Mobile 360 px, Tastatur, Fehlerzustaende). Datenbanktests fuer Anlegen, Bearbeiten, Dublettenablehnung und Protokoll fehlen.
 5. **Platzhalter:** Impressum und Datenschutz vor der Produktion ersetzen (siehe oben).
 
