@@ -14,8 +14,8 @@ require_once __DIR__ . '/mannschaften.php';
 
 const KERN_TZ_MELDUNG_SPEICHERN = 'Die Trainingszeit konnte nicht gespeichert werden.';
 const KERN_TZ_MELDUNG_NICHT_GEFUNDEN = 'Die Trainingszeit wurde nicht gefunden.';
-const KERN_TZ_MELDUNG_MANNSCHAFT = 'Die gew\u{00e4}hlte Mannschaft wurde nicht gefunden.';
-const KERN_TZ_MELDUNG_LESEN = 'Die Trainingszeiten k\u{00f6}nnen gerade nicht geladen werden. Bitte sp\u{00e4}ter erneut versuchen.';
+const KERN_TZ_MELDUNG_MANNSCHAFT = 'Die gewaehlte Mannschaft wurde nicht gefunden.';
+const KERN_TZ_MELDUNG_LESEN = 'Die Trainingszeiten koennen gerade nicht geladen werden. Bitte spaeter erneut versuchen.';
 
 const KERN_TZ_WOCHENTAGE = [
     1 => 'Montag', 2 => 'Dienstag', 3 => 'Mittwoch', 4 => 'Donnerstag',
@@ -74,7 +74,7 @@ function kern_trainingszeiten_pruefen(array $eingabe): array
         if (ctype_digit($mannschaftRoh) && (int) $mannschaftRoh > 0) {
             $mannschaftId = (int) $mannschaftRoh;
         } else {
-            $fehler[] = 'Die gew\u{00e4}hlte Mannschaft ist ungueltig.';
+            $fehler[] = 'Die gewaehlte Mannschaft ist ungueltig.';
         }
     }
 
@@ -117,21 +117,27 @@ function kern_trainingszeiten_ueberschneidungen(array $neu, array $bestehende, ?
     return $treffer;
 }
 
-/* Alle Trainingszeiten, sortiert. Zeiten als HH:MM. null = Lesefehler. */
+/* Zeile aus der Datenbank in das Ausgabeformat (Zeiten als HH:MM). */
+function kern_trainingszeiten_zeile(array $z): array
+{
+    return [
+        'id' => (int) $z['id'],
+        'wochentag' => (int) $z['wochentag'],
+        'beginn' => substr((string) $z['beginn'], 0, 5),
+        'ende' => substr((string) $z['ende'], 0, 5),
+        'ort' => (string) $z['ort'],
+        'mannschaft_id' => $z['mannschaft_id'] === null ? null : (int) $z['mannschaft_id'],
+    ];
+}
+
+/* Alle Trainingszeiten, sortiert. null = Lesefehler. */
 function kern_trainingszeiten_liste(): ?array
 {
     try {
         $zeilen = _kern_personen_verbindung()->query(
             'SELECT id, wochentag, beginn, ende, ort, mannschaft_id FROM kern_trainingszeiten ORDER BY wochentag, beginn, ende, ort, id'
         )->fetchAll();
-        return array_map(static fn (array $z): array => [
-            'id' => (int) $z['id'],
-            'wochentag' => (int) $z['wochentag'],
-            'beginn' => substr((string) $z['beginn'], 0, 5),
-            'ende' => substr((string) $z['ende'], 0, 5),
-            'ort' => (string) $z['ort'],
-            'mannschaft_id' => $z['mannschaft_id'] === null ? null : (int) $z['mannschaft_id'],
-        ], $zeilen);
+        return array_map(static fn (array $z): array => kern_trainingszeiten_zeile($z), $zeilen);
     } catch (Throwable $e) {
         error_log('VC Kern Trainingszeiten Liste: Lesefehler (Details nicht protokolliert).');
         return null;
@@ -150,26 +156,14 @@ function kern_trainingszeiten_lesen(int $id): array
         );
         $stmt->execute([$id]);
         $z = $stmt->fetch();
-        if ($z === false) {
-            return ['ok' => true, 'zeit' => null];
-        }
-        return ['ok' => true, 'zeit' => [
-            'id' => (int) $z['id'],
-            'wochentag' => (int) $z['wochentag'],
-            'beginn' => substr((string) $z['beginn'], 0, 5),
-            'ende' => substr((string) $z['ende'], 0, 5),
-            'ort' => (string) $z['ort'],
-            'mannschaft_id' => $z['mannschaft_id'] === null ? null : (int) $z['mannschaft_id'],
-        ]];
+        return ['ok' => true, 'zeit' => $z === false ? null : kern_trainingszeiten_zeile($z)];
     } catch (Throwable $e) {
         error_log('VC Kern Trainingszeiten Lesen: Lesefehler (Details nicht protokolliert).');
         return ['ok' => false, 'zeit' => null];
     }
 }
 
-/*
- * Warnliste fuer einen geplanten Wert. null = Pruefung gerade nicht moeglich (Lesefehler).
- */
+/* Warnliste fuer einen geplanten Wert. null = Pruefung gerade nicht moeglich (Lesefehler). */
 function kern_trainingszeiten_warnungen(array $wert, ?int $ausId): ?array
 {
     $liste = kern_trainingszeiten_liste();
