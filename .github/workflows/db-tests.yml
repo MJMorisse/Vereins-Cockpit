@@ -1,0 +1,96 @@
+name: Datenbanktests
+
+# Prueft die Kern-Schnittstellen gegen eine echte MariaDB in einem Wegwerf-Container.
+# Getrennt von php-lint.yml, weil diese Tests eine laufende Datenbank brauchen.
+# Die Tests liegen in tests/db/, damit die Schleife in php-lint.yml (tests/*.php)
+# sie nicht ohne Datenbank ausfuehrt.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  db-tests:
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root_nur_wegwerf
+          MARIADB_DATABASE: vc_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: PHP 8.3 einrichten
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mysqli
+
+      - name: mysql-Client bereitstellen
+        run: |
+          if ! command -v mysql > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq mysql-client || sudo apt-get install -y -qq mariadb-client
+          fi
+          mysql --version
+
+      - name: Testkonto in der Wegwerf-Datenbank anlegen
+        run: |
+          set -e
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root_nur_wegwerf --protocol=TCP -e "
+            CREATE DATABASE IF NOT EXISTS vc_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+            CREATE USER IF NOT EXISTS 'vc_test'@'%' IDENTIFIED BY 'vc_test_pw';
+            GRANT ALL PRIVILEGES ON vc_test.* TO 'vc_test'@'%';
+            FLUSH PRIVILEGES;"
+          echo 'Testkonto bereit.'
+
+      - name: Vorhandensein der Tests pruefen
+        run: |
+          if ! ls tests/db/*.php > /dev/null 2>&1; then
+            echo 'FEHLER: keine Datenbanktests unter tests/db/ gefunden.'
+            exit 1
+          fi
+          ls tests/db/*.php
+
+      # Alle Tests laufen, auch wenn einer fehlschlaegt. Am Ende eine Zusammenfassung
+      # und Exit 1, sobald mindestens ein Test fehlgeschlagen ist.
+      - name: Datenbanktests ausfuehren
+        env:
+          VC_TEST_DB_HOST: 127.0.0.1
+          VC_TEST_DB_NAME: vc_test
+          VC_TEST_DB_USER: vc_test
+          VC_TEST_DB_PASS: vc_test_pw
+        run: |
+          gesamt=0
+          fehler=0
+          fehlgeschlagen=""
+          for t in tests/db/*.php; do
+            [ -f "$t" ] || continue
+            gesamt=$((gesamt + 1))
+            echo "Test: $t"
+            if php "$t"; then
+              echo "BESTANDEN: $t"
+            else
+              echo "FEHLGESCHLAGEN: $t"
+              fehler=$((fehler + 1))
+              fehlgeschlagen="$fehlgeschlagen $t"
+            fi
+          done
+          echo '----------------------------------------------'
+          echo "Tests insgesamt: $gesamt, fehlgeschlagen: $fehler"
+          if [ "$fehler" -ne 0 ]; then
+            echo "Fehlgeschlagene Tests:$fehlgeschlagen"
+            exit 1
+          fi
+          echo 'Alle Datenbanktests bestanden.'
