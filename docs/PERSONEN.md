@@ -1,0 +1,98 @@
+# Personenverwaltung im Adminbereich
+
+Stand: Pull Request #92 (Branch `umsetzung/1221700413540613-personenbasis`, Aufgabe M2-03a, Asana-GID 1221700413540613). Der PR ist noch nicht in `main`. Verbindlich ist `docs/KONZEPT.md`.
+
+**Status der Dokumentation:** Die Seite ist umgesetzt, aber noch nicht im Browser geprueft. Die Datenbanktests fehlen. Die Aufnahme der Seite in Konzept 5.8 ist eine offene Entscheidung des Projektinhabers.
+
+## 1. Seitenbeschreibung
+
+**Seite:** `web/admin/personen.php` (Link "Personen pflegen" auf der Uebersicht `web/admin/index.php`)
+
+**Zweck:** Der Vereins-Administrator legt Personen an, aendert ihre Angaben und setzt den Mitgliedsstatus. Die Seite ist Teil der Personenbasis, deren Eigentuemer der Kern ist (Konzept Abschnitt 4). Die Seite fuehrt kein SQL aus. Lesen und Schreiben laufen ausschliesslich ueber die Kern-Schnittstelle `web/kern/personen.php`.
+
+**Zugang:** Nur nach Anmeldung im Adminbereich. Schreibende Aktionen pruefen zusaetzlich ein CSRF-Token. Die Seite funktioniert ohne JavaScript.
+
+**Ansichten:**
+
+- **Liste:** alle Personen, sortiert nach Nachname und Vorname. Je Person stehen Name, Mitgliedsstatus, E-Mail und Telefon (sonst "keine E-Mail" bzw. "kein Telefon"). Ein Klick auf den Namen oeffnet die Bearbeiten-Ansicht. Ist noch keine Person erfasst, erscheint der Hinweis "Noch keine Personen erfasst". Kann die Liste nicht geladen werden, erscheint eine Fehlermeldung.
+- **Person anlegen:** leeres Formular.
+- **Person bearbeiten:** Formular mit den gespeicherten Werten.
+
+**Felder:**
+
+| Feld | Pflicht | Hinweise |
+|---|---|---|
+| Vorname | ja | hoechstens 100 Zeichen |
+| Nachname | ja | hoechstens 100 Zeichen |
+| E-Mail | nein, aber mindestens E-Mail oder Telefon | gueltige Adresse, hoechstens 254 Zeichen |
+| Telefon | nein, aber mindestens E-Mail oder Telefon | hoechstens 30 Zeichen; nur Ziffern, Leerzeichen, `+`, `-`, `/`, `(` und `)`; mindestens 6 Ziffern |
+| Mitgliedsstatus | ja | Auswahlliste, siehe unten |
+
+**Pflichtfelder:** Vorname, Nachname und Mitgliedsstatus. Dazu kommt die Kontaktregel: Mindestens E-Mail oder Telefon muss angegeben sein. Fehlt eine Angabe, nennt die Seite die Felder im Fehlerkasten oben. Es wird nichts gespeichert.
+
+**Mitgliedsstatus-Werte (vorlaeufig):** `aktiv`, `passiv`, `ruhend`, `ausgetreten`. Die Werte sind eine Vorgabe aus der Umsetzung. Der Projektinhaber muss sie bestaetigen oder ersetzen. Es gibt keine Loeschfunktion. Fuer Personen, die nicht mehr Mitglied sind, ist der Status `ausgetreten` vorgesehen (vorlaeufig, siehe oben).
+
+**Dublettenmeldung:** Eine Person ist eindeutig durch Vor- und Nachname. Gross-/Kleinschreibung und Leerzeichen am Rand spielen keine Rolle. Gibt es schon eine Person mit gleichem Vor- und Nachnamen, lehnt die Seite das Anlegen ab. Die Meldung lautet: "Diese Person ist schon erfasst (gleicher Vor- und Nachname). Bitte die vorhandene Person bearbeiten." Die Ablehnung wird auch beim Speichern einer Aenderung gemeldet, wenn der neue Name schon vergeben ist. Die Dublette wird nicht angelegt und nicht ueberschrieben. Es gibt keine Bestaetigung "trotzdem anlegen". Die Pruefung erfolgt zweimal: vorab in der Kern-Schnittstelle und in der Datenbank (eindeutiger Schluessel).
+
+**Stand-Pruefung beim gleichzeitigen Bearbeiten:** Beim Oeffnen merkt sich die Seite den Stand jedes Feldes. Beim Speichern schreibt die Seite nur Felder, die der Benutzer veraendert hat. Nur diese Felder werden gegen den aktuellen Stand in der Datenbank geprueft. Weicht der aktuelle Wert eines dieser Felder ab, wird nichts gespeichert. Die Meldung lautet: "Die Person wurde inzwischen von jemand anderem geaendert. Bitte pruefen und erneut speichern." Die eigenen Eingaben bleiben sichtbar. Der Stand wird auf den aktuellen Wert gesetzt, damit ein erneutes Speichern die Eingaben gegen den neuen Stand prueft. Felder, die jemand anderes geaendert hat und die Sie nicht veraendert haben, fuehren nicht zu einem Konflikt.
+
+**Aenderungsprotokoll:** Jede Aenderung schreibt je geaendertem Feld eine Zeile in `kern_personen_protokoll` (wer, wann, alter und neuer Wert). Das geschieht in derselben Transaktion wie die Aenderung. Beim Anlegen steht bei jedem Feld der alte Wert leer. Die Protokollanzeige im Adminbereich ist noch nicht umgesetzt.
+
+**Hinweise zur Anzeige:** Die Liste zeigt Mitgliedsstatus und Kontaktangaben. Die Oberflaeche ist fuer 360 px Breite noch nicht geprueft.
+
+## 2. Anleitung fuer den Vereins-Administrator
+
+**Anmelden:** Im Adminbereich anmelden und in der Uebersicht den Link "Personen pflegen" waehlen.
+
+**Person anlegen:**
+
+1. In der Liste "Person anlegen" waehlen.
+2. Vorname, Nachname und Mitgliedsstatus eintragen.
+3. E-Mail oder Telefon (oder beides) eintragen.
+4. "Person anlegen" waehlen.
+5. Bei Erfolg erscheint die Bearbeiten-Ansicht mit dem Hinweis "Die Person wurde gespeichert."
+
+**Person bearbeiten:**
+
+1. In der Liste den Namen der Person waehlen.
+2. Die Angaben aendern.
+3. "Aenderungen speichern" waehlen.
+4. Wurde nichts geaendert, erscheint der Hinweis "Es gab keine Aenderung, daher wurde nichts gespeichert."
+
+**Mitgliedsstatus setzen:** Im Bearbeiten-Formular das Feld "Mitgliedsstatus" aendern und speichern. Es gibt keine eigene Aktion dafuer.
+
+**Dublettenmeldung ("schon erfasst"):**
+
+1. Nichts wird angelegt. Die Meldung ist keine Fehlfunktion.
+2. In der Liste nach der Person suchen. Die Liste ist nach Nachname sortiert.
+3. Ist es dieselbe Person: die vorhandene Person bearbeiten, statt eine neue anzulegen.
+4. Ist es eine andere Person mit gleichem Vor- und Nachnamen: Die Seite kann beide nicht erfassen, weil das Geburtsdatum nicht Teil des Datensatzes ist. Den Eintrag nicht durch veraenderte Schreibweise umgehen. Die Frage an den Projektinhaber richten (offener Punkt, siehe unten).
+
+**Meldung "wurde inzwischen von jemand anderem geaendert":** Eingaben pruefen, gegebenenfalls korrigieren und erneut speichern.
+
+**Meldung "Die Personen koennen gerade nicht geladen werden":** Die Datenbank ist voruebergehend nicht erreichbar. Spaeter erneut versuchen. Hilft das nicht, den Betreiber informieren.
+
+## 3. Datenbankrechte (vom Projektinhaber zu vergeben)
+
+Die Rechte vergibt der Projektinhaber. Kein Agent und keine Anleitung vergibt Datenbankrechte.
+
+- `vc_admin`: `SELECT`, `INSERT`, `UPDATE` auf `kern_personen`
+- `vc_admin`: `INSERT` auf `kern_personen_protokoll`
+
+Ein Leserecht auf `kern_personen_protokoll` ist nicht Teil dieses Pull Requests. Ohne diese Rechte schlagen Anlegen und Bearbeiten fehl. Die Seite zeigt dann nur eine allgemeine Meldung; Details werden im Browser nicht angezeigt.
+
+## 4. Ruecknahme der Migrationen
+
+Die Migrationen `db/migrations/0007_personen.sql` und `db/migrations/0008_personen_protokoll.sql` enthalten kein Zuruecksetzen. Die Rueckgabe erfolgt manuell durch den Betreiber, nur bei Bedarf, in dieser Reihenfolge: zuerst `DROP TABLE kern_personen_protokoll;`, danach `DROP TABLE kern_personen;`. Das Loeschen ist Sache des Projektinhabers und nicht Teil der Migrationen.
+
+## 5. Offene Punkte
+
+1. Mitgliedsstatus-Werte (`aktiv`, `passiv`, `ruhend`, `ausgetreten`) bestaetigen oder ersetzen.
+2. Kontaktregel bestaetigen: Vorname und Nachname Pflicht, mindestens E-Mail oder Telefon (Vereinsangaben-Entscheid vom 17.12.2026).
+3. Dublettenregel bestaetigen: gleicher Vor- und Nachname (ohne Gross-/Kleinschreibung) gilt als dieselbe Person. Offen ist der Umgang mit zwei verschiedenen Personen mit gleichem Namen.
+4. Aufnahme der Seite in Konzept 5.8 (Zugriffsschutz) entscheiden.
+5. Datenbankrechte fuer `vc_admin` vergeben (Abschnitt 3).
+6. Seite im Browser pruefen: 360 px, Tastaturbedienung, Fehlerzustaende. Noch nicht geprueft.
+7. Datenbanktests fuer Anlegen, Bearbeiten, Dublettenablehnung und Protokolleintrag. Noch nicht vorhanden.
+8. Protokollanzeige im Adminbereich (Teilschritt M2-03c).
+9. Verknuepfungen zu Personen (Teilschritt M2-03b).
