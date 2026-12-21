@@ -5,9 +5,10 @@ declare(strict_types=1);
  * Datenbanktests Trainingszeiten (M2-03c). Eigentuemer: Kern.
  * Aufruf: php tests/db/trainingszeiten_db_test.php
  * Pflicht-Umgebungsvariablen: VC_TEST_DB_HOST, VC_TEST_DB_NAME, VC_TEST_DB_USER, VC_TEST_DB_PASS.
- * Die Datenbank muss leer sein (Wegwerf-Datenbank). Der Test wendet db/migrations/ in Dateinamen-Reihenfolge an
- * (0001 bis 0011) und bricht ab, wenn bereits Tabellen existieren. Er loescht nichts und legt nur einen Trigger an,
- * der beim Test-Fehlerfall das Protokoll blockiert; der Trigger wird am Ende wieder entfernt.
+ * Voraussetzung: eine Test-Datenbank (Name enthaelt "test"). Ist das Trainingszeiten-Schema schon da (z. B. von
+ * personen_db_test.php im selben Lauf), leert der Test nur seine beiden Tabellen kern_trainingszeiten_protokoll und
+ * kern_trainingszeiten. Fehlt das Schema, wendet er db/migrations/ in Dateinamen-Reihenfolge an. Andere Tabellen ohne
+ * dieses Schema lassen den Test abbrechen. Er legt nur einen Trigger an, der das Protokoll blockiert, und entfernt ihn am Ende.
  * Nur erfundene Beispieldaten. Zugangsdaten werden weder im Code noch in der Ausgabe gezeigt.
  * Nicht hier pruefbar: Rechte von vc_admin (Vergabe durch den Projektinhaber, Pruefung nur auf Staging).
  */
@@ -61,11 +62,25 @@ function tzdb_konfig_entfernen(string $ordner): void
     @rmdir($ordner);
 }
 
-function tzdb_migrationen(PDO $pdo, string $ordner): int
+/*
+ * Bereitet die Datenbank vor. Schema vorhanden: nur die Trainingszeiten-Tabellen werden geleert (kein anderer Inhalt).
+ * Kein Schema und leere Datenbank: Migrationen anwenden. Andere Tabellen ohne Schema: Abbruch.
+ */
+function tzdb_vorbereiten(PDO $pdo, string $ordner): string
 {
+    $name = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
+    if (stripos($name, 'test') === false) {
+        throw new RuntimeException('Der Test laeuft nur auf einer Test-Datenbank (Name muss "test" enthalten).');
+    }
+    $schema = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kern_trainingszeiten'")->fetchColumn();
+    if ($schema === 1) {
+        $pdo->exec('DELETE FROM kern_trainingszeiten_protokoll');
+        $pdo->exec('DELETE FROM kern_trainingszeiten');
+        return 'Trainingszeiten-Schema vorhanden, Tabellen fuer den Test geleert.';
+    }
     $tabellen = (int) $pdo->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()')->fetchColumn();
     if ($tabellen > 0) {
-        throw new RuntimeException('Die Datenbank ist nicht leer. Der Test braucht eine leere Wegwerf-Datenbank.');
+        throw new RuntimeException('Die Datenbank enthaelt Tabellen, aber kein Trainingszeiten-Schema. Der Test braucht eine leere oder vorbereitete Test-Datenbank.');
     }
     $dateien = glob($ordner . '/*.sql') ?: [];
     sort($dateien, SORT_STRING);
@@ -76,7 +91,7 @@ function tzdb_migrationen(PDO $pdo, string $ordner): int
         }
         $pdo->exec($inhalt);
     }
-    return count($dateien);
+    return 'Migrationen angewendet: ' . count($dateien) . ' Dateien.';
 }
 
 function tzdb_zeilen(PDO $pdo, int $id): int
@@ -118,11 +133,12 @@ try {
         $zugang['VC_TEST_DB_PASS'],
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]
     );
-    echo 'Migrationen angewendet: ' . tzdb_migrationen($pdo, $repo . '/db/migrations') . " Dateien.\n";
+    echo tzdb_vorbereiten($pdo, $repo . '/db/migrations') . "\n";
     $konfigOrdner = tzdb_konfig_ordner($zugang['VC_TEST_DB_HOST'], $zugang['VC_TEST_DB_NAME'], $zugang['VC_TEST_DB_USER'], $zugang['VC_TEST_DB_PASS']);
     putenv('VC_CONFIG_DIR=' . $konfigOrdner);
 } catch (Throwable $e) {
-    fwrite(STDERR, 'ABBRUCH beim Vorbereiten: ' . get_class($e) . "\n");
+    $grund = $e instanceof RuntimeException ? $e->getMessage() : 'Datenbankfehler, Code ' . (string) $e->getCode();
+    fwrite(STDERR, 'ABBRUCH beim Vorbereiten: ' . get_class($e) . ': ' . $grund . "\n");
     if ($konfigOrdner !== null) {
         tzdb_konfig_entfernen($konfigOrdner);
     }
@@ -140,7 +156,9 @@ $ergebnisse[] = tzdb_fall('Anlegen speichert und Protokoll hat je Feld eine Zeil
     $id = (int) $r['id'];
     tzdb_pruefe(tzdb_zeilen($pdo, $id) === 1, 'Zeile nicht in der Datenbank');
     $p = tzdb_protokoll($pdo, $id);
-    tzdb_pruefe(count($p) === 5, 'Erwartet 5 Protokollzeilen, gefunden: ' . count($p));
+    $felder = array_map(static fn (array $z): string => (string) $z['feld'], $p);
+    sort($felder);
+    tzdb_pruefe($felder === ['beginn', 'ende', 'mannschaft_id', 'ort', 'wochentag'], 'Protokollfelder beim Anlegen weichen ab: ' . implode(', ', $felder));
     foreach ($p as $z) {
         tzdb_pruefe($z['alter_wert'] === null && $z['benutzer'] === 'Testkonto', 'Protokollzeile beim Anlegen fehlerhaft');
     }
@@ -199,15 +217,27 @@ $ergebnisse[] = tzdb_fall('Wiederherstellen: wieder aktiv, Protokoll', function 
     tzdb_pruefe($letzte['alter_wert'] === 'archiviert' && $letzte['neuer_wert'] === 'aktiv', 'Protokoll zum Wiederherstellen fehlt');
 });
 
-$ergebnisse[] = tzdb_fall('Protokoll in derselben Transaktion: schlaegt das Protokoll fehl, entsteht keine Trainingszeit', function () use ($pdo, $basis): void {
+$ergebnisse[] = tzdb_fall('Protokoll in derselben Transaktion: schlaegt das Protokoll fehl, bleibt jede Aenderung aus (Anlegen, Aendern, Archivieren)', function () use ($pdo, $basis): void {
+    $vorlage = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Transaktionsvorlage']), 'Testkonto');
+    tzdb_pruefe($vorlage['ok'] === true, 'Vorbereitung fehlgeschlagen');
+    $id = (int) $vorlage['id'];
     $pdo->exec("CREATE TRIGGER tzdb_protokoll_blockieren BEFORE INSERT ON kern_trainingszeiten_protokoll FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Test: Protokoll blockiert'");
     try {
-        $ort = 'Transaktionshalle';
-        $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => $ort]), 'Testkonto');
-        tzdb_pruefe($r['ok'] === false, 'Anlegen ist trotz fehlgeschlagenem Protokoll gelungen');
+        $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Transaktionshalle']), 'Testkonto');
+        tzdb_pruefe($r['ok'] === false, 'Anlegen gelingt trotz blockiertem Protokoll');
         $s = $pdo->prepare('SELECT COUNT(*) FROM kern_trainingszeiten WHERE ort = ?');
-        $s->execute([$ort]);
-        tzdb_pruefe((int) $s->fetchColumn() === 0, 'Trainingszeit ohne Protokoll gespeichert (Transaktion nicht gemeinsam)');
+        $s->execute(['Transaktionshalle']);
+        tzdb_pruefe((int) $s->fetchColumn() === 0, 'Anlegen: Trainingszeit ohne Protokoll gespeichert');
+
+        $a = kern_trainingszeiten_aendern($id, array_merge($basis, ['ort' => 'Geaendert']), 'Testkonto');
+        tzdb_pruefe($a['ok'] === false, 'Aendern gelingt trotz blockiertem Protokoll');
+        $s = $pdo->prepare('SELECT ort FROM kern_trainingszeiten WHERE id = ?');
+        $s->execute([$id]);
+        tzdb_pruefe($s->fetchColumn() === 'Transaktionsvorlage', 'Aendern: Aenderung ohne Protokoll gespeichert');
+
+        $ar = kern_trainingszeiten_archivieren($id, 'Testkonto');
+        tzdb_pruefe($ar['ok'] === false, 'Archivieren gelingt trotz blockiertem Protokoll');
+        tzdb_pruefe($pdo->query('SELECT archiviert_am IS NULL FROM kern_trainingszeiten WHERE id = ' . $id)->fetchColumn() == 1, 'Archivieren: Archivstatus ohne Protokoll gesetzt');
     } finally {
         $pdo->exec('DROP TRIGGER IF EXISTS tzdb_protokoll_blockieren');
     }
