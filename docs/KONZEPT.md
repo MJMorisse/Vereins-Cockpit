@@ -88,8 +88,8 @@ Abschnitt 3 beschreibt die **Produktmodule** der Plattform. Für die Abarbeitung
 | Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben. Pipeline-Betriebsdaten stehen außerhalb des Eigentümer-Registers, weil sie keinem Modul gehören. |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
-| Mannschaft | Kern (Entscheidung 21.12.2026) | Sichten und Bearbeitung über `web/kern/mannschaften.php`. Kader und Spielerangaben gehören der Mannschaftsverwaltung (M5-02). |
-| Zuordnung Person zu Mannschaft (Tabelle `kern_mannschaften_personen`) | Kern (Entscheidung 21.12.2026) | Sichten und Bearbeitung über `web/kern/mannschaften.php`. Kader und Spielerangaben gehören der Mannschaftsverwaltung (M5-02). |
+| Mannschaft | Kern (Entscheidung 21.12.2026) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung, Mannschaftsverwaltung (ergänzt Kader und Spielerangaben in eigenen Tabellen), öffentliche Seiten (M4-05). Lesen und Schreiben nur über `web/kern/mannschaften.php`. |
+| Zuordnung Person zu Mannschaft (Tabelle `kern_mannschaften_personen`) | Kern (Entscheidung 21.12.2026) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung, Mannschaftsverwaltung, öffentliche Seiten (M4-05). Lesen und Schreiben nur über `web/kern/mannschaften.php`. |
 | Trainingszeit (Wochentag, Uhrzeit, Ort) | Kern | Mannschaften, Platzverwaltung, Trainingsverwaltung |
 | Trainingsplanung (Serien, Trainer, Anwesenheit) | Trainingsverwaltung | Mannschaften, Dashboard |
 | Platz/Halle und Belegung | Platzverwaltung | Trainingsverwaltung, Events |
