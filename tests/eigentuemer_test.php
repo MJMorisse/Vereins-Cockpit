@@ -52,6 +52,12 @@ const TABELLEN_EIGENTUEMER = [
     'kern_personen' => 'Kern',
     // M2-03a, Konzept Abschnitt 4 und 5.4 (Aenderungsprotokoll der Personenbasis). Besitzer wie kern_personen: Kern.
     'kern_personen_protokoll' => 'Kern',
+    // M2-03b, Konzept Abschnitt 4 (Zeile "Mannschaft"): Kern, VORLAEUFIG. Abschnitt 4 nennt Mannschaftsverwaltung;
+    // Abschnitt 2 Punkt 2 (Grunddaten gehoeren zum Kern) ist die Grundlage. Entscheidung offen beim Projektinhaber.
+    // Schreibweg: web/kern/mannschaften.php.
+    'kern_mannschaften' => 'Kern',
+    // M2-03b, wie kern_mannschaften (Zuordnung Person zu Mannschaft, nur Verweise auf kern_personen). Entscheidung offen wie oben.
+    'kern_mannschaften_personen' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.
