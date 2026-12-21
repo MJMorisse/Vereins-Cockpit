@@ -2,7 +2,7 @@
 
 Stand: Pull Request #92 (Branch `umsetzung/1221700413540613-personenbasis`, Aufgabe M2-03a, Asana-GID 1221700413540613). Der PR ist noch nicht in `main`. Verbindlich ist `docs/KONZEPT.md`.
 
-**Status der Dokumentation:** Die Seite ist umgesetzt, aber noch nicht im Browser geprueft. Die Datenbanktests fehlen. Die Aufnahme der Seite in Konzept 5.8 ist eine offene Entscheidung des Projektinhabers.
+**Status der Dokumentation:** Die Seite ist umgesetzt, aber noch nicht im Browser geprueft. Die Datenbanktests fehlen. Die Aufnahme der Seite in Konzept 5.8 ist entschieden (21.12.2026, Projektinhaber).
 
 ## 1. Seitenbeschreibung
 
@@ -30,9 +30,11 @@ Stand: Pull Request #92 (Branch `umsetzung/1221700413540613-personenbasis`, Aufg
 
 **Pflichtfelder:** Vorname, Nachname und Mitgliedsstatus. Dazu kommt die Kontaktregel: Mindestens E-Mail oder Telefon muss angegeben sein. Fehlt eine Angabe, nennt die Seite die Felder im Fehlerkasten oben. Es wird nichts gespeichert.
 
-**Mitgliedsstatus-Werte (vorlaeufig):** `aktiv`, `passiv`, `ruhend`, `ausgetreten`. Die Werte sind eine Vorgabe aus der Umsetzung. Der Projektinhaber muss sie bestaetigen oder ersetzen. Es gibt keine Loeschfunktion. Fuer Personen, die nicht mehr Mitglied sind, ist der Status `ausgetreten` vorgesehen (vorlaeufig, siehe oben).
+**Mitgliedsstatus-Werte (bestaetigt durch den Projektinhaber am 21.12.2026):** `aktiv`, `passiv`, `ruhend`, `ausgetreten`. Es gibt keine Loeschfunktion. Fuer Personen, die nicht mehr Mitglied sind, ist der Status `ausgetreten` vorgesehen.
 
 **Dublettenmeldung:** Eine Person ist eindeutig durch Vor- und Nachname. Gross-/Kleinschreibung und Leerzeichen am Rand spielen keine Rolle. Gibt es schon eine Person mit gleichem Vor- und Nachnamen, lehnt die Seite das Anlegen ab. Die Meldung lautet: "Diese Person ist schon erfasst (gleicher Vor- und Nachname). Bitte die vorhandene Person bearbeiten." Die Ablehnung wird auch beim Speichern einer Aenderung gemeldet, wenn der neue Name schon vergeben ist. Die Dublette wird nicht angelegt und nicht ueberschrieben. Es gibt keine Bestaetigung "trotzdem anlegen". Die Pruefung erfolgt zweimal: vorab in der Kern-Schnittstelle und in der Datenbank (eindeutiger Schluessel).
+
+**Grenze der Dublettenregel (bestaetigt am 21.12.2026):** Zwei verschiedene Personen mit gleichem Vor- und Nachnamen koennen derzeit nicht angelegt werden. Das Geburtsdatum ist nicht Teil des Datensatzes. Die Regel gilt ausdruecklich so, wie sie ist; der Umgang mit solchen Faellen ist offen.
 
 **Stand-Pruefung beim gleichzeitigen Bearbeiten:** Beim Oeffnen merkt sich die Seite den Stand jedes Feldes. Beim Speichern schreibt die Seite nur Felder, die der Benutzer veraendert hat. Nur diese Felder werden gegen den aktuellen Stand in der Datenbank geprueft. Weicht der aktuelle Wert eines dieser Felder ab, wird nichts gespeichert. Die Meldung lautet: "Die Person wurde inzwischen von jemand anderem geaendert. Bitte pruefen und erneut speichern." Die eigenen Eingaben bleiben sichtbar. Der Stand wird auf den aktuellen Wert gesetzt, damit ein erneutes Speichern die Eingaben gegen den neuen Stand prueft. Felder, die jemand anderes geaendert hat und die Sie nicht veraendert haben, fuehren nicht zu einem Konflikt.
 
@@ -87,12 +89,13 @@ Die Migrationen `db/migrations/0007_personen.sql` und `db/migrations/0008_person
 
 ## 5. Offene Punkte
 
-1. Mitgliedsstatus-Werte (`aktiv`, `passiv`, `ruhend`, `ausgetreten`) bestaetigen oder ersetzen.
+1. ~~Mitgliedsstatus-Werte bestaetigen~~ **Entschieden am 21.12.2026:** `aktiv`, `passiv`, `ruhend`, `ausgetreten` (bestaetigt).
 2. Kontaktregel bestaetigen: Vorname und Nachname Pflicht, mindestens E-Mail oder Telefon (Vereinsangaben-Entscheid vom 17.12.2026).
-3. Dublettenregel bestaetigen: gleicher Vor- und Nachname (ohne Gross-/Kleinschreibung) gilt als dieselbe Person. Offen ist der Umgang mit zwei verschiedenen Personen mit gleichem Namen.
-4. Aufnahme der Seite in Konzept 5.8 (Zugriffsschutz) entscheiden.
+3. ~~Dublettenregel bestaetigen~~ **Entschieden am 21.12.2026:** gleicher Vor- und Nachname (ohne Gross-/Kleinschreibung) gilt als dieselbe Person. Grenze: zwei verschiedene Personen mit gleichem Namen koennen derzeit nicht angelegt werden (Abschnitt 1, Dublettenmeldung).
+4. ~~Aufnahme der Seite in Konzept 5.8 (Zugriffsschutz) entscheiden~~ **Entschieden am 21.12.2026:** nur nach Anmeldung erreichbar.
 5. Datenbankrechte fuer `vc_admin` vergeben (Abschnitt 3).
 6. Seite im Browser pruefen: 360 px, Tastaturbedienung, Fehlerzustaende. Noch nicht geprueft.
-7. Datenbanktests fuer Anlegen, Bearbeiten, Dublettenablehnung und Protokolleintrag. Noch nicht vorhanden.
+7. Datenbanktests fuer Anlegen, Bearbeiten, Dublettenablehnung, Protokolleintrag und Stand-Pruefung. Noch nicht vorhanden (siehe Pull Request #92, Kommentar).
 8. Protokollanzeige im Adminbereich (Teilschritt M2-03c).
 9. Verknuepfungen zu Personen (Teilschritt M2-03b).
+10. Kontaktregel bestaetigen ist mit Entscheidung vom 21.12.2026 nicht erledigt (siehe Punkt 2). Offen bleibt auch der Umgang mit zwei verschiedenen Personen mit gleichem Namen (Punkt 3, Grenze).
