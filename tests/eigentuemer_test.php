@@ -48,6 +48,10 @@ const TABELLEN_EIGENTUEMER = [
     'kern_seitentexte_protokoll' => 'Kern',
     // M2-02, Konzept Abschnitt 5.4 (Aenderungsprotokoll der Adminkonten). Besitzer wie kern_admin_benutzer: Kern.
     'kern_admin_benutzer_protokoll' => 'Kern',
+    // M2-03a, Konzept Abschnitt 4 (Zeile Personenbasis): Kern. Schreibweg: web/kern/personen.php.
+    'kern_personen' => 'Kern',
+    // M2-03a, Konzept Abschnitt 4 und 5.4 (Aenderungsprotokoll der Personenbasis). Besitzer wie kern_personen: Kern.
+    'kern_personen_protokoll' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.

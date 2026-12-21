@@ -24,6 +24,7 @@ header('Cache-Control: no-store');
 <p><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, höchstens 2 MB)</p>
 <p><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</p>
 <p><a href="aktuelles.php">Aktuelles pflegen</a> (anlegen, ändern, löschen, veröffentlichen)</p>
+<p><a href="personen.php">Personen pflegen</a> (Name, Kontakt, Mitgliedsstatus)</p>
 <p><a href="benutzer.php">Benutzer verwalten</a> (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)</p>
 <form method="post" action="logout.php">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
