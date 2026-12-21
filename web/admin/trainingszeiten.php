@@ -4,8 +4,8 @@ declare(strict_types=1);
 /*
  * Adminseite Trainingszeiten (M2-03c). Nur nach Anmeldung, mit CSRF-Pruefung.
  * Kein SQL hier: Lesen und Schreiben ausschliesslich ueber web/kern/trainingszeiten.php (Konzept 5.1, 5.2).
+ * Kein Loeschen: Zeiten werden archiviert und bei Bedarf wiederhergestellt. Archivierte Zeiten stehen im Filter "archiviert" und sind nur lesbar.
  * Funktioniert ohne JavaScript; Fehler, Warnungen und Leerzustaende stehen im HTML.
- * Loeschen nur nach ausdruecklicher Bestaetigung (Kaestchen).
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/trainingszeiten.php';
@@ -20,10 +20,11 @@ function tz_post_text(string $schluessel): string
     return is_string($_POST[$schluessel] ?? null) ? $_POST[$schluessel] : '';
 }
 
-$benutzer = vc_admin_angemeldet();
-if ($benutzer === null) {
+$angemeldet = vc_admin_angemeldet();
+if ($angemeldet === null) {
     vc_admin_weiterleiten('login.php');
 }
+$benutzerName = is_string($angemeldet) ? $angemeldet : '';
 $token = vc_admin_csrf_token();
 
 $leer = ['wochentag' => '', 'beginn' => '', 'ende' => '', 'ort' => '', 'mannschaft_id' => ''];
@@ -49,13 +50,12 @@ if ($methode === 'POST') {
         'mannschaft_id' => tz_post_text('mannschaft_id'),
     ];
     $id = $postId;
-    $bestaetigt = tz_post_text('bestaetigt') === '1';
 
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
         $ansicht = $postId > 0 ? 'detail' : 'neu';
     } elseif ($aktion === 'anlegen') {
-        $ergebnis = kern_trainingszeiten_anlegen($form);
+        $ergebnis = kern_trainingszeiten_anlegen($form, $benutzerName);
         if ($ergebnis['ok']) {
             $hinweis = 'Die Trainingszeit wurde angelegt.';
             $warnungen = $ergebnis['warnungen'];
@@ -67,7 +67,7 @@ if ($methode === 'POST') {
             $ansicht = 'neu';
         }
     } elseif ($postId > 0 && $aktion === 'aendern') {
-        $ergebnis = kern_trainingszeiten_aendern($postId, $form);
+        $ergebnis = kern_trainingszeiten_aendern($postId, $form, $benutzerName);
         if ($ergebnis['ok']) {
             $hinweis = 'Die Trainingszeit wurde geaendert.';
             $warnungen = $ergebnis['warnungen'];
@@ -78,20 +78,21 @@ if ($methode === 'POST') {
             $meldungen = $ergebnis['fehler'];
             $ansicht = 'detail';
         }
-    } elseif ($postId > 0 && $aktion === 'loeschen') {
-        if (!$bestaetigt) {
-            $meldungen[] = 'Bitte bestaetigen Sie das endgueltige Loeschen mit dem Kaestchen.';
-            $ansicht = 'detail';
+    } elseif ($postId > 0 && ($aktion === 'archivieren' || $aktion === 'wiederherstellen')) {
+        if ($aktion === 'archivieren') {
+            $ergebnis = kern_trainingszeiten_archivieren($postId, $benutzerName);
+            $erfolg = 'Die Trainingszeit wurde archiviert. Sie steht jetzt im Filter "archiviert".';
         } else {
-            $ergebnis = kern_trainingszeiten_loeschen($postId);
-            if ($ergebnis['ok']) {
-                $hinweis = 'Die Trainingszeit wurde geloescht.';
-                $form = $leer;
-                $ansicht = 'liste';
-            } else {
-                $meldungen = $ergebnis['fehler'];
-                $ansicht = 'detail';
-            }
+            $ergebnis = kern_trainingszeiten_wiederherstellen($postId, $benutzerName);
+            $erfolg = 'Die Trainingszeit wurde wiederhergestellt.';
+        }
+        if ($ergebnis['ok']) {
+            $hinweis = $erfolg;
+            $form = $leer;
+            $ansicht = 'liste';
+        } else {
+            $meldungen = $ergebnis['fehler'];
+            $ansicht = 'detail';
         }
     } else {
         $meldungen[] = 'Diese Aktion ist nicht bekannt.';
@@ -99,9 +100,12 @@ if ($methode === 'POST') {
     }
 } else {
     $getAktion = is_string($_GET['aktion'] ?? null) ? $_GET['aktion'] : '';
+    $getAnsicht = is_string($_GET['ansicht'] ?? null) ? $_GET['ansicht'] : '';
     $getId = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
     if ($getAktion === 'neu') {
         $ansicht = 'neu';
+    } elseif ($getAnsicht === 'archiviert') {
+        $ansicht = 'archiv';
     } elseif ($getId !== '' && ctype_digit($getId) && (int) $getId > 0) {
         $id = (int) $getId;
         $ansicht = 'detail';
@@ -116,8 +120,8 @@ foreach ($mannschaften as $m) {
     $mannschaftNamen[(int) $m['id']] = (string) $m['name'];
 }
 
-if ($ansicht === 'liste') {
-    $geladen = kern_trainingszeiten_liste();
+if ($ansicht === 'liste' || $ansicht === 'archiv') {
+    $geladen = kern_trainingszeiten_liste($ansicht === 'archiv');
     if ($geladen === null) {
         $lesefehler = true;
     } else {
@@ -196,24 +200,32 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 </ul></div>
 <?php endif; ?>
 
-<?php if ($ansicht === 'liste'): ?>
-<p><a href="trainingszeiten.php?aktion=neu">Trainingszeit anlegen</a></p>
+<?php if ($ansicht === 'liste' || $ansicht === 'archiv'): ?>
+<p>
+<a href="trainingszeiten.php?aktion=neu">Trainingszeit anlegen</a> &middot;
+<?php if ($ansicht === 'archiv'): ?>
+<a href="trainingszeiten.php">Aktive Zeiten</a>
+<?php else: ?>
+<a href="trainingszeiten.php?ansicht=archiviert">Archivierte Zeiten</a>
+<?php endif; ?>
+</p>
+<h2><?= $ansicht === 'archiv' ? 'Archivierte Trainingszeiten' : 'Aktive Trainingszeiten' ?></h2>
 <?php if ($lesefehler): ?>
 <p class="fehler" role="alert">Die Trainingszeiten k&ouml;nnen gerade nicht geladen werden. Bitte sp&auml;ter erneut versuchen.</p>
 <?php elseif ($liste === []): ?>
-<p>Noch keine Trainingszeiten erfasst. &Uuml;ber &bdquo;Trainingszeit anlegen&ldquo; legen Sie die erste an.</p>
+<p><?= $ansicht === 'archiv' ? 'Keine archivierten Trainingszeiten.' : 'Noch keine Trainingszeiten erfasst. &Uuml;ber &bdquo;Trainingszeit anlegen&ldquo; legen Sie die erste an.' ?></p>
 <?php else: ?>
 <ul class="liste">
 <?php foreach ($liste as $z): ?>
 <li>
 <a href="trainingszeiten.php?id=<?= (int) $z['id'] ?>"><?= tz_h(KERN_TZ_WOCHENTAGE[(int) $z['wochentag']] . ', ' . $z['beginn'] . ' bis ' . $z['ende'] . ' Uhr') ?></a>
-&ndash; <?= tz_h($z['ort']) ?><?= $z['mannschaft_id'] !== null && isset($mannschaftNamen[$z['mannschaft_id']]) ? ' (' . tz_h($mannschaftNamen[$z['mannschaft_id']]) . ')' : '' ?>
+&ndash; <?= tz_h($z['ort']) ?><?= $z['mannschaft_id'] !== null && isset($mannschaftNamen[$z['mannschaft_id']]) ? ' (' . tz_h($mannschaftNamen[$z['mannschaft_id']]) . ')' : '' ?><?= $z['archiviert'] ? ' <span class="hinweis">(archiviert)</span>' : '' ?>
 </li>
 <?php endforeach; ?>
 </ul>
 <?php endif; ?>
 
-<?php elseif ($ansicht === 'neu' || $ansicht === 'detail'): ?>
+<?php elseif ($ansicht === 'neu' || ($ansicht === 'detail' && $zeit !== null && !$zeit['archiviert'])): ?>
 <p><a href="trainingszeiten.php">Zur Liste</a></p>
 <h2><?= $ansicht === 'neu' ? 'Trainingszeit anlegen' : 'Trainingszeit bearbeiten' ?></h2>
 <form method="post" action="trainingszeiten.php">
@@ -253,16 +265,35 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <?php if ($ansicht === 'detail'): ?>
 <form method="post" action="trainingszeiten.php">
 <fieldset>
-<legend>L&ouml;schen</legend>
+<legend>Archivieren</legend>
 <input type="hidden" name="csrf_token" value="<?= tz_h($token) ?>">
-<input type="hidden" name="aktion" value="loeschen">
+<input type="hidden" name="aktion" value="archivieren">
 <input type="hidden" name="id" value="<?= (int) $id ?>">
-<p class="hinweis">Das L&ouml;schen ist endg&uuml;ltig. Die Trainingszeit verschwindet dann aus allen Ansichten.</p>
-<p><label><input type="checkbox" name="bestaetigt" value="1"> Ich m&ouml;chte diese Trainingszeit endg&uuml;ltig l&ouml;schen.</label></p>
-<button type="submit">Trainingszeit l&ouml;schen</button>
+<p class="hinweis">Die Zeit verschwindet aus der Liste der aktiven Zeiten und bleibt im Archiv lesbar. Sie l&auml;sst sich wiederherstellen.</p>
+<button type="submit">Trainingszeit archivieren</button>
 </fieldset>
 </form>
 <?php endif; ?>
+
+<?php elseif ($ansicht === 'detail' && $zeit !== null): ?>
+<p><a href="trainingszeiten.php?ansicht=archiviert">Zum Archiv</a></p>
+<h2>Archivierte Trainingszeit</h2>
+<p>Diese Trainingszeit ist archiviert und nur lesbar.</p>
+<ul>
+<li><?= tz_h(KERN_TZ_WOCHENTAGE[(int) $zeit['wochentag']] . ', ' . $zeit['beginn'] . ' bis ' . $zeit['ende'] . ' Uhr') ?></li>
+<li>Ort: <?= tz_h($zeit['ort']) ?></li>
+<li>Mannschaft: <?= $zeit['mannschaft_id'] !== null && isset($mannschaftNamen[$zeit['mannschaft_id']]) ? tz_h($mannschaftNamen[$zeit['mannschaft_id']]) : 'keine' ?></li>
+</ul>
+<form method="post" action="trainingszeiten.php">
+<fieldset>
+<legend>Wiederherstellen</legend>
+<input type="hidden" name="csrf_token" value="<?= tz_h($token) ?>">
+<input type="hidden" name="aktion" value="wiederherstellen">
+<input type="hidden" name="id" value="<?= (int) $id ?>">
+<p class="hinweis">Die Zeit erscheint danach wieder in der Liste der aktiven Zeiten.</p>
+<button type="submit">Trainingszeit wiederherstellen</button>
+</fieldset>
+</form>
 
 <?php else: ?>
 <p><a href="trainingszeiten.php">Zur Liste</a></p>
