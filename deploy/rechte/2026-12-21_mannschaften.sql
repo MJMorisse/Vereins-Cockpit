@@ -5,7 +5,7 @@
 --              (Adminbereich web/kern/mannschaften.php)
 -- Asana:       M2-03b Mannschaften (Teilaufgabe von M2-03, Eltern-GID 1221685023606524)
 -- Konzept:     Abschnitt 4 (Zeilen Mannschaft und Zuordnung), Abschnitt 9, Eintrag vom 21.12.2026 (Mannschaften)
--- Vergabe:    Projektinhaber. Agenten vergeben keine Rechte.
+-- Vergabe:     Projektinhaber. Agenten vergeben keine Rechte.
 --
 -- Ausfuehrung: Der Anmeldeweg und der vollstaendige Befehl stehen in `docs/BETRIEB.md` (Eintrag vom 20.12.2026, Abschnitt zum Anmeldeweg). Ausfuehren darf nur der Projektinhaber; Agenten haben keinen Datenbankzugang.
 --
