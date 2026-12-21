@@ -69,7 +69,7 @@ if ($methode === 'POST') {
     } elseif ($postId > 0 && $aktion === 'aendern') {
         $ergebnis = kern_trainingszeiten_aendern($postId, $form);
         if ($ergebnis['ok']) {
-            $hinweis = 'Die Trainingszeit wurde ge\u{00e4}ndert.';
+            $hinweis = 'Die Trainingszeit wurde geaendert.';
             $warnungen = $ergebnis['warnungen'];
             $warnungGeprueft = true;
             $form = $leer;
@@ -80,12 +80,12 @@ if ($methode === 'POST') {
         }
     } elseif ($postId > 0 && $aktion === 'loeschen') {
         if (!$bestaetigt) {
-            $meldungen[] = 'Bitte best\u{00e4}tigen Sie das endg\u{00fc}ltige L\u{00f6}schen mit dem Kästchen.';
+            $meldungen[] = 'Bitte bestaetigen Sie das endgueltige Loeschen mit dem Kaestchen.';
             $ansicht = 'detail';
         } else {
             $ergebnis = kern_trainingszeiten_loeschen($postId);
             if ($ergebnis['ok']) {
-                $hinweis = 'Die Trainingszeit wurde gel\u{00f6}scht.';
+                $hinweis = 'Die Trainingszeit wurde geloescht.';
                 $form = $leer;
                 $ansicht = 'liste';
             } else {
@@ -110,10 +110,7 @@ if ($methode === 'POST') {
 
 $liste = [];
 $lesefehler = false;
-$mannschaften = kern_mannschaften_liste();
-if ($mannschaften === null) {
-    $mannschaften = [];
-}
+$mannschaften = kern_mannschaften_liste() ?? [];
 $mannschaftNamen = [];
 foreach ($mannschaften as $m) {
     $mannschaftNamen[(int) $m['id']] = (string) $m['name'];
@@ -134,7 +131,7 @@ if ($ansicht === 'detail') {
         $meldungen[] = KERN_TZ_MELDUNG_LESEN;
         $ansicht = 'nichtda';
     } elseif ($lesen['zeit'] === null) {
-        $meldungen[] = KERN_TZ_MELDUNG_NICHT_GEFUNDEN_ANZEIGE;
+        $meldungen[] = KERN_TZ_MELDUNG_NICHT_GEFUNDEN;
         $ansicht = 'nichtda';
     } else {
         $zeit = $lesen['zeit'];
@@ -186,7 +183,7 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <p><strong>Warnung: &Uuml;berschneidung am selben Ort.</strong> Die Zeit ist gespeichert. Folgende Trainingszeiten &uuml;berschneiden sich:</p>
 <ul>
 <?php foreach ($warnungen as $w): ?>
-<li><?= tz_h(KERN_TZ_WOCHENTAGE[(int) $w['wochentag']] . ', ' . $w['beginn'] . ' &ndash; ' . $w['ende'] . ', ' . $w['ort']) ?></li>
+<li><?= tz_h(KERN_TZ_WOCHENTAGE[(int) $w['wochentag']] . ', ' . $w['beginn'] . ' bis ' . $w['ende'] . ' Uhr, ' . $w['ort']) ?></li>
 <?php endforeach; ?>
 </ul>
 </div>
