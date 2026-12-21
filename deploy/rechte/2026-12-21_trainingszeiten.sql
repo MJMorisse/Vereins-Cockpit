@@ -8,8 +8,7 @@
 -- Vergabe:     Projektinhaber. Agenten vergeben keine Rechte.
 -- Kein DELETE: Trainingszeiten werden archiviert (archiviert_am), nicht geloescht.
 --
--- AUSFUEHRUNG (Testdatenbank vc_staging):
---   ssh markus@212.227.135.53 'sudo mysql' < deploy/rechte/2026-12-21_trainingszeiten.sql
+-- Ausfuehrung: Der Anmeldeweg und der vollstaendige Befehl stehen in `docs/BETRIEB.md` (Eintrag vom 20.12.2026, Abschnitt zum Anmeldeweg). Ausfuehren darf nur der Projektinhaber; Agenten haben keinen Datenbankzugang.
 --
 -- HINWEIS: Diese Datei wird NICHT von deploy/migrate.sh und NICHT von einem
 -- Workflow ausgefuehrt. Sie liegt bewusst nicht unter db/migrations/.
