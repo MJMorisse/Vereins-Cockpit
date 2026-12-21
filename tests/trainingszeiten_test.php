@@ -46,7 +46,7 @@ tz_test_pruefe('Ort wird getrimmt', kern_trainingszeiten_pruefen(array_merge($gu
 // --- Ueberschneidungen am selben Ort ---
 $bestehend = [
     ['id' => 1, 'wochentag' => 2, 'beginn' => '17:00', 'ende' => '18:30', 'ort' => 'Testhalle Alpha'],
-    ['id' => 2, 'wochentag' => 2, 'beginn' => '18:30', 'ende' => '20:00', 'ort' => 'Testhalle Alpha'],
+    ['id' => 2, 'wochentag' => 2, 'beginn' => '19:30', 'ende' => '21:00', 'ort' => 'Testhalle Alpha'],
     ['id' => 3, 'wochentag' => 3, 'beginn' => '18:00', 'ende' => '19:30', 'ort' => 'Testhalle Alpha'],
     ['id' => 4, 'wochentag' => 2, 'beginn' => '18:00', 'ende' => '19:30', 'ort' => 'Testplatz Beta'],
 ];
@@ -59,6 +59,14 @@ tz_test_pruefe('anderer Wochentag ist keine Ueberschneidung', !in_array(3, $ids,
 tz_test_pruefe('anderer Ort ist keine Ueberschneidung', !in_array(4, $ids, true));
 tz_test_pruefe('Ort-Vergleich ignoriert Gross-/Kleinschreibung', kern_trainingszeiten_ueberschneidungen(array_merge($neu, ['ort' => 'TESTHALLE alpha']), $bestehend, null) !== []);
 tz_test_pruefe('Bearbeiten: eigener Datensatz zaehlt nicht als Ueberschneidung', kern_trainingszeiten_ueberschneidungen($neu, [['id' => 9, 'wochentag' => 2, 'beginn' => '18:00', 'ende' => '19:30', 'ort' => 'Testhalle Alpha']], 9) === []);
+
+// --- Ueberschneidung ist eine Warnung, kein Fehler (blockiert das Speichern nicht) ---
+// Strukturtest ohne Datenbank: Speichern und Warnung nach dem Speichern sind nur auf Staging pruefbar.
+$kernQuelle = (string) file_get_contents(__DIR__ . '/../web/kern/trainingszeiten.php');
+tz_test_pruefe('Eingabepruefung ruft die Ueberschneidungspruefung nicht auf', preg_match('/function kern_trainingszeiten_pruefen\(.*?\n}\n/s', $kernQuelle, $m) === 1 && strpos($m[0], 'kern_trainingszeiten_ueberschneidungen') === false && strpos($m[0], 'kern_trainingszeiten_warnungen') === false);
+tz_test_pruefe('anlegen gibt bei Erfolg ok=true mit Warnungen zurueck', strpos($kernQuelle, "'ok' => true, 'id' => (int) \$pdo->lastInsertId(), 'fehler' => [], 'warnungen' => \$warnungen]") !== false);
+tz_test_pruefe('aendern gibt bei Erfolg ok=true mit Warnungen zurueck', strpos($kernQuelle, "'ok' => true, 'fehler' => [], 'warnungen' => \$warnungen]") !== false);
+tz_test_pruefe('anlegen speichert vor der Warnung (kein Abbruch durch Ueberschneidung)', preg_match('/\$warnungen = kern_trainingszeiten_warnungen\(\$w, null\);\s*try \{.*?INSERT INTO kern_trainingszeiten/s', $kernQuelle) === 1);
 
 // --- Schnittstellenvertrag ---
 foreach ([
