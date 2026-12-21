@@ -21,9 +21,10 @@ header('Cache-Control: no-store');
 <body>
 <p>Angemeldet als <?= htmlspecialchars($benutzer, ENT_QUOTES, 'UTF-8') ?></p>
 <p><a href="stammdaten.php">Stammdaten pflegen</a> (Name, Kontakt-E-Mail, Kontakt-Telefon)</p>
-<p><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, höchstens 2 MB)</p>
+<p><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, h&ouml;chstens 2 MB)</p>
 <p><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</p>
-<p><a href="aktuelles.php">Aktuelles pflegen</a> (anlegen, ändern, löschen, veröffentlichen)</p>
+<p><a href="aktuelles.php">Aktuelles pflegen</a> (anlegen, &auml;ndern, l&ouml;schen, ver&ouml;ffentlichen)</p>
+<p><a href="personen.php">Personen pflegen</a> (Name, Kontakt, Mitgliedsstatus)</p>
 <p><a href="benutzer.php">Benutzer verwalten</a> (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)</p>
 <form method="post" action="logout.php">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
