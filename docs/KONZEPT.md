@@ -88,7 +88,8 @@ Abschnitt 3 beschreibt die **Produktmodule** der Plattform. Für die Abarbeitung
 | Migrationsstand (angewendete Migrationen) | Betrieb/Pipeline (nicht Produktcode) | keine; wird nur von `deploy/migrate.sh` gelesen und geschrieben. Pipeline-Betriebsdaten stehen außerhalb des Eigentümer-Registers, weil sie keinem Modul gehören. |
 | Rolle/Funktion einer Person (Ehrenamt, Schiedsrichter) | Ehrenamtsverwaltung | Events, Schiedsrichter-Organisation, Aufgaben |
 | Spielerangaben (Kader, Trikotnummer) | Mannschaftsverwaltung | Trainingsverwaltung, Spielplan-Import |
-| Mannschaft | Mannschaftsverwaltung (Grunddaten im Kern) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung |
+| Mannschaft | Kern (Entscheidung 21.12.2026) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung, Mannschaftsverwaltung (ergänzt Kader und Spielerangaben in eigenen Tabellen), öffentliche Seiten (M4-05). Lesen und Schreiben nur über `web/kern/mannschaften.php`. |
+| Zuordnung Person zu Mannschaft (Tabelle `kern_mannschaften_personen`) | Kern (Entscheidung 21.12.2026) | Trainingsverwaltung, Spielplan-Import, Platzverwaltung, Mannschaftsverwaltung, öffentliche Seiten (M4-05). Lesen und Schreiben nur über `web/kern/mannschaften.php`. |
 | Trainingszeit (Wochentag, Uhrzeit, Ort) | Kern | Mannschaften, Platzverwaltung, Trainingsverwaltung |
 | Trainingsplanung (Serien, Trainer, Anwesenheit) | Trainingsverwaltung | Mannschaften, Dashboard |
 | Platz/Halle und Belegung | Platzverwaltung | Trainingsverwaltung, Events |
@@ -111,7 +112,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 7. **Prüfagent (Kontrolleur):** Liest dieses Konzept und jeden Pull Request, meldet Abweichungen als Kommentar und ändert keinen Code. Label `geprüft` nach dem Absatz „Grün heißt“ in Abschnitt 8.
 8. **Öffentliche Erreichbarkeit:** Code des Kerns und anderer Module ist über den Webserver nicht direkt aufrufbar. Nur Bausteine der Startseite und der öffentlichen Seiten sind erreichbar. Das prüft der Kontrolleur bei jeder Änderung an deploy/nginx/. Vorschlag (Entscheidung beim Projektinhaber):
    - Ohne Anmeldung erreichbar: `web/index.php` (Startseite), `web/aktuelles.php`, `web/kontakt.php`, `web/impressum.php`, `web/datenschutz.php`.
-   - Nur nach Anmeldung erreichbar (Zugriffsschutz: Anmeldung im Adminbereich): `web/admin/inhalte.php`, `web/admin/aktuelles.php`, `web/admin/benutzer.php` (Vorschlag, Entscheidung beim Projektinhaber offen). `web/admin/personen.php` ist **entschieden am 21.12.2026**: nur nach Anmeldung erreichbar.
+   - Nur nach Anmeldung erreichbar (Zugriffsschutz: Anmeldung im Adminbereich): `web/admin/inhalte.php`, `web/admin/aktuelles.php`, `web/admin/benutzer.php` (Vorschlag, Entscheidung beim Projektinhaber offen). `web/admin/personen.php` ist **entschieden am 21.12.2026**: nur nach Anmeldung erreichbar. `web/admin/mannschaften.php` ist **entschieden am 21.12.2026**: nur nach Anmeldung erreichbar.
    - Dateien unter `web/basis/` sind Bausteine und keine Einstiegspunkte. PHP-Dateien dort sind über den Webserver nicht aufrufbar (Nginx liefert 404 für `/basis/*.php`). Ausgenommen ist die Gestaltungsdatei `web/basis/style.css`, die öffentlich ist. Diese Ergänzung ist ein Vorschlag (Entscheidung beim Projektinhaber, Folge zu PR #70).
 9. **Oberfläche gehört zur Funktion:** Wird eine Funktion, ein Datensatz oder eine Einstellung eingeführt, gehört die Oberfläche zum Pflegen und Anzeigen im selben Umfang dazu. Gilt für Aufgaben, die ab dem 17.12.2026 gestartet werden. Bereits abgeschlossene Aufgaben bleiben unberührt. Benutzer ist der Vereins-Administrator im Adminbereich, nicht der Besucher der öffentlichen Seiten. Fertig ist eine Umsetzung, wenn die Daten im Adminbereich gepflegt und, soweit der Datensatz öffentlich ist, auf den öffentlichen Seiten sichtbar sind und Tests dafür vorliegen. Ausgenommen sind reine Betriebs-, Analyse- und Dokumentationsaufgaben.
 
@@ -278,3 +279,5 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Ausdrücklich ausgeklammert: Löschung oder Aufbewahrungsfristen für Personendaten. Das ist bewusst kein Gegenstand dieser Entscheidung.
 
 - **Entschieden (21.12.2026), Label `geprüft`:** Label `geprüft` nach dem Absatz „Grün heißt“ in Abschnitt 8. Begründung (Sachverhalt, keine eigene Entscheidung): Die Testseite ist vor dem Merge nach `staging` nicht erreichbar; ihre Prüfung macht der Projektinhaber nach dem Deploy.
+
+- **Entschieden (21.12.2026), Mannschaften (M2-03b):** Eigentümer der Tabellen `kern_mannschaften` und `kern_mannschaften_personen` ist der Kern (Abschnitt 4, Zeile „Mannschaft“). Schreibweg: `web/kern/mannschaften.php`. Personen werden über Verweise auf `kern_personen` zugeordnet, nie durch Kopie von Namen oder Kontaktdaten. Kader und Spielerangaben bleiben bei der Mannschaftsverwaltung (M5-02).

@@ -102,6 +102,8 @@ const ERLAUBTE_EINSTIEGE = [
     'admin/benutzer.php',
     // Personen (M2-03a): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php), wie stammdaten.php.
     'admin/personen.php',
+    // Mannschaften (M2-03b): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php).
+    'admin/mannschaften.php',
     // Befristet bis zum Aufraeumen, siehe Kommentar oben und Kopf der Datei.
     'basis/seiten.php',
     'basis/vorlage.php',
