@@ -6,9 +6,9 @@ declare(strict_types=1);
  * Aufruf: php tests/db/trainingszeiten_db_test.php
  * Pflicht-Umgebungsvariablen: VC_TEST_DB_HOST, VC_TEST_DB_NAME, VC_TEST_DB_USER, VC_TEST_DB_PASS.
  * Voraussetzung: eine Test-Datenbank (Name enthaelt "test"). Ist das Trainingszeiten-Schema schon da (z. B. von
- * personen_db_test.php im selben Lauf), leert der Test nur seine beiden Tabellen kern_trainingszeiten_protokoll und
- * kern_trainingszeiten. Fehlt das Schema, wendet er db/migrations/ in Dateinamen-Reihenfolge an. Andere Tabellen ohne
- * dieses Schema lassen den Test abbrechen. Er legt nur einen Trigger an, der das Protokoll blockiert, und entfernt ihn am Ende.
+ * personen_db_test.php im selben Lauf), loescht der Test nichts. Er arbeitet mit einer eindeutigen Laufkennung je Lauf
+ * in den Ortsnamen und bezieht seine Pruefungen nur auf die Zeilen, die er selbst erzeugt. Fehlt das Schema, wendet er
+ * db/migrations/ in Dateinamen-Reihenfolge an. Andere Tabellen ohne dieses Schema lassen den Test abbrechen. Er legt nur einen Trigger an, der das Protokoll blockiert, und entfernt ihn am Ende.
  * Nur erfundene Beispieldaten. Zugangsdaten werden weder im Code noch in der Ausgabe gezeigt.
  * Nicht hier pruefbar: Rechte von vc_admin (Vergabe durch den Projektinhaber, Pruefung nur auf Staging).
  */
@@ -63,7 +63,7 @@ function tzdb_konfig_entfernen(string $ordner): void
 }
 
 /*
- * Bereitet die Datenbank vor. Schema vorhanden: nur die Trainingszeiten-Tabellen werden geleert (kein anderer Inhalt).
+ * Bereitet die Datenbank vor. Schema vorhanden: keine Zeilen werden geloescht; der Test arbeitet mit eigener Laufkennung.
  * Kein Schema und leere Datenbank: Migrationen anwenden. Andere Tabellen ohne Schema: Abbruch.
  */
 function tzdb_vorbereiten(PDO $pdo, string $ordner): string
@@ -74,9 +74,7 @@ function tzdb_vorbereiten(PDO $pdo, string $ordner): string
     }
     $schema = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kern_trainingszeiten'")->fetchColumn();
     if ($schema === 1) {
-        $pdo->exec('DELETE FROM kern_trainingszeiten_protokoll');
-        $pdo->exec('DELETE FROM kern_trainingszeiten');
-        return 'Trainingszeiten-Schema vorhanden, Tabellen fuer den Test geleert.';
+        return 'Trainingszeiten-Schema vorhanden, Test legt eigene Zeilen mit Laufkennung an.';
     }
     $tabellen = (int) $pdo->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()')->fetchColumn();
     if ($tabellen > 0) {
@@ -108,7 +106,8 @@ function tzdb_protokoll(PDO $pdo, int $id): array
     return $s->fetchAll();
 }
 
-$basis = ['wochentag' => '2', 'beginn' => '18:00', 'ende' => '19:30', 'ort' => 'DB-Testhalle', 'mannschaft_id' => ''];
+$lauf = bin2hex(random_bytes(4));
+$basis = ['wochentag' => '2', 'beginn' => '18:00', 'ende' => '19:30', 'ort' => 'DB-Testhalle ' . $lauf, 'mannschaft_id' => ''];
 
 $ergebnisse = [];
 function tzdb_fall(string $name, callable $fall): bool
@@ -173,20 +172,20 @@ $ergebnisse[] = tzdb_fall('Ueberschneidung wird gespeichert und als Warnung geli
     tzdb_pruefe(tzdb_zeilen($pdo, (int) $zweite['id']) === 1, 'Die ueberschneidende Zeit wurde nicht gespeichert');
 });
 
-$ergebnisse[] = tzdb_fall('Aenderung schreibt Protokollzeile mit altem und neuem Wert', function () use ($pdo, $basis): void {
-    $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Aenderungshalle']), 'Testkonto');
+$ergebnisse[] = tzdb_fall('Aenderung schreibt Protokollzeile mit altem und neuem Wert', function () use ($pdo, $basis, $lauf): void {
+    $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Aenderungshalle ' . $lauf]), 'Testkonto');
     tzdb_pruefe($r['ok'] === true, 'Vorbereitung fehlgeschlagen');
     $id = (int) $r['id'];
     $a = kern_trainingszeiten_aendern($id, array_merge($basis, ['ort' => 'Neue Halle']), 'Anderer Testnutzer');
     tzdb_pruefe($a['ok'] === true, 'Aendern fehlgeschlagen: ' . implode(' ', $a['fehler']));
     $p = tzdb_protokoll($pdo, $id);
     $letzte = $p[count($p) - 1];
-    tzdb_pruefe($letzte['feld'] === 'ort' && $letzte['alter_wert'] === 'Aenderungshalle' && $letzte['neuer_wert'] === 'Neue Halle', 'Protokollzeile zur Aenderung falsch');
+    tzdb_pruefe($letzte['feld'] === 'ort' && $letzte['alter_wert'] === 'Aenderungshalle ' . $lauf && $letzte['neuer_wert'] === 'Neue Halle', 'Protokollzeile zur Aenderung falsch');
     tzdb_pruefe($letzte['benutzer'] === 'Anderer Testnutzer', 'Benutzer im Protokoll falsch');
 });
 
-$ergebnisse[] = tzdb_fall('Archivieren: nicht mehr aktiv, lesbar, Protokoll; Aendern wird abgelehnt', function () use ($pdo, $basis): void {
-    $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Archivhalle']), 'Testkonto');
+$ergebnisse[] = tzdb_fall('Archivieren: nicht mehr aktiv, lesbar, Protokoll; Aendern wird abgelehnt', function () use ($pdo, $basis, $lauf): void {
+    $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Archivhalle ' . $lauf]), 'Testkonto');
     $id = (int) $r['id'];
     $a = kern_trainingszeiten_archivieren($id, 'Testkonto');
     tzdb_pruefe($a['ok'] === true, 'Archivieren fehlgeschlagen: ' . implode(' ', $a['fehler']));
@@ -205,8 +204,8 @@ $ergebnisse[] = tzdb_fall('Archivieren: nicht mehr aktiv, lesbar, Protokoll; Aen
     tzdb_pruefe($letzte['feld'] === 'archiviert_am' && $letzte['neuer_wert'] === 'archiviert', 'Protokoll zum Archivieren fehlt');
 });
 
-$ergebnisse[] = tzdb_fall('Wiederherstellen: wieder aktiv, Protokoll', function () use ($pdo, $basis): void {
-    $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Wiederhalle']), 'Testkonto');
+$ergebnisse[] = tzdb_fall('Wiederherstellen: wieder aktiv, Protokoll', function () use ($pdo, $basis, $lauf): void {
+    $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Wiederhalle ' . $lauf]), 'Testkonto');
     $id = (int) $r['id'];
     kern_trainingszeiten_archivieren($id, 'Testkonto');
     $w = kern_trainingszeiten_wiederherstellen($id, 'Testkonto');
@@ -217,23 +216,23 @@ $ergebnisse[] = tzdb_fall('Wiederherstellen: wieder aktiv, Protokoll', function 
     tzdb_pruefe($letzte['alter_wert'] === 'archiviert' && $letzte['neuer_wert'] === 'aktiv', 'Protokoll zum Wiederherstellen fehlt');
 });
 
-$ergebnisse[] = tzdb_fall('Protokoll in derselben Transaktion: schlaegt das Protokoll fehl, bleibt jede Aenderung aus (Anlegen, Aendern, Archivieren)', function () use ($pdo, $basis): void {
-    $vorlage = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Transaktionsvorlage']), 'Testkonto');
+$ergebnisse[] = tzdb_fall('Protokoll in derselben Transaktion: schlaegt das Protokoll fehl, bleibt jede Aenderung aus (Anlegen, Aendern, Archivieren)', function () use ($pdo, $basis, $lauf): void {
+    $vorlage = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Transaktionsvorlage ' . $lauf]), 'Testkonto');
     tzdb_pruefe($vorlage['ok'] === true, 'Vorbereitung fehlgeschlagen');
     $id = (int) $vorlage['id'];
     $pdo->exec("CREATE TRIGGER tzdb_protokoll_blockieren BEFORE INSERT ON kern_trainingszeiten_protokoll FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Test: Protokoll blockiert'");
     try {
-        $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Transaktionshalle']), 'Testkonto');
+        $r = kern_trainingszeiten_anlegen(array_merge($basis, ['ort' => 'Transaktionshalle ' . $lauf]), 'Testkonto');
         tzdb_pruefe($r['ok'] === false, 'Anlegen gelingt trotz blockiertem Protokoll');
         $s = $pdo->prepare('SELECT COUNT(*) FROM kern_trainingszeiten WHERE ort = ?');
-        $s->execute(['Transaktionshalle']);
+        $s->execute(['Transaktionshalle ' . $lauf]);
         tzdb_pruefe((int) $s->fetchColumn() === 0, 'Anlegen: Trainingszeit ohne Protokoll gespeichert');
 
         $a = kern_trainingszeiten_aendern($id, array_merge($basis, ['ort' => 'Geaendert']), 'Testkonto');
         tzdb_pruefe($a['ok'] === false, 'Aendern gelingt trotz blockiertem Protokoll');
         $s = $pdo->prepare('SELECT ort FROM kern_trainingszeiten WHERE id = ?');
         $s->execute([$id]);
-        tzdb_pruefe($s->fetchColumn() === 'Transaktionsvorlage', 'Aendern: Aenderung ohne Protokoll gespeichert');
+        tzdb_pruefe($s->fetchColumn() === 'Transaktionsvorlage ' . $lauf, 'Aendern: Aenderung ohne Protokoll gespeichert');
 
         $ar = kern_trainingszeiten_archivieren($id, 'Testkonto');
         tzdb_pruefe($ar['ok'] === false, 'Archivieren gelingt trotz blockiertem Protokoll');
