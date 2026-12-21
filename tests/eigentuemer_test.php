@@ -52,11 +52,10 @@ const TABELLEN_EIGENTUEMER = [
     'kern_personen' => 'Kern',
     // M2-03a, Konzept Abschnitt 4 und 5.4 (Aenderungsprotokoll der Personenbasis). Besitzer wie kern_personen: Kern.
     'kern_personen_protokoll' => 'Kern',
-    // M2-03b, Konzept Abschnitt 4 (Zeile "Mannschaft"): Kern, VORLAEUFIG. Abschnitt 4 nennt Mannschaftsverwaltung;
-    // Abschnitt 2 Punkt 2 (Grunddaten gehoeren zum Kern) ist die Grundlage. Entscheidung offen beim Projektinhaber.
+    // M2-03b, Konzept Abschnitt 4 (Zeile "Mannschaft") und Abschnitt 9 (Entscheidung 21.12.2026): Kern.
     // Schreibweg: web/kern/mannschaften.php.
     'kern_mannschaften' => 'Kern',
-    // M2-03b, wie kern_mannschaften (Zuordnung Person zu Mannschaft, nur Verweise auf kern_personen). Entscheidung offen wie oben.
+    // M2-03b, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026). Besitzer wie kern_mannschaften: Kern. Nur Verweise auf kern_personen.
     'kern_mannschaften_personen' => 'Kern',
 ];
 
