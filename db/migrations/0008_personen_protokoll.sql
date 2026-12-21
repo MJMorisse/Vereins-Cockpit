@@ -1,6 +1,6 @@
 -- Protokoll der Personenbasis. Eigentuemer: Kern (Konzept Abschnitt 4, 5.4).
 -- Eine Zeile je geaendertem Feld, geschrieben in derselben Transaktion wie die Aenderung.
--- Rueckgabe (manuell, durch den Betreiber, nur bei Bedarf): DROP TABLE kern_personen_protokoll; (nicht Teil dieser Migration).
+-- Ruecknahme (manuell, durch den Betreiber, nur bei Bedarf): Tabelle kern_personen_protokoll wird entfernt. Nicht Teil dieser Migration.
 CREATE TABLE kern_personen_protokoll (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   person_id INT UNSIGNED NOT NULL,
