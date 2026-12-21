@@ -24,7 +24,7 @@ $angemeldet = vc_admin_angemeldet();
 if ($angemeldet === null) {
     vc_admin_weiterleiten('login.php');
 }
-$benutzerName = is_string($angemeldet) ? $angemeldet : '';
+$benutzerName = is_string($angemeldet) && $angemeldet !== '' ? $angemeldet : 'Admin (Name nicht ermittelbar)';
 $token = vc_admin_csrf_token();
 
 $leer = ['wochentag' => '', 'beginn' => '', 'ende' => '', 'ort' => '', 'mannschaft_id' => ''];
