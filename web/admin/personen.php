@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Kein SQL hier: Lesen und Schreiben ausschliesslich ueber web/kern/personen.php (Konzept 5.1, 5.2).
  * Stand-Pruefung (Konzept 5.5): der Stand beim Oeffnen wird je Feld als verstecktes Feld mitgeschickt.
  * Funktioniert ohne JavaScript; Fehler und Leerzustaende stehen im HTML.
+ * Umlaute in PHP-Texten als \u{...} in doppelten Anfuehrungszeichen; im HTML-Teil als Entitaeten.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/personen.php';
@@ -75,7 +76,7 @@ function personen_formular(string $aktion, ?int $id, array $werte, ?array $stand
 
     $html .= '<p><label for="mitgliedsstatus">Mitgliedsstatus <span class="pflicht">(Pflicht)</span></label><br>';
     $html .= '<select id="mitgliedsstatus" name="mitgliedsstatus" required>';
-    $html .= '<option value="">Bitte wählen</option>';
+    $html .= '<option value="">' . "Bitte w\u{00e4}hlen" . '</option>';
     foreach (KERN_PERSONEN_STATUS as $status) {
         $auswahl = $werte['mitgliedsstatus'] === $status ? ' selected' : '';
         $html .= '<option value="' . personen_h($status) . '"' . $auswahl . '>' . personen_h(ucfirst($status)) . '</option>';
@@ -84,7 +85,7 @@ function personen_formular(string $aktion, ?int $id, array $werte, ?array $stand
     $html .= '<p class="hinweis">Mindestens E-Mail oder Telefon ist anzugeben.</p>';
     $html .= '</fieldset>';
 
-    $text = $aktion === 'anlegen' ? 'Person anlegen' : 'Änderungen speichern';
+    $text = $aktion === 'anlegen' ? 'Person anlegen' : "\u{00c4}nderungen speichern";
     $html .= '<button type="submit">' . personen_h($text) . '</button>';
     $html .= '</form>';
     return $html;
@@ -163,7 +164,7 @@ if ($methode === 'POST') {
         $id = (int) $getId;
         $lesen = kern_personen_lesen($id);
         if (!$lesen['ok']) {
-            $meldungen[] = 'Die Person kann gerade nicht geladen werden. Bitte später erneut versuchen.';
+            $meldungen[] = "Die Person kann gerade nicht geladen werden. Bitte sp\u{00e4}ter erneut versuchen.";
         } elseif ($lesen['person'] === null) {
             $meldungen[] = 'Die Person wurde nicht gefunden.';
         } else {
@@ -175,7 +176,7 @@ if ($methode === 'POST') {
             if ($gespeichert === '1') {
                 $hinweis = 'Die Person wurde gespeichert.';
             } elseif ($gespeichert === 'keine') {
-                $hinweis = 'Es gab keine Änderung, daher wurde nichts gespeichert.';
+                $hinweis = "Es gab keine \u{00c4}nderung, daher wurde nichts gespeichert.";
             }
         }
     }
@@ -213,7 +214,7 @@ fieldset { border: 1px solid #999; padding: 1rem; }
 </style>
 </head>
 <body>
-<p><a href="index.php">Zurück zum Adminbereich</a></p>
+<p><a href="index.php">Zur&uuml;ck zum Adminbereich</a></p>
 <h1>Personen</h1>
 <?php if ($hinweis !== null): ?>
 <p role="status"><?= personen_h($hinweis) ?></p>
@@ -228,9 +229,9 @@ fieldset { border: 1px solid #999; padding: 1rem; }
 <?php if ($ansicht === 'liste'): ?>
 <p><a href="personen.php?aktion=neu">Person anlegen</a></p>
 <?php if ($lesefehler): ?>
-<p class="fehler" role="alert">Die Personen können gerade nicht geladen werden. Bitte später erneut versuchen.</p>
+<p class="fehler" role="alert">Die Personen k&ouml;nnen gerade nicht geladen werden. Bitte sp&auml;ter erneut versuchen.</p>
 <?php elseif ($liste === []): ?>
-<p>Noch keine Personen erfasst. Über „Person anlegen“ legen Sie die erste an.</p>
+<p>Noch keine Personen erfasst. &Uuml;ber &bdquo;Person anlegen&ldquo; legen Sie die erste an.</p>
 <?php else: ?>
 <ul class="liste">
 <?php foreach ($liste as $zeile): ?>
