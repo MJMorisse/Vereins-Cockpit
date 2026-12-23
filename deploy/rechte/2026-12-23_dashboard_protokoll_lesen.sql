@@ -22,10 +22,12 @@ GRANT SELECT ON vc_staging.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
 GRANT SELECT ON vc_staging.kern_vereinsdaten_protokoll TO 'vc_admin'@'localhost';
 
 -- Nachtrag Mannschaften-Protokoll (M2-04, Entscheidung 23.12.2026).
--- Status: EINTRAG, NICHT VERGEBEN. Die Zeile ist auskommentiert und wird vom Betreiber nur bei Freigabe eingesetzt.
+-- Status: EINTRAG, NICHT VERGEBEN. Die Zeilen sind auskommentiert und werden nicht automatisch ausgefuehrt.
 -- Voraussetzung: Migration 0012_mannschaften_protokoll.sql ist angewendet.
--- Vergabe durch den Betreiber. Die Zeile wird mit dieser Datei nicht automatisch ausgefuehrt.
+-- Betreiber-Schritt: Der Betreiber vergibt nach Migration 0012 SELECT (Dashboard) und INSERT (Schreibfunktionen).
+-- Betreiber vergibt nach Migration 0012
 -- GRANT SELECT ON vc_staging.kern_mannschaften_protokoll TO 'vc_admin'@'localhost';
+-- GRANT INSERT ON vc_staging.kern_mannschaften_protokoll TO 'vc_admin'@'localhost';
 
 -- ---------------------------------------------------------------------
 -- PRODUKTION (vc_app): NUR beim Promote nach main gueltig.
@@ -35,3 +37,4 @@ GRANT SELECT ON vc_staging.kern_vereinsdaten_protokoll TO 'vc_admin'@'localhost'
 -- GRANT SELECT ON vc_app.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
 -- GRANT SELECT ON vc_app.kern_vereinsdaten_protokoll TO 'vc_admin'@'localhost';
 -- GRANT SELECT ON vc_app.kern_mannschaften_protokoll TO 'vc_admin'@'localhost';
+-- GRANT INSERT ON vc_app.kern_mannschaften_protokoll TO 'vc_admin'@'localhost';
