@@ -29,13 +29,13 @@ Hinweis: Was in diesem Abschnitt nicht ausdruecklich als entschieden gekennzeich
 | E-Mail | nein; mindestens E-Mail oder Telefon ist Pflicht (Kontaktregel, siehe unten) | gueltige Adresse, hoechstens 254 Zeichen (Umsetzungsstand) |
 | Telefon | nein; mindestens E-Mail oder Telefon ist Pflicht (Kontaktregel, siehe unten) | hoechstens 30 Zeichen; nur Ziffern, Leerzeichen, `+`, `-`, `/`, `(` und `)`; mindestens 6 Ziffern (Umsetzungsstand) |
 | Mitgliedsstatus | ja | Auswahlliste, siehe unten |
-| Austrittsdatum | bei Status `ausgetreten` ja, sonst nein | Datum. Pflicht, sobald der Status `ausgetreten` gesetzt ist (Konzept Abschnitt 9, 21.12.2026). Im Umsetzungsstand noch nicht vorhanden, siehe Offene Punkte. |
+| Austrittsdatum | bei Status `ausgetreten` ja, sonst nein | Datum. Pflicht, sobald der Status `ausgetreten` gesetzt ist (Konzept Abschnitt 9, 21.12.2026). Im Umsetzungsstand noch nicht vorhanden. |
 
 **Pflichtfelder:** Vorname, Nachname und Mitgliedsstatus. **Kontaktregel:** Vorname und Nachname sind Pflicht; dazu mindestens E-Mail oder Telefon. Entschieden am 21.12.2026, siehe docs/KONZEPT.md Abschnitt 9. Der Vereinsangaben-Entscheid vom 17.12.2026 gilt fuer Vereinsangaben, nicht fuer Personen. Fehlt eine Angabe, nennt die Seite die Felder im Fehlerkasten oben. Es wird nichts gespeichert.
 
 **Mitgliedsstatus-Werte (bestaetigt durch den Projektinhaber am 21.12.2026):** `aktiv`, `passiv`, `ruhend`, `ausgetreten`. Es gibt keine Loeschfunktion.
 
-**Status `ausgetreten` (Variante C, entschieden am 21.12.2026, siehe docs/KONZEPT.md Abschnitt 9):** Der Status setzt zusaetzlich ein Austrittsdatum (Feld in der Felder-Tabelle). In Auswahllisten anderer Module (Kader, Einsaetze, Trainingsanwesenheit) wird eine ausgetretene Person nicht mehr angeboten. Der Datensatz bleibt erhalten. In der Mitgliederstatistik bleibt die Person als "ehemalig" sichtbar; auf die Zahl der aktiven Mitglieder zaehlt sie nicht. Löschung und Aufbewahrungsfristen sind ausdruecklich ausgeklammert. Beschreibung des aktuellen Verhaltens: Der Code kennt den Wert `ausgetreten`; das Austrittsdatum ist im Umsetzungsstand noch nicht vorhanden (offener Punkt 12).
+**Status `ausgetreten` (Variante C, entschieden am 21.12.2026, siehe docs/KONZEPT.md Abschnitt 9):** Der Status setzt zusaetzlich ein Austrittsdatum (Feld in der Felder-Tabelle). In Auswahllisten anderer Module (Kader, Einsaetze, Trainingsanwesenheit) wird eine ausgetretene Person nicht mehr angeboten. Der Datensatz bleibt erhalten. In der Mitgliederstatistik bleibt die Person als "ehemalig" sichtbar; auf die Zahl der aktiven Mitglieder zaehlt sie nicht. Löschung und Aufbewahrungsfristen sind ausdruecklich ausgeklammert. Beschreibung des aktuellen Verhaltens: Der Code kennt den Wert `ausgetreten`; das Austrittsdatum ist im Umsetzungsstand noch nicht vorhanden.
 
 **Dublettenmeldung:** Eine Person ist eindeutig durch Vor- und Nachname. Gross-/Kleinschreibung spielt keine Rolle. Wie Leerzeichen am Rand behandelt werden, ist ein Umsetzungsdetail des Codes und nicht entschieden. Gibt es schon eine Person mit gleichem Vor- und Nachnamen, lehnt die Seite das Anlegen ab. Die Meldung lautet: "Diese Person ist schon erfasst (gleicher Vor- und Nachname). Bitte die vorhandene Person bearbeiten." Die Ablehnung wird auch beim Speichern einer Aenderung gemeldet, wenn der neue Name schon vergeben ist. Die Dublette wird nicht angelegt und nicht ueberschrieben. Es gibt keine Bestaetigung "trotzdem anlegen". Die Pruefung erfolgt zweimal: vorab in der Kern-Schnittstelle und in der Datenbank (eindeutiger Schluessel).
 
@@ -105,4 +105,3 @@ Die Migrationen `db/migrations/0007_personen.sql` und `db/migrations/0008_person
 9. Verknuepfungen zu Personen (Teilschritt M2-03b).
 10. ~~Kontaktregel: siehe Punkt 2. Am 21.12.2026 nicht entschieden.~~ **Entschieden am 21.12.2026**, siehe Punkt 2 und 3.
 11. ~~Bedeutung von `ausgetreten` festlegen~~ **Entschieden am 21.12.2026:** Variante C mit Austrittsdatum (Abschnitt 1, Mitgliedsstatus-Werte; KONZEPT Abschnitt 9).
-12. Austrittsdatum umsetzen: Feld im Formular und in der Datenbank, Pflicht bei Status `ausgetreten`. Im Umsetzungsstand noch nicht vorhanden.
