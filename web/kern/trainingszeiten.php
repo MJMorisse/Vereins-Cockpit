@@ -409,3 +409,30 @@ function kern_trainingszeiten_wiederherstellen(int $id, string $benutzer): array
 {
     return kern_trainingszeiten_status_setzen($id, $benutzer, false);
 }
+
+/* M2-04 Dashboard: Anzahl aktiver (nicht archivierter) Trainingszeiten. Rueckgabe: int oder null (Lesefehler). */
+function kern_trainingszeiten_anzahl(): ?int
+{
+    try {
+        return (int) _kern_personen_verbindung()->query('SELECT COUNT(*) FROM kern_trainingszeiten WHERE archiviert_am IS NULL')->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('VC Kern Trainingszeiten Anzahl: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/* M2-04 Dashboard: letzte Protokolleintraege (neueste zuerst), nur Feld, Benutzer, Zeitpunkt. Rueckgabe: Liste oder null. */
+function kern_trainingszeiten_protokoll_letzte(int $limit = 10): ?array
+{
+    $limit = max(1, min(50, $limit));
+    try {
+        $stmt = _kern_personen_verbindung()->prepare(
+            'SELECT feld, benutzer, zeitpunkt FROM kern_trainingszeiten_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ' . $limit
+        );
+        $stmt->execute();
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Trainingszeiten Protokoll Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
