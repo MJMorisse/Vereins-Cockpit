@@ -147,6 +147,34 @@ modul_pruefe('Quelltext: Kern-Funktion vorhanden',
     str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv)'));
 modul_pruefe('Quelltext: Kern-Schreibweg ohne unbedingtes Ueberschreiben (kein ON DUPLICATE KEY UPDATE)', !str_contains($kernModul, 'ON DUPLICATE KEY UPDATE'));
 
+// Punkt 1 (Konzept Abschnitt 5, Punkt 5): Schreiben nur bei angezeigtem Zustand, sonst Meldung, kein stilles Ueberschreiben.
+modul_pruefe('Quelltext P1: Aktivieren nur bei angezeigtem Zustand 0',
+    str_contains($kernModul, 'UPDATE kern_module_freischaltung SET aktiv = 1 WHERE modul = ? AND aktiv = 0'));
+modul_pruefe('Quelltext P1: Deaktivieren nur bei angezeigtem Zustand 1',
+    str_contains($kernModul, 'UPDATE kern_module_freischaltung SET aktiv = 0 WHERE modul = ? AND aktiv = 1'));
+modul_pruefe('Quelltext P1: Zeilenanzahl wird geprueft (rowCount)', str_contains($kernModul, 'rowCount()'));
+modul_pruefe('Quelltext P1: Abweichung fuehrt zur Meldung "bitte Seite neu laden"',
+    str_contains($kernModul, 'Der Zustand wurde inzwischen geändert, bitte Seite neu laden.'));
+modul_pruefe('Quelltext P1: Gleicher Zielzustand wird abgelehnt (vor dem Schreibzugriff)', str_contains($kernModul, 'if ($aktiv === $erwartetAktiv)'));
+modul_pruefe('Quelltext P1: Formular sendet den angezeigten Zustand (name="erwartet") mit',
+    str_contains($adminIndex, 'name="erwartet"') && str_contains($adminIndex, "vc_admin_post_text('erwartet', 1)"));
+modul_pruefe('Quelltext P1: Kern-Funktion erhaelt den angezeigten Zustand',
+    str_contains($adminIndex, 'vc_modul_freischaltung_setzen($kennung, $aktiv, (string) $benutzer, $erwartet)'));
+
+// Punkt 2 (Konzept Abschnitt 5, Punkt 3): Auswirkung am Schalter sichtbar, nur Text.
+modul_pruefe('Quelltext P2: Auswirkungstext in web/kern/module.php definiert',
+    str_contains($kernModul, 'function vc_modul_auswirkungstext(bool $aktivNeu): string'));
+modul_pruefe('Quelltext P2: Schalter zeigt den Auswirkungstext und verknuepft ihn mit dem Button',
+    str_contains($adminIndex, 'vc_modul_auswirkungstext(') && str_contains($adminIndex, 'aria-describedby="auswirkung-'));
+modul_pruefe('Auswirkung deaktivieren: Menuepunkt verschwindet, 403, Tabellen bleiben bestehen',
+    str_contains(vc_modul_auswirkungstext(false), 'Der Menüpunkt verschwindet')
+    && str_contains(vc_modul_auswirkungstext(false), '403')
+    && str_contains(vc_modul_auswirkungstext(false), 'Die Tabellen bleiben bestehen'));
+modul_pruefe('Auswirkung aktivieren: Menuepunkt erscheint, Seiten erreichbar, Tabellen bleiben unveraendert',
+    str_contains(vc_modul_auswirkungstext(true), 'Der Menüpunkt erscheint')
+    && str_contains(vc_modul_auswirkungstext(true), 'Seiten des Moduls sind erreichbar')
+    && str_contains(vc_modul_auswirkungstext(true), 'Die Tabellen bleiben unverändert'));
+
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
