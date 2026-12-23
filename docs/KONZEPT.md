@@ -36,7 +36,7 @@ Die Reihenfolge ist die Entwicklungsreihenfolge.
 
 Sponsoren entfallen.
 
-**Modulschnittstelle (Entwurf, Freigabe durch Projektinhaber ausstehend):** Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung. Einzelheiten: Abschnitt 9.
+**Modulschnittstelle (Status: freigegeben 23.12.2026):** Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung. Einzelheiten: Abschnitt 9.
 
 ### 3a. Arbeitsmodule des 90-Tage-Plans
 
@@ -132,7 +132,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
 5. **Vorschau auf Test:** Änderungen werden auf `test.vereinscockpit.app` geprüft, bevor sie live gehen.
 6. **Offen für später:** Dieselben Daten sollen über eine JSON-Schnittstelle auch für App und Chatbot nutzbar sein.
-7. **Modulschnittstelle (Entwurf, Freigabe durch Projektinhaber ausstehend):** Navigation und Adminbereich lesen die Registrierung je Modul (Menüpunkt, Rechte, Tabellen, Einstellungen). Einzelheiten: Abschnitt 9.
+7. **Modulschnittstelle (Status: freigegeben 23.12.2026):** Navigation und Adminbereich lesen die Registrierung je Modul (Menüpunkt, Rechte, Tabellen, Einstellungen). Einzelheiten: Abschnitt 9.
 
 ## 7. Transaktionsmails
 
