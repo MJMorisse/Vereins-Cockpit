@@ -58,9 +58,9 @@ Dieses Protokoll hält jede Einrichtung und Änderung am Server und an der Infra
 
 ### 2026-12-11, Deployment-Benutzer und GitHub-Anbindung
 - **Ziel:** Automatisches Ausrollen des Codes, ohne dass ein Mensch sich auf dem Server anmelden muss. Jede Veröffentlichung braucht eine Freigabe.
-- **Schritte:** Benutzer `deploy` ohne Passwort und ohne sudo auf dem Server angelegt. Webverzeichnis `/var/www/vereins-cockpit` dem Benutzer `deploy` (Gruppe `www-data`) zugeordnet. Schlüsselpaar `vc_deploy` nur für GitHub erzeugt, öffentlicher Teil auf dem Server hinterlegt. Server-Host-Schlüssel per Fingerprint gegenüber der ersten Anmeldung geprüft. GitHub-Secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`, `DEPLOY_USER` angelegt. Workflow `.github/workflows/deploy.yml` per Weboberfläche angelegt, Umgebung `production` mit Freigabe durch den Betreiber.
-- **Ergebnis:** Anmeldung als `deploy` per Schlüssel erfolgreich.
-- **Betroffene Dateien:** `/home/deploy/.ssh/authorized_keys`, `/var/www/vereins-cockpit`, `.github/workflows/deploy.yml` (Repository)
+- **Schritte:** Benutzer `<Benutzer siehe Betreiber>` ohne Passwort und ohne sudo auf dem Server angelegt. Webverzeichnis `/var/www/vereins-cockpit` dem Benutzer `<Benutzer siehe Betreiber>` (Gruppe `www-data`) zugeordnet. Schlüsselpaar `vc_deploy` nur für GitHub erzeugt, öffentlicher Teil auf dem Server hinterlegt. Server-Host-Schlüssel per Fingerprint gegenüber der ersten Anmeldung geprüft. GitHub-Secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`, `DEPLOY_USER` angelegt. Workflow `.github/workflows/deploy.yml` per Weboberfläche angelegt, Umgebung `production` mit Freigabe durch den Betreiber.
+- **Ergebnis:** Anmeldung als `<Benutzer siehe Betreiber>` per Schlüssel erfolgreich.
+- **Betroffene Dateien:** `/home/<Benutzer siehe Betreiber>/.ssh/authorized_keys`, `/var/www/vereins-cockpit`, `.github/workflows/deploy.yml` (Repository)
 
 ### 2026-12-11, Erster Deployment-Lauf
 - **Ziel:** Prüfen, ob der Weg Repository → Freigabe → Server funktioniert.
