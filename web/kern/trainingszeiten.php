@@ -427,8 +427,9 @@ function kern_trainingszeiten_protokoll_letzte(int $limit = 10): ?array
     $limit = max(1, min(50, $limit));
     try {
         $stmt = _kern_personen_verbindung()->prepare(
-            'SELECT feld, benutzer, zeitpunkt FROM kern_trainingszeiten_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ' . $limit
+            'SELECT feld, benutzer, zeitpunkt FROM kern_trainingszeiten_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?
         );
+        $stmt->bindValue(1, $limit, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
     } catch (Throwable $e) {
