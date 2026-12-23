@@ -9,9 +9,10 @@ declare(strict_types=1);
  * Freischaltung pro Modul fuer den ganzen Verein: Tabelle kern_module_freischaltung (db/migrations/0013), eine Zeile je Modul.
  * Fehlende Zeile oder Lesefehler bedeuten: deaktiviert. Rechte pro Konto folgen mit M2-06 und M2-07.
  * Tabellen eines Moduls tragen das Praefix mod_<Kennung>_ und bleiben bei Deaktivierung bestehen.
- * Alle Funktionen ausser vc_modul_freischaltungen_lesen() sind rein: keine Datenbank, keine Ausgabe.
+ * Alle Funktionen ausser vc_modul_freischaltungen_lesen() und vc_modul_freischaltung_setzen() sind rein: keine Datenbank, keine Ausgabe.
  */
 require_once __DIR__ . '/vereinsdaten.php';
+require_once __DIR__ . '/benutzer.php';
 
 /* Das Register: ein Eintrag je Modul. Stand 23.12.2026: kein Produktmodul ist registriert. */
 const VC_MODUL_REGISTER = [];
@@ -22,6 +23,8 @@ const VC_MODUL_ID_MUSTER = '/\A[a-z][a-z0-9]{1,30}\z/';
 const VC_MODUL_ZIEL_MUSTER = '/\A[a-z0-9_\-]+\.php\z/';
 /* Name eines Rechts oder einer Einstellung. */
 const VC_MODUL_NAME_MUSTER = '/\A[a-z][a-z0-9_]{1,60}\z/';
+/* Schreibweg der Freischaltung (vc_admin): eine Zeile je Modul. */
+const VC_MODUL_SCHREIB_SQL = 'INSERT INTO kern_module_freischaltung (modul, aktiv) VALUES (?, ?) ON DUPLICATE KEY UPDATE aktiv = VALUES(aktiv)';
 
 /*
  * Prueft das Register. $kernMenue: VC_MENUE des Kerns (dessen Menue-IDs und Ziele sind reserviert).
@@ -211,6 +214,34 @@ function vc_modul_uebersicht(array $register, array $freigeschaltet): array
         ];
     }
     return $ausgabe;
+}
+
+/*
+ * Schreibt die Freischaltung eines registrierten Moduls (eine Zeile je Modul, INSERT ... ON DUPLICATE KEY UPDATE).
+ * Verbindung vc_admin ueber admin-db.env (kern_benutzer_pdo aus web/kern/benutzer.php).
+ * Nur mit angemeldetem Konto und nur fuer eine Kennung, die im Register steht.
+ * Kein Protokoll mit Begruendung: Konzept Abschnitt 5, Punkt 4 nennt diesen Datentyp nicht.
+ * Rueckgabe: ['ok' => bool, 'fehler' => [...], 'meldung' => string]. Keine Werte in Meldungen oder im Fehlerprotokoll.
+ */
+function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet): array
+{
+    if ($angemeldet === null || trim($angemeldet) === '') {
+        return ['ok' => false, 'fehler' => ['Die Anmeldung fehlt: Die Freischaltung wurde nicht geändert.'], 'meldung' => ''];
+    }
+    $eintrag = vc_modul_finden(VC_MODUL_REGISTER, $modul);
+    if ($eintrag === null) {
+        return ['ok' => false, 'fehler' => ['Das Modul ist nicht registriert.'], 'meldung' => ''];
+    }
+    try {
+        $pdo = kern_benutzer_pdo(null);
+        $stmt = $pdo->prepare(VC_MODUL_SCHREIB_SQL);
+        $stmt->execute([$modul, $aktiv ? 1 : 0]);
+    } catch (Throwable $e) {
+        error_log('VC Kern Modul: Schreibfehler der Freischaltung (Details nicht protokolliert).');
+        return ['ok' => false, 'fehler' => ['Die Freischaltung konnte nicht gespeichert werden.'], 'meldung' => ''];
+    }
+    $name = is_string($eintrag['name'] ?? null) ? $eintrag['name'] : $modul;
+    return ['ok' => true, 'fehler' => [], 'meldung' => $name . ($aktiv ? ' wurde freigeschaltet.' : ' wurde deaktiviert.')];
 }
 
 /*
