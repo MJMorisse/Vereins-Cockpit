@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Ausfuehrung: php tests/dashboard_test.php
 // Keine Datenbank noetig. Getestet werden: die Aufbereitung je Quelle (reine Funktionen, ohne Werte),
 // das Zeitformat, die Platzhalter "folgt mit Modul", Anzeige der Zaehlungen und Leerzustaende im Quelltext,
-// die Reihenfolge und die Schreibfreiheit (kein Schreib-SQL, nur ein Formular zur Abmeldung).
+// die Reihenfolge und die Schreibfreiheit (kein Schreib-SQL; Formulare auf der Startseite nur zur Abmeldung und zur Modul-Freischaltung, Modul-Formular mit CSRF-Feld und Kern-Funktion).
 // NICHT getestet: Zaehlungen und Reihenfolge aus der echten Datenbank. Das wird auf vc_staging geprueft.
 // Testdaten sind frei erfunden; es gibt keine Personendaten.
 
@@ -91,7 +91,38 @@ $schreiben = '/\b(INSERT|UPDATE|DELETE|REPLACE|TRUNCATE|DROP|ALTER|CREATE)\b/i';
 pruefe('Schreibfreiheit: dashboard_lib.php ohne Schreib-SQL', preg_match($schreiben, $lib) !== 1);
 pruefe('Schreibfreiheit: index.php ohne Schreib-SQL', preg_match($schreiben, $index) !== 1);
 pruefe('Schreibfreiheit: dashboard_lib.php ohne eigenen Datenbankzugriff', !str_contains($lib, 'PDO') && preg_match('/\b(prepare|query|exec)\s*\(/', $lib) !== 1);
-pruefe('Schreibfreiheit: genau ein Formular, das zur Abmeldung fuehrt', substr_count(strtolower($index), '<form') === 1 && str_contains($index, 'action="logout.php"'));
+// Startseite: genau zwei Formulare. (a) Abmeldung (logout.php). (b) Modul-Freischaltung (index.php): nur mit CSRF-Feld,
+// Pruefung vor dem Schreiben und Aufruf der Kern-Funktion vc_modul_freischaltung_setzen. Keine weiteren Schreibwege.
+preg_match_all('/<form\b/i', $index, $alleFormulare);
+pruefe('Schreibfreiheit: Startseite hat genau zwei Formulare', count($alleFormulare[0]) === 2);
+
+$abmeldung = preg_match('/<form method="post" action="logout\.php">(.*?)<\/form>/s', $index, $treffer) === 1 ? $treffer[1] : null;
+$modul = preg_match('/<form method="post" action="index\.php">(.*?)<\/form>/s', $index, $treffer) === 1 ? $treffer[1] : null;
+
+pruefe('Schreibfreiheit: Abmeldeformular (POST auf logout.php) mit CSRF-Feld und Abmelden-Schaltflaeche',
+    $abmeldung !== null && str_contains($abmeldung, 'name="csrf_token"') && str_contains($abmeldung, 'Abmelden'));
+pruefe('Schreibfreiheit: Modul-Formular (POST auf index.php) hat CSRF-Feld',
+    $modul !== null && str_contains($modul, 'name="csrf_token"'));
+pruefe('Schreibfreiheit: Modul-Formular sendet nur aktion=modul_freischaltung',
+    $modul !== null && str_contains($modul, 'name="aktion" value="modul_freischaltung"'));
+
+// Verarbeitung des Modul-Formulars: nur der Block der POST-Auswertung, nicht die Anzeige.
+$blockStart = strpos($index, "if (\$_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung')");
+$blockEnde = strpos($index, "header('Cache-Control");
+$modulBlock = $blockStart !== false && $blockEnde !== false && $blockEnde > $blockStart
+    ? substr($index, $blockStart, $blockEnde - $blockStart)
+    : '';
+preg_match_all('/\b([a-z_][a-z0-9_]*)\s*\(/i', $modulBlock, $aufrufe);
+$erlaubteAufrufe = ['if', 'vc_admin_post_text', 'vc_admin_csrf_pruefen', 'vc_modul_freischaltung_setzen', 'isset', 'is_string', 'implode'];
+pruefe('Modul-Formular: Verarbeitung ruft nur CSRF-Pruefung, Eingabe und die Kern-Funktion auf',
+    $modulBlock !== '' && array_diff(array_unique($aufrufe[1]), $erlaubteAufrufe) === []);
+pruefe('Modul-Formular: Kern-Funktion genau einmal aufgerufen',
+    substr_count($modulBlock, 'vc_modul_freischaltung_setzen(') === 1);
+pruefe('Modul-Formular: Kern-Funktion nur im Erfolgszweig der CSRF-Pruefung',
+    str_contains($modulBlock, 'if (!$csrfOk)')
+    && strpos($modulBlock, 'if (!$csrfOk)') < strpos($modulBlock, 'vc_modul_freischaltung_setzen('));
+pruefe('Schreibfreiheit: index.php ohne direkten Datenbankzugriff',
+    !str_contains($index, 'PDO') && preg_match('/\b(prepare|query|exec)\s*\(/', $index) !== 1);
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
