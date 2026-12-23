@@ -207,8 +207,9 @@ function kern_seitentexte_protokoll_letzte(int $limit = 10, ?callable $verbindun
     try {
         $pdo = kern_inhalte_pdo('admin-db.env', $verbindung);
         $stmt = $pdo->prepare(
-            'SELECT schluessel, feld, benutzer, zeitpunkt FROM kern_seitentexte_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ' . $limit
+            'SELECT schluessel, feld, benutzer, zeitpunkt FROM kern_seitentexte_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?
         );
+        $stmt->bindValue(1, $limit, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
     } catch (Throwable $e) {
