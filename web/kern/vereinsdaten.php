@@ -396,3 +396,26 @@ function _kern_vereinsdaten_admin_verbindung(): PDO
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
 }
+
+/*
+ * M2-04 Dashboard: letzte Protokolleintraege der Vereinsangaben (neueste zuerst). Nur SELECT, Verbindung vc_admin.
+ * HINWEIS (Stand 23.12.2026): deploy/rechte/2026-12-23_dashboard_protokoll_lesen.sql enthaelt das SELECT
+ * fuer vc_admin auf kern_vereinsdaten_protokoll. Der Betreiber fuehrt die Datei einmal auf vc_staging aus.
+ * Solange dieser GRANT fehlt, liefert die Funktion null und das Dashboard meldet den Bereich als nicht verfuegbar.
+ * Rueckgabe: Liste oder null (Lesefehler).
+ */
+function kern_vereinsdaten_protokoll_letzte(int $limit = 10): ?array
+{
+    $limit = max(1, min(50, $limit));
+    try {
+        $stmt = _kern_vereinsdaten_admin_verbindung()->prepare(
+            'SELECT schluessel, benutzer, zeitpunkt FROM kern_vereinsdaten_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?'
+        );
+        $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Vereinsdaten Protokoll Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}

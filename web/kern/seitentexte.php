@@ -194,3 +194,26 @@ function kern_seitentext_speichern(string $schluessel, array $werte, string $ben
         return ['ok' => false, 'fehler' => ['Die Inhalte konnten nicht gespeichert werden.']];
     }
 }
+
+/*
+ * M2-04 Dashboard: letzte Protokolleintraege der Seitentexte (neueste zuerst). Nur SELECT, Verbindung vc_admin
+ * (Konto mit SELECT auf kern_seitentexte_protokoll, Vergabe laut deploy/rechte/2026-12-23_dashboard_protokoll_lesen.sql).
+ * Ausgegeben werden Schluessel, Feld, Benutzer, Zeitpunkt; keine Texte.
+ * Rueckgabe: Liste oder null (Lesefehler).
+ */
+function kern_seitentexte_protokoll_letzte(int $limit = 10, ?callable $verbindung = null): ?array
+{
+    $limit = max(1, min(50, $limit));
+    try {
+        $pdo = kern_inhalte_pdo('admin-db.env', $verbindung);
+        $stmt = $pdo->prepare(
+            'SELECT schluessel, feld, benutzer, zeitpunkt FROM kern_seitentexte_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?'
+        );
+        $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Seitentexte Protokoll Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}

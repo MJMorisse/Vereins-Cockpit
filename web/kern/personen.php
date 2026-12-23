@@ -296,6 +296,20 @@ function kern_personen_speichern(int $id, array $werte, string $benutzer, array 
     }
 }
 
+/*
+ * Protokollzeile fuer die Zuordnung einer Person zu einer Mannschaft (Feld 'mannschaft').
+ * Schreibweg fuer das Personenprotokoll (Konzept Abschnitt 9, Entscheidung 23.12.2026, Zuordnungsregel).
+ * Wird innerhalb der Transaktion von web/kern/mannschaften.php aufgerufen. $alt und $neu sind Protokollwerte
+ * (Name der Mannschaft zum Zeitpunkt der Aenderung, Konzept Abschnitt 2 Punkt 1); null = kein Wert.
+ */
+function kern_personen_mannschaft_protokollieren(PDO $pdo, int $personId, ?string $alt, ?string $neu, string $benutzer): void
+{
+    $protokoll = $pdo->prepare(
+        'INSERT INTO kern_personen_protokoll (person_id, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())'
+    );
+    $protokoll->execute([$personId, 'mannschaft', $alt, $neu, trim($benutzer)]);
+}
+
 /* Liste aller Personen, sortiert nach Nachname. null = Lesefehler. */
 function kern_personen_liste(): ?array
 {
@@ -344,4 +358,36 @@ function _kern_personen_verbindung(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
+}
+
+/*
+ * M2-04 Dashboard: letzte Protokolleintraege der Personenbasis (neueste zuerst). Nur SELECT.
+ * Ausgegeben werden Feld, Benutzer und Zeitpunkt, keine Werte (keine Namen, kein Kontakt).
+ * Rueckgabe: Liste oder null (Lesefehler).
+ */
+function kern_personen_protokoll_letzte(int $limit = 10): ?array
+{
+    $limit = max(1, min(50, $limit));
+    try {
+        $stmt = _kern_personen_verbindung()->prepare(
+            'SELECT feld, benutzer, zeitpunkt FROM kern_personen_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?'
+        );
+        $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Personen Protokoll Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/* M2-04 Dashboard: Anzahl aller Personen. Rueckgabe: int oder null (Lesefehler). */
+function kern_personen_anzahl(): ?int
+{
+    try {
+        return (int) _kern_personen_verbindung()->query('SELECT COUNT(*) FROM kern_personen')->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('VC Kern Personen Anzahl: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
 }

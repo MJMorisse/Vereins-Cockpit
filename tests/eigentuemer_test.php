@@ -57,6 +57,8 @@ const TABELLEN_EIGENTUEMER = [
     'kern_mannschaften' => 'Kern',
     // M2-03b, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026). Besitzer wie kern_mannschaften: Kern. Nur Verweise auf kern_personen.
     'kern_mannschaften_personen' => 'Kern',
+    // M2-03b, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026). Besitzer wie kern_mannschaften: Kern.
+    'kern_mannschaften_protokoll' => 'Kern',
     // M2-03c, Konzept Abschnitt 4 (Zeile "Trainingszeit") und Abschnitt 9 (Entscheidung 21.12.2026): Kern.
     // Schreibweg: web/kern/trainingszeiten.php.
     'kern_trainingszeiten' => 'Kern',
