@@ -126,9 +126,9 @@ modul_pruefe('ungueltige Kennung', modul_wirft(static fn () => vc_modul_registri
 modul_pruefe('ungueltige Seite (Pfad)', modul_wirft(static fn () => vc_modul_registrieren([], modul_bauen('gamma', 'gamma', '../gamma.php', 'mod_gamma_eintraege', 'gamma_lesen'), $kern)));
 
 // Freischaltung pro Modul (M2-05): Die Pruefungen brechen vor dem Schreibzugriff ab, also ohne Datenbank.
-$freischaltungOhneAnmeldung = vc_modul_freischaltung_setzen('wegwerf', true, null);
+$freischaltungOhneAnmeldung = vc_modul_freischaltung_setzen('wegwerf', true, null, false);
 modul_pruefe('Freischaltung ohne Anmeldung abgelehnt (ohne DB)', $freischaltungOhneAnmeldung['ok'] === false);
-$freischaltungUnbekannt = vc_modul_freischaltung_setzen('wegwerf', true, 'admin');
+$freischaltungUnbekannt = vc_modul_freischaltung_setzen('wegwerf', true, 'admin', false);
 modul_pruefe('Freischaltung unbekanntes Modul abgelehnt (ohne DB)', $freischaltungUnbekannt['ok'] === false);
 
 // Quelltext-Pruefung (ohne Datenbank): Adminseite und Kern-Schreibweg.
@@ -144,8 +144,8 @@ modul_pruefe('Quelltext: index.php ruft die Kern-Funktion auf', str_contains($ad
 modul_pruefe('Quelltext: index.php ohne SQL und ohne PDO',
     preg_match('/\b(SELECT|INSERT|UPDATE|DELETE|REPLACE|TRUNCATE|DROP|ALTER|CREATE)\b|->prepare\(|->query\(|->exec\(|PDO/', $adminIndex) === 0);
 modul_pruefe('Quelltext: Kern-Funktion vorhanden',
-    str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet)'));
-modul_pruefe('Quelltext: Kern-Schreibweg mit ON DUPLICATE KEY UPDATE', str_contains($kernModul, 'ON DUPLICATE KEY UPDATE'));
+    str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv)'));
+modul_pruefe('Quelltext: Kern-Schreibweg ohne unbedingtes Ueberschreiben (kein ON DUPLICATE KEY UPDATE)', !str_contains($kernModul, 'ON DUPLICATE KEY UPDATE'));
 
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
