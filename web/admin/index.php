@@ -2,12 +2,14 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/anmeldung_lib.php';
+require_once __DIR__ . '/dashboard_lib.php';
 
 $benutzer = vc_admin_angemeldet();
 if ($benutzer === null) {
     vc_admin_weiterleiten('login.php');
 }
 $token = vc_admin_csrf_token();
+$daten = vc_dashboard_daten();
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html>
@@ -16,20 +18,101 @@ header('Cache-Control: no-store');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Adminbereich</title>
+<title>Übersicht - Adminbereich</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 1rem; background: #ffffff; color: #1a1a1a; line-height: 1.4; }
+main { max-width: 720px; margin: 0 auto; }
+h1 { font-size: 1.4rem; color: #1f4e79; margin: 0.5rem 0; }
+h2 { font-size: 1.15rem; color: #1f4e79; margin: 1.5rem 0 0.5rem; }
+ul.liste { list-style: none; padding: 0; margin: 0; }
+ul.liste li { border-bottom: 1px solid #c8c8c8; padding: 0.6rem 0; overflow-wrap: anywhere; }
+.kennzahlen { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+@media (min-width: 480px) { .kennzahlen { grid-template-columns: repeat(3, 1fr); } }
+.kachel { border: 1px solid #6b6b6b; padding: 0.75rem; overflow-wrap: anywhere; }
+.kachel strong { display: block; font-size: 1.5rem; }
+.platzhalter { border: 1px dashed #6b6b6b; padding: 0.75rem; background: #f4f4f4; margin: 0; }
+.hinweis { border: 2px solid #8a1c1c; background: #fbeaea; padding: 0.6rem; }
+nav ul { padding-left: 1.2rem; }
+a:focus, button:focus { outline: 3px solid #1f4e79; outline-offset: 2px; }
+button { padding: 0.6rem 1.2rem; font-size: 1rem; background: #1f4e79; color: #ffffff; border: 0; cursor: pointer; min-height: 44px; }
+small { color: #4a4a4a; }
+</style>
 </head>
 <body>
+<main>
+<h1>Übersicht</h1>
 <p>Angemeldet als <?= htmlspecialchars($benutzer, ENT_QUOTES, 'UTF-8') ?></p>
-<p><a href="stammdaten.php">Stammdaten pflegen</a> (Name, Kontakt-E-Mail, Kontakt-Telefon)</p>
-<p><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, h&ouml;chstens 2 MB)</p>
-<p><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</p>
-<p><a href="aktuelles.php">Aktuelles pflegen</a> (anlegen, ändern, löschen, veröffentlichen)</p>
-<p><a href="personen.php">Personen pflegen</a> (Name, Kontakt, Mitgliedsstatus)</p>
-<p><a href="mannschaften.php">Mannschaften pflegen</a> (anlegen, umbenennen, deaktivieren, Personen zuordnen)</p>
-<p><a href="benutzer.php">Benutzer verwalten</a> (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)</p>
+
+<section aria-labelledby="h-aenderungen">
+<h2 id="h-aenderungen">Letzte Änderungen</h2>
+<?php if ($daten['lesefehler'] !== []): ?>
+<p class="hinweis" role="status">Für diese Bereiche können die Änderungen gerade nicht geladen werden: <?= htmlspecialchars(implode(', ', array_map(static fn (string $k): string => VC_DASHBOARD_BEREICHE_NAMEN[$k] ?? $k, $daten['lesefehler'])), ENT_QUOTES, 'UTF-8') ?>. Bitte später erneut versuchen.</p>
+<?php endif; ?>
+<?php if ($daten['aenderungen'] === []): ?>
+<p>Noch keine Änderungen protokolliert.</p>
+<?php else: ?>
+<ul class="liste">
+<?php foreach ($daten['aenderungen'] as $z): ?>
+  <li><strong><?= htmlspecialchars($z['bereich'], ENT_QUOTES, 'UTF-8') ?></strong>: <?= htmlspecialchars($z['was'], ENT_QUOTES, 'UTF-8') ?><br>
+  <small><?= htmlspecialchars($z['zeitpunkt'], ENT_QUOTES, 'UTF-8') ?>, Benutzer: <?= htmlspecialchars($z['benutzer'], ENT_QUOTES, 'UTF-8') ?></small></li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
+</section>
+
+<section aria-labelledby="h-bestand">
+<h2 id="h-bestand">Bestand</h2>
+<div class="kennzahlen">
+<?php
+$kacheln = [
+    'personen' => 'Personen',
+    'mannschaften' => 'Mannschaften (aktiv)',
+    'trainingszeiten' => 'Trainingszeiten (aktiv)',
+];
+foreach ($kacheln as $schluessel => $bezeichnung):
+    $wert = $daten['anzahl'][$schluessel];
+?>
+  <div class="kachel">
+    <?php if ($wert === null): ?>
+    <strong>–</strong><?= htmlspecialchars($bezeichnung, ENT_QUOTES, 'UTF-8') ?><br><small>gerade nicht verfügbar</small>
+    <?php else: ?>
+    <strong><?= $wert ?></strong><?= htmlspecialchars($bezeichnung, ENT_QUOTES, 'UTF-8') ?><?php if ($wert === 0): ?><br><small>Noch keine Einträge.</small><?php endif; ?>
+    <?php endif; ?>
+  </div>
+<?php endforeach; ?>
+</div>
+</section>
+
+<section aria-labelledby="h-termine">
+<h2 id="h-termine">Nächste Termine</h2>
+<p class="platzhalter">folgt mit Modul</p>
+</section>
+
+<section aria-labelledby="h-aufgaben">
+<h2 id="h-aufgaben">Offene Aufgaben</h2>
+<p class="platzhalter">folgt mit Modul</p>
+</section>
+
+<section aria-labelledby="h-bereiche">
+<h2 id="h-bereiche">Bereiche</h2>
+<nav aria-label="Bereiche">
+<ul>
+<li><a href="stammdaten.php">Stammdaten pflegen</a> (Name, Kontakt-E-Mail, Kontakt-Telefon)</li>
+<li><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, höchstens 2 MB)</li>
+<li><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</li>
+<li><a href="aktuelles.php">Aktuelles pflegen</a> (anlegen, ändern, löschen, veröffentlichen)</li>
+<li><a href="personen.php">Personen pflegen</a> (Name, Kontakt, Mitgliedsstatus)</li>
+<li><a href="mannschaften.php">Mannschaften pflegen</a> (anlegen, umbenennen, deaktivieren, Personen zuordnen)</li>
+<li><a href="trainingszeiten.php">Trainingszeiten pflegen</a> (anlegen, ändern, archivieren)</li>
+<li><a href="benutzer.php">Benutzer verwalten</a> (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)</li>
+</ul>
+</nav>
+</section>
+
 <form method="post" action="logout.php">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
   <button type="submit">Abmelden</button>
 </form>
+</main>
 </body>
 </html>
