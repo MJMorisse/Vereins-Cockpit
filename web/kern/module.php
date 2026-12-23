@@ -220,6 +220,14 @@ function vc_modul_uebersicht(array $register, array $freigeschaltet): array
     return $ausgabe;
 }
 
+/* Auswirkungsanzeige am Schalter (Konzept Abschnitt 5, Punkt 3). Nur Text; liest keine Werte. */
+function vc_modul_auswirkungstext(bool $aktivNeu): string
+{
+    return $aktivNeu
+        ? 'Auswirkung: Der Menüpunkt erscheint in der Navigation, die Seiten des Moduls sind erreichbar. Die Tabellen bleiben unverändert.'
+        : 'Auswirkung: Der Menüpunkt verschwindet, Aufrufe der Modulseiten liefern 403. Die Tabellen bleiben bestehen.';
+}
+
 /*
  * Schreibt die Freischaltung eines registrierten Moduls. Konzept Abschnitt 5, Punkt 5 (Schutz vor gleichzeitigem Aendern):
  * Geschrieben wird nur, wenn der Zustand noch dem angezeigten Wert $erwartetAktiv entspricht. Die Pruefung steckt im
