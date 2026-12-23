@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 // Tests fuer die Protokoll-Lesefunktionen des Dashboards (M2-04):
 // kern_vereinsdaten_protokoll_letzte, kern_personen_protokoll_letzte,
-// kern_seitentexte_protokoll_letzte, kern_trainingszeiten_protokoll_letzte.
+// kern_seitentexte_protokoll_letzte, kern_trainingszeiten_protokoll_letzte,
+// kern_mannschaften_protokoll_letzte.
 // Ausfuehrung: php tests/protokoll_lesen_test.php
 // Keine Datenbank noetig. Geprueft wird der Quelltext der Funktionen: nur SELECT auf die Protokolltabelle,
 // neueste zuerst mit Begrenzung, keine Werte in den Spalten, leere Liste ist kein Lesefehler (null nur bei Fehler).
@@ -38,6 +39,7 @@ $funktionen = [
     'kern_personen_protokoll_letzte' => ['datei' => 'personen.php', 'tabelle' => 'kern_personen_protokoll'],
     'kern_seitentexte_protokoll_letzte' => ['datei' => 'seitentexte.php', 'tabelle' => 'kern_seitentexte_protokoll'],
     'kern_trainingszeiten_protokoll_letzte' => ['datei' => 'trainingszeiten.php', 'tabelle' => 'kern_trainingszeiten_protokoll'],
+    'kern_mannschaften_protokoll_letzte' => ['datei' => 'mannschaften.php', 'tabelle' => 'kern_mannschaften_protokoll'],
 ];
 
 // Spalten ohne Werte und ohne Inhalte: die Anzeige braucht sie nicht.
