@@ -6,6 +6,8 @@
 -- Asana:       M2-04 Dashboard im Adminbereich (GID 1221684822248289)
 -- Konzept:     Abschnitt 9, Eintrag vom 23.12.2026 (Dashboard, Variante A)
 -- Vergabe:     Betreiber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
+--              Vergeben werden durch diese Datei die drei GRANTs ohne Kommentarzeichen (Personen-, Seitentexte-,
+--              Vereinsdaten-Protokoll). Der Mannschaften-GRANT weiter unten ist auskommentiert (NICHT VERGEBEN).
 --
 -- Ausfuehrung: Der Betreiber fuehrt diese Datei einmal auf vc_staging aus, VOR dem Test-Lauf des Dashboards.
 --              Der Anmeldeweg steht in docs/BETRIEB.md (Abschnitt zum Anmeldeweg). Konto-Host 'localhost' vorher bestaetigen.
@@ -20,9 +22,10 @@ GRANT SELECT ON vc_staging.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
 GRANT SELECT ON vc_staging.kern_vereinsdaten_protokoll TO 'vc_admin'@'localhost';
 
 -- Nachtrag Mannschaften-Protokoll (M2-04, Entscheidung 23.12.2026).
--- Status: EINTRAG, NICHT VERGEBEN. Voraussetzung: Migration 0012_mannschaften_protokoll.sql ist angewendet.
+-- Status: EINTRAG, NICHT VERGEBEN. Die Zeile ist auskommentiert und wird vom Betreiber nur bei Freigabe eingesetzt.
+-- Voraussetzung: Migration 0012_mannschaften_protokoll.sql ist angewendet.
 -- Vergabe durch den Betreiber. Die Zeile wird mit dieser Datei nicht automatisch ausgefuehrt.
-GRANT SELECT ON vc_staging.kern_mannschaften_protokoll TO 'vc_admin'@'localhost';
+-- GRANT SELECT ON vc_staging.kern_mannschaften_protokoll TO 'vc_admin'@'localhost';
 
 -- ---------------------------------------------------------------------
 -- PRODUKTION (vc_app): NUR beim Promote nach main gueltig.
