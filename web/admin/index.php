@@ -24,7 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) ==
     } else {
         $kennung = vc_admin_post_text('modul', 40) ?? '';
         $aktiv = vc_admin_post_text('aktiv', 1) === '1';
-        $ergebnis = vc_modul_freischaltung_setzen($kennung, $aktiv, (string) $benutzer);
+        $erwartet = vc_admin_post_text('erwartet', 1) === '1';
+        $ergebnis = vc_modul_freischaltung_setzen($kennung, $aktiv, (string) $benutzer, $erwartet);
         $modulMeldungen[] = $ergebnis['ok']
             ? ['ok' => true, 'text' => $ergebnis['meldung']]
             : ['ok' => false, 'text' => implode(' ', $ergebnis['fehler'])];
@@ -139,6 +140,7 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
     <input type="hidden" name="aktion" value="modul_freischaltung">
     <input type="hidden" name="modul" value="<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="aktiv" value="<?= $neuAktiv ?>">
+    <input type="hidden" name="erwartet" value="<?= $modul['aktiv'] ? '1' : '0' ?>">
     <button type="submit"><?= $modul['aktiv'] ? 'Deaktivieren' : 'Aktivieren' ?></button>
   </form></li>
 <?php endforeach; ?>
