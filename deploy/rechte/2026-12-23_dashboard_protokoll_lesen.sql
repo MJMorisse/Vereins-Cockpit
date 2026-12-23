@@ -1,0 +1,26 @@
+-- =====================================================================
+-- Datenbankrechte: Dashboard und Protokollanzeige (Protokolle Personen und Seitentexte)
+-- Datum:       2026-12-23
+-- Zweck:       SELECT fuer vc_admin auf kern_personen_protokoll und kern_seitentexte_protokoll
+--              (Dashboard web/admin/index.php ueber web/kern/personen.php und web/kern/seitentexte.php)
+-- Asana:       M2-04 Dashboard im Adminbereich (GID 1221684822248289)
+-- Konzept:     Abschnitt 9, Eintrag vom 23.12.2026 (Dashboard, Variante A)
+-- Vergabe:     Betreiber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
+--
+-- Ausfuehrung: Der Betreiber fuehrt diese Datei einmal auf vc_staging aus, VOR dem Test-Lauf des Dashboards.
+--              Der Anmeldeweg steht in docs/BETRIEB.md (Abschnitt zum Anmeldeweg). Konto-Host 'localhost' vorher bestaetigen.
+--
+-- HINWEIS: Diese Datei wird NICHT von deploy/migrate.sh und NICHT von einem
+-- Workflow ausgefuehrt. Sie liegt bewusst nicht unter db/migrations/.
+-- Enthaelt keine Passwoerter, keine Konten neu angelegt, kein DROP/DELETE.
+-- =====================================================================
+
+GRANT SELECT ON vc_staging.kern_personen_protokoll TO 'vc_admin'@'localhost';
+GRANT SELECT ON vc_staging.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
+
+-- ---------------------------------------------------------------------
+-- PRODUKTION (vc_app): NUR beim Promote nach main gueltig.
+-- Bis dahin auskommentiert lassen.
+-- ---------------------------------------------------------------------
+-- GRANT SELECT ON vc_app.kern_personen_protokoll TO 'vc_admin'@'localhost';
+-- GRANT SELECT ON vc_app.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
