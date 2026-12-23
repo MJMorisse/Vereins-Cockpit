@@ -1,8 +1,8 @@
 -- =====================================================================
 -- Datenbankrechte: Dashboard und Protokollanzeige (Protokolle Personen und Seitentexte)
 -- Datum:       2026-12-23
--- Zweck:       SELECT fuer vc_admin auf kern_personen_protokoll und kern_seitentexte_protokoll
---              (Dashboard web/admin/index.php ueber web/kern/personen.php und web/kern/seitentexte.php)
+-- Zweck:       SELECT fuer vc_admin auf kern_personen_protokoll, kern_seitentexte_protokoll und kern_vereinsdaten_protokoll
+--              (Dashboard web/admin/index.php ueber web/kern/personen.php, seitentexte.php und vereinsdaten.php)
 -- Asana:       M2-04 Dashboard im Adminbereich (GID 1221684822248289)
 -- Konzept:     Abschnitt 9, Eintrag vom 23.12.2026 (Dashboard, Variante A)
 -- Vergabe:     Betreiber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
@@ -17,6 +17,7 @@
 
 GRANT SELECT ON vc_staging.kern_personen_protokoll TO 'vc_admin'@'localhost';
 GRANT SELECT ON vc_staging.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
+GRANT SELECT ON vc_staging.kern_vereinsdaten_protokoll TO 'vc_admin'@'localhost';
 
 -- ---------------------------------------------------------------------
 -- PRODUKTION (vc_app): NUR beim Promote nach main gueltig.
@@ -24,3 +25,4 @@ GRANT SELECT ON vc_staging.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
 -- ---------------------------------------------------------------------
 -- GRANT SELECT ON vc_app.kern_personen_protokoll TO 'vc_admin'@'localhost';
 -- GRANT SELECT ON vc_app.kern_seitentexte_protokoll TO 'vc_admin'@'localhost';
+-- GRANT SELECT ON vc_app.kern_vereinsdaten_protokoll TO 'vc_admin'@'localhost';
