@@ -408,7 +408,7 @@ function kern_vereinsdaten_protokoll_letzte(int $limit = 10): ?array
     $limit = max(1, min(50, $limit));
     try {
         $stmt = _kern_vereinsdaten_admin_verbindung()->prepare(
-            'SELECT schluessel, benutzer, zeitpunkt FROM kern_vereinsdaten_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?
+            'SELECT schluessel, benutzer, zeitpunkt FROM kern_vereinsdaten_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?'
         );
         $stmt->bindValue(1, $limit, PDO::PARAM_INT);
         $stmt->execute();
