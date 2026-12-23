@@ -308,7 +308,7 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden (23.12.2026), Koordinator-Entscheidungen (Regel, Auftrag des Projektinhabers):**
   - Der Koordinator (VC) darf Umsetzungsdetails selbst entscheiden, wenn sie im bestehenden Konzept liegen und keine der folgenden Grenzen berühren. Jede solche Entscheidung wird in Abschnitt 9 mit Datum und Kennzeichnung „Koordinator-Entscheidung“ festgehalten und ist widerrufbar.
   - Grenzen (bleiben beim Projektinhaber): Änderungen an Konzept-Grundsätzen, Live (`main`) und Promote, Rechte-Vergabe (Betreiber), Rechtstexte, Preise, Verträge, Kundenkontakt, personenbezogene Daten, neue Asana-Aufgaben (nur nach Freigabe).
-- **Entwurf, Freigabe durch Projektinhaber ausstehend (Sichtregel Personen-Kontaktdaten, Entscheidungsvorschlag des Koordinators, bestätigt durch Projektinhaber 23.12.2026):** Kontaktdaten von Personen sind nur für angemeldete Administratoren im Adminbereich sichtbar, nie öffentlich, nie in Protokollanzeigen außer für Administratoren.
+- **Freigabe erteilt (Sichtregel Personen-Kontaktdaten, Entscheidungsvorschlag des Koordinators, vom Projektinhaber am 23.12.2026 freigegeben):** Kontaktdaten von Personen sind nur für angemeldete Administratoren im Adminbereich sichtbar, nie öffentlich, nie in Protokollanzeigen außer für Administratoren.
 - **Entwurf, Freigabe durch Projektinhaber ausstehend (Modulschnittstelle, Vorschlag):**
   - Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung.
   - Migrationen liegen in `db/migrations/` wie in Abschnitt 8.
