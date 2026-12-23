@@ -7,8 +7,10 @@ declare(strict_types=1);
  * Die Eintragung als Kern ist vorlaeufig; Entscheidung beim Projektinhaber.
  * Schnittstelle fuer Mannschaften: Tabellen kern_mannschaften und kern_mannschaften_personen (db/migrations/0009_mannschaften.sql).
  * Personen werden nur ueber ihre Kennung verknuepft, nie kopiert. Verbindung und Personenangaben: web/kern/personen.php.
- * Zuordnungen stehen im Personenprotokoll (kern_personen_protokoll, Feld 'mannschaft', Konzept 5.4).
- * Die Mannschaft selbst hat kein Pflichtprotokoll: Konzept 5.4 nennt Personendaten, Finanzen und Vereinsangaben.
+ * Protokoll Mannschaften: kern_mannschaften_protokoll (db/migrations/0012_mannschaften_protokoll.sql).
+ * Je geaendertem Feld (name, aktiv) eine Zeile, in derselben Transaktion wie die Aenderung (Entscheidung vom 23.12.2026, Asana M2-04).
+ * Zuordnungen Person zu Mannschaft stehen im Personenprotokoll (kern_personen_protokoll, Feld 'mannschaft').
+ * Konzept Abschnitt 4 und 5.4 nennen den Ort der Zuordnung nicht ausdruecklich (Befund, Bestaetigung durch den Projektinhaber offen).
  * Dies ist die einzige Stelle mit SQL auf die Mannschafts-Tabellen. Adminseiten nutzen nur diese Funktionen.
  */
 require_once __DIR__ . '/personen.php';
@@ -51,6 +53,24 @@ function kern_mannschaften_benutzer_gueltig(string $benutzer): bool
     return $b !== '' && mb_strlen($b, 'UTF-8') <= 128;
 }
 
+/* Aktiv-Status als Text fuer das Protokoll. */
+function kern_mannschaften_aktiv_text(bool $aktiv): string
+{
+    return $aktiv ? 'aktiv' : 'inaktiv';
+}
+
+/*
+ * Eine Protokollzeile. Wird innerhalb der Transaktion der Aenderung aufgerufen.
+ * $benutzer ist vorher geprueft (kern_mannschaften_benutzer_gueltig).
+ */
+function kern_mannschaften_protokoll_eintrag(PDO $pdo, int $mannschaftId, string $feld, ?string $alt, ?string $neu, string $benutzer): void
+{
+    $stmt = $pdo->prepare(
+        'INSERT INTO kern_mannschaften_protokoll (mannschaft_id, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())'
+    );
+    $stmt->execute([$mannschaftId, $feld, $alt, $neu, trim($benutzer)]);
+}
+
 /* Liste aller Mannschaften, sortiert nach Name. null = Lesefehler. */
 function kern_mannschaften_liste(): ?array
 {
@@ -80,7 +100,10 @@ function kern_mannschaften_lesen(int $id): array
     }
 }
 
-/* Legt eine Mannschaft an. Rueckgabe: ['ok', 'id', 'fehler']. */
+/*
+ * Legt eine Mannschaft an. Anlegen und Protokoll laufen in einer Transaktion: je Feld (name, aktiv) eine Zeile, alter Wert leer.
+ * Rueckgabe: ['ok', 'id', 'fehler'].
+ */
 function kern_mannschaften_anlegen(string $name, string $benutzer): array
 {
     if (!kern_mannschaften_benutzer_gueltig($benutzer)) {
@@ -91,14 +114,23 @@ function kern_mannschaften_anlegen(string $name, string $benutzer): array
         return ['ok' => false, 'id' => null, 'fehler' => $pruefung['fehler']];
     }
     $n = $pruefung['wert'];
+    $pdo = null;
     try {
         $pdo = _kern_personen_verbindung();
+        $pdo->beginTransaction();
         $anlegen = $pdo->prepare(
             'INSERT INTO kern_mannschaften (name, namensschluessel, aktiv, erstellt_am, geaendert_am) VALUES (?, ?, 1, NOW(), NOW())'
         );
         $anlegen->execute([$n, kern_mannschaften_namensschluessel($n)]);
-        return ['ok' => true, 'id' => (int) $pdo->lastInsertId(), 'fehler' => []];
+        $id = (int) $pdo->lastInsertId();
+        kern_mannschaften_protokoll_eintrag($pdo, $id, 'name', null, $n, $benutzer);
+        kern_mannschaften_protokoll_eintrag($pdo, $id, 'aktiv', null, kern_mannschaften_aktiv_text(true), $benutzer);
+        $pdo->commit();
+        return ['ok' => true, 'id' => $id, 'fehler' => []];
     } catch (Throwable $e) {
+        if ($pdo instanceof PDO && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         if ($e instanceof PDOException && (string) $e->getCode() === '23000') {
             return ['ok' => false, 'id' => null, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_DUBLETTE]];
         }
@@ -107,7 +139,7 @@ function kern_mannschaften_anlegen(string $name, string $benutzer): array
     }
 }
 
-/* Benennt eine Mannschaft um. Rueckgabe: ['ok', 'fehler']. */
+/* Benennt eine Mannschaft um. Protokoll: Feld 'name', eine Zeile, in derselben Transaktion. Rueckgabe: ['ok', 'fehler']. */
 function kern_mannschaften_umbenennen(int $id, string $name, string $benutzer): array
 {
     if (!kern_mannschaften_benutzer_gueltig($benutzer)) {
@@ -136,6 +168,7 @@ function kern_mannschaften_umbenennen(int $id, string $name, string $benutzer): 
         if ((string) $zeile['name'] !== $n) {
             $update = $pdo->prepare('UPDATE kern_mannschaften SET name = ?, namensschluessel = ?, geaendert_am = NOW() WHERE id = ?');
             $update->execute([$n, kern_mannschaften_namensschluessel($n), $id]);
+            kern_mannschaften_protokoll_eintrag($pdo, $id, 'name', (string) $zeile['name'], $n, $benutzer);
         }
         $pdo->commit();
         return ['ok' => true, 'fehler' => []];
@@ -153,6 +186,7 @@ function kern_mannschaften_umbenennen(int $id, string $name, string $benutzer): 
 
 /*
  * Aktiv oder inaktiv setzen. Inaktive Mannschaften behalten ihre Zuordnungen.
+ * Protokoll: Feld 'aktiv', eine Zeile bei jeder Aenderung, in derselben Transaktion.
  * Rueckgabe: ['ok', 'fehler'].
  */
 function kern_mannschaften_aktiv_setzen(int $id, bool $aktiv, string $benutzer): array
@@ -179,6 +213,14 @@ function kern_mannschaften_aktiv_setzen(int $id, bool $aktiv, string $benutzer):
         if ((int) $zeile['aktiv'] !== $neu) {
             $update = $pdo->prepare('UPDATE kern_mannschaften SET aktiv = ?, geaendert_am = NOW() WHERE id = ?');
             $update->execute([$neu, $id]);
+            kern_mannschaften_protokoll_eintrag(
+                $pdo,
+                $id,
+                'aktiv',
+                kern_mannschaften_aktiv_text((int) $zeile['aktiv'] === 1),
+                kern_mannschaften_aktiv_text($aktiv),
+                $benutzer
+            );
         }
         $pdo->commit();
         return ['ok' => true, 'fehler' => []];
