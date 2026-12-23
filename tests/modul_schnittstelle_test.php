@@ -6,6 +6,7 @@ declare(strict_types=1);
 // Keine Datenbank noetig: geprueft werden die reinen Funktionen in web/kern/module.php.
 // Ablauf: Wegwerf-Modul registrieren, aktivieren, aufrufen (Zugriffscode und Menue), deaktivieren, entfernen.
 // Danach: zwei Module gleichzeitig aktiv, und Kollisionen (Kennung, Menue-ID, Seite, Tabelle, Recht, Kern).
+// Quelltext-Pruefung von web/admin/index.php und web/kern/module.php (CSRF, kein SQL, Kern-Funktion), ebenfalls ohne Datenbank.
 // Nicht geprueft hier: der echte HTTP-403 (vc_modul_seite_schuetzen) und die Anzeige im Browser.
 
 require_once __DIR__ . '/../web/basis/vorlage.php';
@@ -123,6 +124,28 @@ modul_pruefe('Kollision Kern-Menue-ID', modul_wirft(static fn () => vc_modul_reg
 modul_pruefe('Kollision Kern-Seite', modul_wirft(static fn () => vc_modul_registrieren([], modul_bauen('gamma', 'gamma', 'kontakt.php', 'mod_gamma_eintraege', 'gamma_lesen'), $kern)));
 modul_pruefe('ungueltige Kennung', modul_wirft(static fn () => vc_modul_registrieren([], modul_bauen('Gamma_X', 'gamma', 'gamma.php', 'mod_gamma_eintraege', 'gamma_lesen'), $kern)));
 modul_pruefe('ungueltige Seite (Pfad)', modul_wirft(static fn () => vc_modul_registrieren([], modul_bauen('gamma', 'gamma', '../gamma.php', 'mod_gamma_eintraege', 'gamma_lesen'), $kern)));
+
+// Freischaltung pro Modul (M2-05): Die Pruefungen brechen vor dem Schreibzugriff ab, also ohne Datenbank.
+$freischaltungOhneAnmeldung = vc_modul_freischaltung_setzen('wegwerf', true, null);
+modul_pruefe('Freischaltung ohne Anmeldung abgelehnt (ohne DB)', $freischaltungOhneAnmeldung['ok'] === false);
+$freischaltungUnbekannt = vc_modul_freischaltung_setzen('wegwerf', true, 'admin');
+modul_pruefe('Freischaltung unbekanntes Modul abgelehnt (ohne DB)', $freischaltungUnbekannt['ok'] === false);
+
+// Quelltext-Pruefung (ohne Datenbank): Adminseite und Kern-Schreibweg.
+$adminIndex = file_get_contents(__DIR__ . '/../web/admin/index.php');
+$kernModul = file_get_contents(__DIR__ . '/../web/kern/module.php');
+modul_pruefe('Quelltext: index.php lesbar', is_string($adminIndex));
+modul_pruefe('Quelltext: module.php lesbar', is_string($kernModul));
+$adminIndex = is_string($adminIndex) ? $adminIndex : '';
+$kernModul = is_string($kernModul) ? $kernModul : '';
+modul_pruefe('Quelltext: index.php hat CSRF-Pruefung und Token im Modulformular',
+    str_contains($adminIndex, 'vc_admin_csrf_pruefen(') && str_contains($adminIndex, 'name="csrf_token"'));
+modul_pruefe('Quelltext: index.php ruft die Kern-Funktion auf', str_contains($adminIndex, 'vc_modul_freischaltung_setzen('));
+modul_pruefe('Quelltext: index.php ohne SQL und ohne PDO',
+    preg_match('/\b(SELECT|INSERT|UPDATE|DELETE|REPLACE|TRUNCATE|DROP|ALTER|CREATE)\b|->prepare\(|->query\(|->exec\(|PDO/', $adminIndex) === 0);
+modul_pruefe('Quelltext: Kern-Funktion vorhanden',
+    str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet)'));
+modul_pruefe('Quelltext: Kern-Schreibweg mit ON DUPLICATE KEY UPDATE', str_contains($kernModul, 'ON DUPLICATE KEY UPDATE'));
 
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
