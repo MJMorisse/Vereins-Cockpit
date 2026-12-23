@@ -18,6 +18,7 @@ const VC_DASHBOARD_BEREICHE_NAMEN = [
     'vereinsdaten' => 'Vereinsangaben',
     'seitentexte' => 'Seitentexte',
     'personen' => 'Personen und Mannschaften',
+    'mannschaften' => 'Mannschaften',
     'trainingszeiten' => 'Trainingszeiten',
 ];
 
@@ -68,6 +69,9 @@ function vc_dashboard_zeile(string $quelle, array $z): array
         $feld = (string) $z['feld'];
         $bereich = $feld === 'mannschaft' ? 'Mannschaften' : 'Personen';
         $was = vc_dashboard_feld($feld);
+    } elseif ($quelle === 'mannschaften') {
+        $bereich = 'Mannschaften';
+        $was = vc_dashboard_feld((string) $z['feld']);
     } else {
         $bereich = 'Trainingszeiten';
         $was = vc_dashboard_feld((string) $z['feld']);
@@ -99,6 +103,7 @@ function vc_dashboard_daten(): array
         'vereinsdaten' => kern_vereinsdaten_protokoll_letzte(VC_DASHBOARD_LIMIT),
         'seitentexte' => kern_seitentexte_protokoll_letzte(VC_DASHBOARD_LIMIT),
         'personen' => kern_personen_protokoll_letzte(VC_DASHBOARD_LIMIT),
+        'mannschaften' => kern_mannschaften_protokoll_letzte(VC_DASHBOARD_LIMIT),
         'trainingszeiten' => kern_trainingszeiten_protokoll_letzte(VC_DASHBOARD_LIMIT),
     ];
 
