@@ -72,16 +72,8 @@ const MODULORDNER = [];
 // Die Ausnahme fuer web/admin/anmeldung_lib.php (kern_admin_anmeldeversuche) ist entfallen: Der Adminbereich schreibt
 // nicht mehr direkt, der Schreibweg ist web/kern/anmeldeversuche.php (P1-03). Das Streichen des Ausnahme-Eintrags in
 // Konzept Abschnitt 4 und 9 folgt als eigener PR nach dem Rechteentzug.
-const AUSNAHMEN = [
-    [
-        'datei' => 'deploy/admin_anlegen.php',
-        'tabelle' => 'kern_admin_benutzer',
-        'arten' => ['INSERT'],
-        'grund' => 'CLI-Skript zum Anlegen von Admin-Konten, nur ueber die Kommandozeile. Schreibt mit dem Datenbank-Benutzer vc_anlegen.',
-        'konzept' => 'Konzept Abschnitt 9 (Datenbank-Benutzer vc_anlegen: nur INSERT auf kern_admin_benutzer, nur per Kommandozeile).',
-        'befristet' => 'Befristung: Überprüfung, sobald der Kern eine Schnittstelle für Benutzerkonten bereitstellt (Benutzerverwaltung, Konzept Abschnitt 3). Bis dahin gilt die Ausnahme. Grundlage: Konzept Abschnitt 9.',
-    ],
-];
+// Stand 23.12.2026: keine Ausnahmen mehr. deploy/admin_anlegen.php ist entfernt; die Ausnahme vc_anlegen ist beendet (M2-08, Konzept Abschnitt 9).
+const AUSNAHMEN = [];
 
 // Nicht pruefbare Stellen (dynamischer Tabellenname). Jeder Eintrag braucht Datei, Schreibart, Ausdruck, Grund und Datum.
 // Geprueft am 17.12.2026: keine dynamischen Tabellennamen im Repo gefunden.
@@ -381,11 +373,13 @@ pruefe('Ausnahme anmeldung_lib UPDATE wird rot', count($x['befunde']) >= 1);
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'DELETE FROM kern_admin_anmeldeversuche WHERE id = 1';");
 pruefe('Ausnahme anmeldung_lib DELETE wird rot', count($x['befunde']) >= 1);
 
-// Ausnahme admin_anlegen: nur INSERT.
+// deploy/admin_anlegen.php ist entfernt (23.12.2026, M2-08): keine Datei, kein Eintrag in AUSNAHMEN.
+pruefe('admin_anlegen entfernt: Datei existiert nicht mehr', !file_exists(dirname(__DIR__) . '/deploy/admin_anlegen.php'));
+pruefe('admin_anlegen entfernt: kein Eintrag in AUSNAHMEN', array_filter(AUSNAHMEN, static fn (array $a): bool => $a['datei'] === 'deploy/admin_anlegen.php') === []);
 $x = pruefe_datei('deploy/admin_anlegen.php', "<?php\n\$s = 'INSERT INTO kern_admin_benutzer (a) VALUES (1)';");
-pruefe('Ausnahme admin_anlegen INSERT ist erlaubt', $x['befunde'] === [] && count($x['ausnahmen']) === 1);
+pruefe('Ohne Ausnahme: INSERT aus deploy/ auf kern_admin_benutzer ist genau ein Befund', count($x['befunde']) === 1 && $x['ausnahmen'] === []);
 $x = pruefe_datei('deploy/admin_anlegen.php', "<?php\n\$s = 'UPDATE kern_admin_benutzer SET aktiv = 0';");
-pruefe('Ausnahme admin_anlegen UPDATE wird rot', count($x['befunde']) >= 1);
+pruefe('Ohne Ausnahme: UPDATE aus deploy/ auf kern_admin_benutzer wird rot', count($x['befunde']) >= 1);
 
 // Migrationen.
 $m = pruefe_migration('db/migrations/t.sql', "-- Eigentuemer: Kern\nALTER TABLE kern_vereinsdaten ADD x INT;");
