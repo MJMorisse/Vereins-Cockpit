@@ -315,3 +315,4 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Migrationen liegen in `db/migrations/` wie in Abschnitt 8.
   - Rechte nach Konvention `deploy/rechte/JJJJ-MM-TT_thema.sql`.
   - Keine Änderung an der Kern-Oberfläche.
+- **Koordinator-Entscheidung (23.12.2026), Datenbankrechte Modulschnittstelle (M2-05):** Rechte-Datei `deploy/rechte/2026-12-23_modulschnittstelle.sql`, nur für `vc_staging`. `vc_web`: SELECT auf `kern_module_freischaltung` (Navigation und Adminbereich). `vc_admin`: SELECT, INSERT und UPDATE auf `kern_module_freischaltung` (Schreibweg `web/kern/module.php`). Die Zeilen für `vc_app` stehen auskommentiert und gelten erst beim Promote nach `main`. Die Vergabe erfolgt durch den Betreiber; Agenten vergeben keine Rechte. Widerrufbar durch den Projektinhaber.
