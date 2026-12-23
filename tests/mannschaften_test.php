@@ -79,10 +79,10 @@ $reihenfolge = static function (string $text, array $marken): bool {
     return true;
 };
 mannschaften_pruefe('Zuordnen: Sperre, Pruefung der Person, Zuordnung und Protokoll in einer Transaktion', $reihenfolge($quelle, [
-    'function kern_mannschaften_zuordnen(', 'beginTransaction()', 'FOR UPDATE', 'FOR UPDATE', 'INSERT INTO kern_mannschaften_personen', 'INSERT INTO kern_personen_protokoll', 'commit()',
+    'function kern_mannschaften_zuordnen(', 'beginTransaction()', 'FOR UPDATE', 'FOR UPDATE', 'INSERT INTO kern_mannschaften_personen', 'kern_personen_mannschaft_protokollieren($pdo,', 'commit()',
 ]));
 mannschaften_pruefe('Entfernen: Zuordnung und Protokoll in einer Transaktion', $reihenfolge($quelle, [
-    'function kern_mannschaften_entfernen(', 'beginTransaction()', 'DELETE FROM kern_mannschaften_personen', 'INSERT INTO kern_personen_protokoll', 'commit()',
+    'function kern_mannschaften_entfernen(', 'beginTransaction()', 'DELETE FROM kern_mannschaften_personen', 'kern_personen_mannschaft_protokollieren($pdo,', 'commit()',
 ]));
 mannschaften_pruefe('Ausgetretene Personen werden nicht zugeordnet (Quelltext)', strpos($quelle, "'ausgetreten'") !== false && strpos($quelle, 'KERN_MANNSCHAFTEN_MELDUNG_PERSON') !== false);
 mannschaften_pruefe('Personenprotokoll erhaelt Zuordnungen unter Feld mannschaft', substr_count($quelle, "'mannschaft'") >= 2);
