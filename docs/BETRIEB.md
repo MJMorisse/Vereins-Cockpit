@@ -150,3 +150,11 @@ Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder 
 - **Offen:** Die Ausnahme `vc_anlegen` (`deploy/admin_anlegen.php`) besteht weiter; eigene Aufgabe M2-08. Die Rechte auf `vc_app` (Produktion) werden erst mit der Übernahme nach `main` vergeben, die Datenbankrechte für `vc_admin` sind das Werkzeug der Kern-Schnittstelle `web/kern/benutzer.php` und kein eigener Schreibweg. Das Label `geprüft` war am Pull Request nie gesetzt; der Merge nach `staging` erfolgte trotzdem.
 - **Betroffene Dateien:** `db/migrations/0006_admin_benutzer_protokoll.sql`, `web/kern/benutzer.php`, `web/admin/benutzer.php`, `web/kern/konto_aktiv.php`, `web/admin/anmeldung_lib.php`, `tests/benutzer_test.php` (Repository); Datenbankrechte auf `vc_staging` (Server)
 - **Asana:** 1221684822256834 (M2-02), 1221685814348286 (M2-08)
+
+### 2026-12-23, Ausnahme vc_anlegen beendet (M2-08), Repository-Teil
+- **Ziel:** Skript `deploy/admin_anlegen.php` und die Ausnahme für den Datenbankbenutzer `vc_anlegen` beenden (Entscheidung des Projektinhabers vom 23.12.2026).
+- **Schritte:** Pull Request nach `staging`: Entfernen von `deploy/admin_anlegen.php` und Nachziehen von `docs/KONZEPT.md` (Abschnitte 4 und 9).
+- **Ergebnis:** Repository-Teil im Pull Request. Auf dem Server ist noch nichts geändert.
+- **Offen (Betreiber):** Zugangsdateien `/etc/vc/anlegen-db.env` und `/etc/vc-prod/anlegen-db.env` entfernen; Datenbankbenutzer `vc_anlegen` entziehen bzw. löschen.
+- **Betroffene Dateien:** `deploy/admin_anlegen.php` (Repository); `/etc/vc/anlegen-db.env`, `/etc/vc-prod/anlegen-db.env` (Server, offen)
+- **Asana:** 1221685814348286
