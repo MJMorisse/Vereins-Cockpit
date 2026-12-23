@@ -348,3 +348,24 @@ function kern_mannschaften_anzahl(bool $nurAktiv = false): ?int
         return null;
     }
 }
+
+/*
+ * M2-04 Dashboard: letzte Protokolleintraege der Mannschaften (neueste zuerst). Nur SELECT.
+ * Ausgegeben werden Feld, Benutzer und Zeitpunkt, keine Werte.
+ * Rueckgabe: Liste oder null (Lesefehler).
+ */
+function kern_mannschaften_protokoll_letzte(int $limit = 10): ?array
+{
+    $limit = max(1, min(50, $limit));
+    try {
+        $stmt = _kern_personen_verbindung()->prepare(
+            'SELECT feld, benutzer, zeitpunkt FROM kern_mannschaften_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ?'
+        );
+        $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Mannschaften Protokoll Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
