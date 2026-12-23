@@ -74,13 +74,17 @@ mk_test_pruefe('aktiv_setzen: Feld aktiv', strpos($aktivSetzen, "'aktiv',") !== 
 mk_test_pruefe('aktiv_setzen: Protokoll nur, wenn sich der Status aendert',
     preg_match('/if \(\(int\) \$zeile\[\'aktiv\'\] !== \$neu\) \{.*?kern_mannschaften_protokoll_eintrag\(.*?\n        \}/s', $aktivSetzen) === 1);
 
-// --- Zuordnungen bleiben im Personenprotokoll (Befund offen, Stand des Codes) ---
+// --- Zuordnungen schreiben ueber den Schreibweg in web/kern/personen.php (Entscheidung vom 23.12.2026) ---
+$personenQuelle = (string) file_get_contents(__DIR__ . '/../web/kern/personen.php');
+$personenProtokoll = preg_match('/function kern_personen_mannschaft_protokollieren\(.*?\n}\n/s', $personenQuelle, $pm) === 1 ? $pm[0] : '';
+$schreibwegOk = strpos($personenProtokoll, 'INSERT INTO kern_personen_protokoll') !== false && strpos($personenProtokoll, "'mannschaft'") !== false;
+
 $zuordnen = $rumpfVon('kern_mannschaften_zuordnen');
 mk_test_pruefe('zuordnen: schreibt Personenprotokoll, Feld mannschaft',
-    strpos($zuordnen, 'kern_personen_protokoll') !== false && strpos($zuordnen, "'mannschaft'") !== false);
+    strpos($zuordnen, 'kern_personen_mannschaft_protokollieren(') !== false && $schreibwegOk);
 $entfernen = $rumpfVon('kern_mannschaften_entfernen');
 mk_test_pruefe('entfernen: schreibt Personenprotokoll, Feld mannschaft',
-    strpos($entfernen, 'kern_personen_protokoll') !== false && strpos($entfernen, "'mannschaft'") !== false);
+    strpos($entfernen, 'kern_personen_mannschaft_protokollieren(') !== false && $schreibwegOk);
 
 // --- Migration 0012: Tabelle, Spalten, keine Rechte, keine Loeschanweisung ---
 $migration = (string) file_get_contents(__DIR__ . '/../db/migrations/0012_mannschaften_protokoll.sql');
