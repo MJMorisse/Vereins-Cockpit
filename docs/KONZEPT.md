@@ -36,6 +36,8 @@ Die Reihenfolge ist die Entwicklungsreihenfolge.
 
 Sponsoren entfallen.
 
+**Modulschnittstelle (Entwurf, Freigabe durch Projektinhaber ausstehend):** Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung. Einzelheiten: Abschnitt 9.
+
 ### 3a. Arbeitsmodule des 90-Tage-Plans
 
 Abschnitt 3 beschreibt die **Produktmodule** der Plattform. Für die Abarbeitung ist der Plan in **Arbeitsmodule** gegliedert. Beides ist nicht dasselbe: Ein Arbeitsmodul kann mehrere Produktmodule enthalten.
@@ -130,6 +132,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
 5. **Vorschau auf Test:** Änderungen werden auf `test.vereinscockpit.app` geprüft, bevor sie live gehen.
 6. **Offen für später:** Dieselben Daten sollen über eine JSON-Schnittstelle auch für App und Chatbot nutzbar sein.
+7. **Modulschnittstelle (Entwurf, Freigabe durch Projektinhaber ausstehend):** Navigation und Adminbereich lesen die Registrierung je Modul (Menüpunkt, Rechte, Tabellen, Einstellungen). Einzelheiten: Abschnitt 9.
 
 ## 7. Transaktionsmails
 
@@ -305,3 +308,9 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
 - **Entschieden (23.12.2026), Koordinator-Entscheidungen (Regel, Auftrag des Projektinhabers):**
   - Der Koordinator (VC) darf Umsetzungsdetails selbst entscheiden, wenn sie im bestehenden Konzept liegen und keine der folgenden Grenzen berühren. Jede solche Entscheidung wird in Abschnitt 9 mit Datum und Kennzeichnung „Koordinator-Entscheidung“ festgehalten und ist widerrufbar.
   - Grenzen (bleiben beim Projektinhaber): Änderungen an Konzept-Grundsätzen, Live (`main`) und Promote, Rechte-Vergabe (Betreiber), Rechtstexte, Preise, Verträge, Kundenkontakt, personenbezogene Daten, neue Asana-Aufgaben (nur nach Freigabe).
+- **Freigabe erteilt (Sichtregel Personen-Kontaktdaten, Entscheidungsvorschlag des Koordinators, vom Projektinhaber am 23.12.2026 freigegeben):** Kontaktdaten von Personen sind nur für angemeldete Administratoren im Adminbereich sichtbar, nie öffentlich, nie in Protokollanzeigen außer für Administratoren.
+- **Entwurf, Freigabe durch Projektinhaber ausstehend (Modulschnittstelle, Vorschlag):**
+  - Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung.
+  - Migrationen liegen in `db/migrations/` wie in Abschnitt 8.
+  - Rechte nach Konvention `deploy/rechte/JJJJ-MM-TT_thema.sql`.
+  - Keine Änderung an der Kern-Oberfläche.
