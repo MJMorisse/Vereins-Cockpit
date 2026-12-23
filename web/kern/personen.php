@@ -296,6 +296,20 @@ function kern_personen_speichern(int $id, array $werte, string $benutzer, array 
     }
 }
 
+/*
+ * Protokollzeile fuer die Zuordnung einer Person zu einer Mannschaft (Feld 'mannschaft').
+ * Schreibweg fuer das Personenprotokoll (Konzept Abschnitt 9, Entscheidung 23.12.2026, Zuordnungsregel).
+ * Wird innerhalb der Transaktion von web/kern/mannschaften.php aufgerufen. $alt und $neu sind Protokollwerte
+ * (Name der Mannschaft zum Zeitpunkt der Aenderung, Konzept Abschnitt 2 Punkt 1); null = kein Wert.
+ */
+function kern_personen_mannschaft_protokollieren(PDO $pdo, int $personId, ?string $alt, ?string $neu, string $benutzer): void
+{
+    $protokoll = $pdo->prepare(
+        'INSERT INTO kern_personen_protokoll (person_id, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())'
+    );
+    $protokoll->execute([$personId, 'mannschaft', $alt, $neu, trim($benutzer)]);
+}
+
 /* Liste aller Personen, sortiert nach Nachname. null = Lesefehler. */
 function kern_personen_liste(): ?array
 {
