@@ -47,6 +47,12 @@ $z = vc_dashboard_zeile('trainingszeiten', ['feld' => 'wochentag', 'benutzer' =>
 pruefe('Trainingszeiten: Bereich', $z['bereich'] === 'Trainingszeiten');
 pruefe('Trainingszeiten: Feld Wochentag', $z['was'] === 'Wochentag');
 
+$z = vc_dashboard_zeile('mannschaften', ['feld' => 'name', 'benutzer' => 'testkonto', 'zeitpunkt' => '2026-12-23 10:00:00']);
+pruefe('Mannschaften-Protokoll: Bereich', $z['bereich'] === 'Mannschaften');
+pruefe('Mannschaften-Protokoll: Feld Name', $z['was'] === 'Name');
+pruefe('Mannschaften-Protokoll wird nicht als Trainingszeiten angezeigt', $z['bereich'] !== 'Trainingszeiten');
+pruefe('Dashboard liest Mannschaften-Protokoll ueber die Kern-Funktion', str_contains($lib, 'kern_mannschaften_protokoll_letzte(VC_DASHBOARD_LIMIT)'));
+
 pruefe('Unbekanntes Feld wird als Angabe angezeigt', vc_dashboard_feld('gibt_es_nicht') === 'Angabe');
 
 // 2. Keine Werte in der Anzeige: genau vier Schluessel, keine alten oder neuen Werte.
