@@ -345,3 +345,34 @@ function _kern_personen_verbindung(): PDO
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
 }
+
+/*
+ * M2-04 Dashboard: letzte Protokolleintraege der Personenbasis (neueste zuerst). Nur SELECT.
+ * Ausgegeben werden Feld, Benutzer und Zeitpunkt, keine Werte (keine Namen, kein Kontakt).
+ * Rueckgabe: Liste oder null (Lesefehler).
+ */
+function kern_personen_protokoll_letzte(int $limit = 10): ?array
+{
+    $limit = max(1, min(50, $limit));
+    try {
+        $stmt = _kern_personen_verbindung()->prepare(
+            'SELECT feld, benutzer, zeitpunkt FROM kern_personen_protokoll ORDER BY zeitpunkt DESC, id DESC LIMIT ' . $limit
+        );
+        $stmt->execute();
+        return $stmt->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Personen Protokoll Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/* M2-04 Dashboard: Anzahl aller Personen. Rueckgabe: int oder null (Lesefehler). */
+function kern_personen_anzahl(): ?int
+{
+    try {
+        return (int) _kern_personen_verbindung()->query('SELECT COUNT(*) FROM kern_personen')->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('VC Kern Personen Anzahl: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
