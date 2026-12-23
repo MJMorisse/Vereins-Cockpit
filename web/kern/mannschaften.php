@@ -3,14 +3,13 @@ declare(strict_types=1);
 
 /*
  * Eigentuemer: Kern (Konzept Abschnitt 2 Punkt 2, Abschnitt 4).
- * Entscheidung offen: Abschnitt 4 nennt bei Mannschaft "Mannschaftsverwaltung (Grunddaten im Kern)".
- * Die Eintragung als Kern ist vorlaeufig; Entscheidung beim Projektinhaber.
+ * Eigentuemer Kern: Konzept Abschnitt 4 und Abschnitt 9, Entscheidung vom 21.12.2026.
  * Schnittstelle fuer Mannschaften: Tabellen kern_mannschaften und kern_mannschaften_personen (db/migrations/0009_mannschaften.sql).
  * Personen werden nur ueber ihre Kennung verknuepft, nie kopiert. Verbindung und Personenangaben: web/kern/personen.php.
  * Protokoll Mannschaften: kern_mannschaften_protokoll (db/migrations/0012_mannschaften_protokoll.sql).
  * Je geaendertem Feld (name, aktiv) eine Zeile, in derselben Transaktion wie die Aenderung (Entscheidung vom 23.12.2026, Asana M2-04).
  * Zuordnungen Person zu Mannschaft stehen im Personenprotokoll (kern_personen_protokoll, Feld 'mannschaft').
- * Konzept Abschnitt 4 und 5.4 nennen den Ort der Zuordnung nicht ausdruecklich (Befund, Bestaetigung durch den Projektinhaber offen).
+ * Ort der Zuordnung: Personenprotokoll, Schreibweg web/kern/personen.php (Konzept Abschnitt 9, Entscheidung vom 23.12.2026).
  * Dies ist die einzige Stelle mit SQL auf die Mannschafts-Tabellen. Adminseiten nutzen nur diese Funktionen.
  */
 require_once __DIR__ . '/personen.php';
@@ -310,10 +309,7 @@ function kern_mannschaften_zuordnen(int $mannschaftId, int $personId, string $be
         $anlegen = $pdo->prepare('INSERT INTO kern_mannschaften_personen (mannschaft_id, person_id, zugeordnet_am) VALUES (?, ?, NOW())');
         $anlegen->execute([$mannschaftId, $personId]);
 
-        $protokoll = $pdo->prepare(
-            'INSERT INTO kern_personen_protokoll (person_id, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())'
-        );
-        $protokoll->execute([$personId, 'mannschaft', null, (string) $mannschaft['name'], trim($benutzer)]);
+        kern_personen_mannschaft_protokollieren($pdo, $personId, null, (string) $mannschaft['name'], $benutzer);
 
         $pdo->commit();
         return ['ok' => true, 'fehler' => []];
@@ -363,10 +359,7 @@ function kern_mannschaften_entfernen(int $mannschaftId, int $personId, string $b
             return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_NICHT_ZUGEORDNET]];
         }
 
-        $protokoll = $pdo->prepare(
-            'INSERT INTO kern_personen_protokoll (person_id, feld, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, ?, NOW())'
-        );
-        $protokoll->execute([$personId, 'mannschaft', (string) $mannschaft['name'], null, trim($benutzer)]);
+        kern_personen_mannschaft_protokollieren($pdo, $personId, (string) $mannschaft['name'], null, $benutzer);
 
         $pdo->commit();
         return ['ok' => true, 'fehler' => []];
