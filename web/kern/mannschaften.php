@@ -336,3 +336,15 @@ function kern_mannschaften_entfernen(int $mannschaftId, int $personId, string $b
         return ['ok' => false, 'fehler' => [KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN]];
     }
 }
+
+/* M2-04 Dashboard: Anzahl der Mannschaften, optional nur aktive. Rueckgabe: int oder null (Lesefehler). */
+function kern_mannschaften_anzahl(bool $nurAktiv = false): ?int
+{
+    try {
+        $sql = 'SELECT COUNT(*) FROM kern_mannschaften' . ($nurAktiv ? ' WHERE aktiv = 1' : '');
+        return (int) _kern_personen_verbindung()->query($sql)->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('VC Kern Mannschaften Anzahl: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
