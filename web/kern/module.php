@@ -23,8 +23,12 @@ const VC_MODUL_ID_MUSTER = '/\A[a-z][a-z0-9]{1,30}\z/';
 const VC_MODUL_ZIEL_MUSTER = '/\A[a-z0-9_\-]+\.php\z/';
 /* Name eines Rechts oder einer Einstellung. */
 const VC_MODUL_NAME_MUSTER = '/\A[a-z][a-z0-9_]{1,60}\z/';
-/* Schreibweg der Freischaltung (vc_admin): eine Zeile je Modul. */
-const VC_MODUL_SCHREIB_SQL = 'INSERT INTO kern_module_freischaltung (modul, aktiv) VALUES (?, ?) ON DUPLICATE KEY UPDATE aktiv = VALUES(aktiv)';
+/* Schreibwege der Freischaltung (vc_admin). Jeder prueft den angezeigten Zustand im WHERE (Konzept Abschnitt 5, Punkt 5). */
+const VC_MODUL_SQL_AKTIVIEREN = 'UPDATE kern_module_freischaltung SET aktiv = 1 WHERE modul = ? AND aktiv = 0';
+const VC_MODUL_SQL_DEAKTIVIEREN = 'UPDATE kern_module_freischaltung SET aktiv = 0 WHERE modul = ? AND aktiv = 1';
+const VC_MODUL_SQL_ANLEGEN = 'INSERT INTO kern_module_freischaltung (modul, aktiv) VALUES (?, 1)';
+/* Meldung bei abweichendem Zustand. Kein stilles Ueberschreiben. */
+const VC_MODUL_STAND_MELDUNG = 'Der Zustand wurde inzwischen geändert, bitte Seite neu laden.';
 
 /*
  * Prueft das Register. $kernMenue: VC_MENUE des Kerns (dessen Menue-IDs und Ziele sind reserviert).
@@ -217,13 +221,16 @@ function vc_modul_uebersicht(array $register, array $freigeschaltet): array
 }
 
 /*
- * Schreibt die Freischaltung eines registrierten Moduls (eine Zeile je Modul, INSERT ... ON DUPLICATE KEY UPDATE).
+ * Schreibt die Freischaltung eines registrierten Moduls. Konzept Abschnitt 5, Punkt 5 (Schutz vor gleichzeitigem Aendern):
+ * Geschrieben wird nur, wenn der Zustand noch dem angezeigten Wert $erwartetAktiv entspricht. Die Pruefung steckt im
+ * Schreibbefehl (WHERE aktiv = <angezeigter Wert>). Ohne Treffer wird nichts geschrieben, sondern VC_MODUL_STAND_MELDUNG
+ * zurueckgegeben. Kein stilles Ueberschreiben.
  * Verbindung vc_admin ueber admin-db.env (kern_benutzer_pdo aus web/kern/benutzer.php).
  * Nur mit angemeldetem Konto und nur fuer eine Kennung, die im Register steht.
  * Kein Protokoll mit Begruendung: Konzept Abschnitt 5, Punkt 4 nennt diesen Datentyp nicht.
  * Rueckgabe: ['ok' => bool, 'fehler' => [...], 'meldung' => string]. Keine Werte in Meldungen oder im Fehlerprotokoll.
  */
-function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet): array
+function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv): array
 {
     if ($angemeldet === null || trim($angemeldet) === '') {
         return ['ok' => false, 'fehler' => ['Die Anmeldung fehlt: Die Freischaltung wurde nicht geändert.'], 'meldung' => ''];
@@ -232,10 +239,35 @@ function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $ange
     if ($eintrag === null) {
         return ['ok' => false, 'fehler' => ['Das Modul ist nicht registriert.'], 'meldung' => ''];
     }
+    if ($aktiv === $erwartetAktiv) {
+        return ['ok' => false, 'fehler' => ['Die Angabe ist ungültig: Die Freischaltung wurde nicht geändert.'], 'meldung' => ''];
+    }
+    $standAbweichend = ['ok' => false, 'fehler' => [VC_MODUL_STAND_MELDUNG], 'meldung' => ''];
     try {
         $pdo = kern_benutzer_pdo(null);
-        $stmt = $pdo->prepare(VC_MODUL_SCHREIB_SQL);
-        $stmt->execute([$modul, $aktiv ? 1 : 0]);
+        if ($aktiv) {
+            // Angezeigt: deaktiviert (Zeile mit aktiv = 0 oder keine Zeile).
+            $stmt = $pdo->prepare(VC_MODUL_SQL_AKTIVIEREN);
+            $stmt->execute([$modul]);
+            if ($stmt->rowCount() !== 1) {
+                try {
+                    $stmt = $pdo->prepare(VC_MODUL_SQL_ANLEGEN);
+                    $stmt->execute([$modul]);
+                } catch (PDOException $e) {
+                    if ($e->getCode() === '23000') {
+                        return $standAbweichend; // Zeile existiert inzwischen: Zustand hat sich geaendert.
+                    }
+                    throw $e;
+                }
+            }
+        } else {
+            // Angezeigt: aktiv (Zeile mit aktiv = 1).
+            $stmt = $pdo->prepare(VC_MODUL_SQL_DEAKTIVIEREN);
+            $stmt->execute([$modul]);
+            if ($stmt->rowCount() !== 1) {
+                return $standAbweichend;
+            }
+        }
     } catch (Throwable $e) {
         error_log('VC Kern Modul: Schreibfehler der Freischaltung (Details nicht protokolliert).');
         return ['ok' => false, 'fehler' => ['Die Freischaltung konnte nicht gespeichert werden.'], 'meldung' => ''];
