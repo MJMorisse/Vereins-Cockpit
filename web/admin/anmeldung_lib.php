@@ -52,7 +52,6 @@ const VC_ADMIN_MELDUNG_CSRF = 'Die Sitzung ist abgelaufen. Bitte lade die Seite 
  */
 const VC_ADMIN_ROLLEN = ['admin'];
 const VC_ADMIN_ROLLE_START = 'admin';
-const VC_ADMIN_SQL_ROLLE = 'SELECT rolle FROM kern_admin_benutzer WHERE benutzername = ? LIMIT 1';
 
 /** Startet die Sitzung mit HttpOnly, Secure und SameSite=Lax. Mehrfacher Aufruf ist harmlos. */
 function vc_admin_sitzung_starten(): void
@@ -80,20 +79,16 @@ function vc_admin_angemeldet(): ?string
     if (!is_string($name) || $name === '') {
         return null;
     }
-    $aktiv = kern_admin_konto_aktiv($name);
-    if ($aktiv === false) {
+    $konto = kern_admin_konto_status($name);
+    if ($konto === null) {
+        return null;
+    }
+    if (!$konto['aktiv']) {
         $_SESSION = [];
         session_destroy();
         return null;
     }
-    if ($aktiv !== true) {
-        return null;
-    }
-    $zeile = vc_admin_rolle_lesen($name);
-    if ($zeile === null) {
-        return null;
-    }
-    if (!vc_admin_anmeldung_rolle_ok($zeile)) {
+    if (!vc_admin_anmeldung_rolle_ok($konto)) {
         // M2-06 (Koordinator-Entscheidung 24.12.2026): Rolle ungueltig. Sitzung beenden, 403 ohne Inhalt.
         $_SESSION = [];
         session_destroy();
@@ -116,23 +111,14 @@ function vc_admin_anmeldung_rolle_ok(?array $zeile): bool
 }
 
 /*
- * Liest die Rolle eines Kontos (nur lesend). Rueckgabe: ['rolle' => ...] oder null (kein Konto oder Lesefehler).
- * Abweichung von der Regel "kein SQL in web/admin/": Die Kern-Funktion kern_admin_konto_aktiv() liest nur aktiv.
- * web/kern/ ist fuer M2-06 nicht freigegeben, deshalb steht dieser eine Lesezugriff hier. Verbindung: vc_admin ueber admin-db.env.
- * Hinweis fuer den Projektinhaber im Pull Request: Die Abfrage soll in eine Kern-Funktion umziehen, sobald web/kern/ freigegeben ist.
+ * Reine Regel fuer den Versuchszaehler (M2-06, Koordinator-Entscheidung 24.12.2026).
+ * Erfolgreich ist ein Versuch nur bei gueltigem Passwort UND gueltiger Rolle. Ein gueltiges Passwort
+ * mit ungueltiger Rolle ist kein erfolgreicher Anmeldeversuch (er setzt den Zaehler nicht zurueck).
+ * $passwortOk: Ergebnis von vc_admin_anmeldung_erlaubt() (aktiv und Passwort passt).
  */
-function vc_admin_rolle_lesen(string $name): ?array
+function vc_admin_versuch_erfolgreich(bool $passwortOk, ?array $zeile): bool
 {
-    try {
-        $pdo = kern_benutzer_pdo(null);
-        $stmt = $pdo->prepare(VC_ADMIN_SQL_ROLLE);
-        $stmt->execute([kern_admin_benutzername_normalisieren($name)]);
-        $zeile = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $zeile === false ? null : ['rolle' => $zeile['rolle'] ?? null];
-    } catch (Throwable $e) {
-        error_log('vc-admin: Rolle lesen: ' . get_class($e));
-        return null;
-    }
+    return $passwortOk && vc_admin_anmeldung_rolle_ok($zeile);
 }
 
 /** Leitet weiter und beendet das Skript. */
