@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /*
- * Datenbanktests Personenbasis (M2-03a). Eigentuemer: Kern.
+ * Datenbanktests Personenbasis (M2-03a, Austritt M2-03.3). Eigentuemer: Kern.
  * Aufruf: php tests/db/personen_db_test.php
  * Pflicht-Umgebungsvariablen: VC_TEST_DB_HOST, VC_TEST_DB_NAME, VC_TEST_DB_USER, VC_TEST_DB_PASS.
  * Die Datenbank muss leer sein (Wegwerf-Datenbank). Der Test wendet die Migrationen aus db/migrations/
@@ -113,7 +113,7 @@ function test_db_person(PDO $pdo, int $id): array
     return $zeile;
 }
 
-/* Stand im Sinne der Schnittstelle: nur die fuenf Personenfelder. */
+/* Stand im Sinne der Schnittstelle: nur die Personenfelder (KERN_PERSONEN_FELDER). */
 function test_stand(array $person): array
 {
     return array_intersect_key($person, array_flip(KERN_PERSONEN_FELDER));
@@ -242,7 +242,7 @@ $ergebnisse[] = test_fall('Protokoll: Anlegen und Bearbeiten schreiben je Aender
     pruefe($a['ok'] === true, 'Anlegen fehlgeschlagen: ' . implode(' ', $a['fehler']));
     $id = (int) $a['id'];
     $zeilen = test_protokoll($pdo, $id);
-    pruefe(count($zeilen) === 5, 'Nach dem Anlegen erwartet 5 Protokollzeilen, gefunden: ' . count($zeilen));
+    pruefe(count($zeilen) === 6, 'Nach dem Anlegen erwartet 6 Protokollzeilen (eine je Feld), gefunden: ' . count($zeilen));
     foreach ($zeilen as $z) {
         pruefe($z['alter_wert'] === null, 'Beim Anlegen ist der alte Wert nicht leer');
         pruefe($z['benutzer'] === 'Testkonto', 'Benutzer im Protokoll falsch');
@@ -254,8 +254,8 @@ $ergebnisse[] = test_fall('Protokoll: Anlegen und Bearbeiten schreiben je Aender
     $r = kern_personen_speichern($id, $neu, 'Testkonto', $stand);
     pruefe($r['ok'] === true && $r['geaendert'] === ['mitgliedsstatus'], 'Bearbeiten fehlgeschlagen: ' . implode(' ', $r['fehler']));
     $zeilen = test_protokoll($pdo, $id);
-    pruefe(count($zeilen) === 6, 'Nach dem Bearbeiten erwartet 6 Protokollzeilen, gefunden: ' . count($zeilen));
-    $letzte = $zeilen[5];
+    pruefe(count($zeilen) === 7, 'Nach dem Bearbeiten erwartet 7 Protokollzeilen, gefunden: ' . count($zeilen));
+    $letzte = $zeilen[6];
     pruefe($letzte['feld'] === 'mitgliedsstatus' && $letzte['alter_wert'] === 'aktiv' && $letzte['neuer_wert'] === 'passiv', 'Protokollzeile zur Aenderung hat falsche Werte');
     pruefe($letzte['benutzer'] === 'Testkonto' && (string) $letzte['zeitpunkt'] !== '', 'Protokollzeile ohne Benutzer oder Zeitpunkt');
 });
@@ -291,6 +291,26 @@ $ergebnisse[] = test_fall('Stand-Pruefung: Speichern ohne Aenderung schreibt nic
     pruefe($r['ok'] === true && $r['geaendert'] === [], 'Speichern ohne Aenderung nicht ok oder schreibt Felder');
     pruefe(count(test_protokoll($pdo, $id)) === $vorher, 'Speichern ohne Aenderung hat eine Protokollzeile erzeugt');
     pruefe(test_db_person($pdo, $id)['geaendert_am'] === $geaendertVorher, 'Speichern ohne Aenderung hat den Datensatz veraendert');
+});
+
+$ergebnisse[] = test_fall('Austritt: Status ausgetreten mit Datum, Datensatz bleibt, Protokoll je Feld', function () use ($pdo): void {
+    $a = kern_personen_anlegen(['vorname' => 'Austritt', 'nachname' => 'Theta', 'email' => 'theta@example.test', 'telefon' => '', 'mitgliedsstatus' => 'aktiv'], 'Testkonto');
+    pruefe($a['ok'] === true, 'Anlegen fehlgeschlagen: ' . implode(' ', $a['fehler']));
+    $id = (int) $a['id'];
+    $vorher = count(test_protokoll($pdo, $id));
+    $stand = test_stand(test_db_person($pdo, $id));
+    $neu = $stand;
+    $neu['mitgliedsstatus'] = 'ausgetreten';
+    $neu['austrittsdatum'] = '2026-12-31';
+    $r = kern_personen_speichern($id, $neu, 'Testkonto', $stand);
+    pruefe($r['ok'] === true && $r['geaendert'] === ['mitgliedsstatus', 'austrittsdatum'], 'Austritt fehlgeschlagen: ' . implode(' ', $r['fehler']));
+    $person = test_db_person($pdo, $id);
+    pruefe($person['mitgliedsstatus'] === 'ausgetreten' && (string) $person['austrittsdatum'] === '2026-12-31', 'Status oder Austrittsdatum nicht gespeichert');
+    pruefe((int) $pdo->query('SELECT COUNT(*) FROM kern_personen WHERE id = ' . $id)->fetchColumn() === 1, 'Ausgetretene Person ist nicht mehr vorhanden');
+    $zeilen = test_protokoll($pdo, $id);
+    pruefe(count($zeilen) === $vorher + 2, 'Erwartet zwei neue Protokollzeilen (Status, Austrittsdatum), gefunden: ' . (count($zeilen) - $vorher));
+    pruefe($zeilen[$vorher]['feld'] === 'mitgliedsstatus' && $zeilen[$vorher]['neuer_wert'] === 'ausgetreten', 'Protokollzeile Status falsch');
+    pruefe($zeilen[$vorher + 1]['feld'] === 'austrittsdatum' && $zeilen[$vorher + 1]['alter_wert'] === null && $zeilen[$vorher + 1]['neuer_wert'] === '2026-12-31', 'Protokollzeile Austrittsdatum falsch');
 });
 
 $ergebnisse[] = test_fall('Lesefehler: Datenbank nicht verfuegbar gibt Meldung, kein PHP-Fehler', function () use ($konfigOrdner): void {
