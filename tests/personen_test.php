@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Schnittstellenvertrag und Transaktionsreihenfolge (Quelltext).
  * Nur mit Datenbank pruefbar (offen, siehe Pull Request): Anlegen und Bearbeiten mit Schreibvorgang, Dublettenablehnung
  * durch die Datenbank (UNIQUE-Schluessel), Protokolleintrag in der Datenbank und Konflikt gegen den Datenbankstand.
+ * M2-03.3: Feld austrittsdatum ergaenzt (Konzept Abschnitt 9, 21.12.2026); Austritt-Tests in tests/personen_austritt_test.php.
  */
 require_once __DIR__ . '/../web/kern/personen.php';
 
@@ -88,7 +89,7 @@ personen_pruefe('Anlegen prueft Dublette vorab und faengt Eindeutigkeitsfehler (
 foreach (['kern_personen_pruefen', 'kern_personen_anlegen', 'kern_personen_speichern', 'kern_personen_lesen', 'kern_personen_liste', 'kern_personen_aenderungen', 'kern_personen_konflikt'] as $funktion) {
     personen_pruefe('Schnittstelle vorhanden: ' . $funktion, function_exists($funktion));
 }
-personen_pruefe('Felder der Person sind festgelegt', KERN_PERSONEN_FELDER === ['vorname', 'nachname', 'email', 'telefon', 'mitgliedsstatus']);
+personen_pruefe('Felder der Person sind festgelegt', KERN_PERSONEN_FELDER === ['vorname', 'nachname', 'email', 'telefon', 'mitgliedsstatus', 'austrittsdatum']);
 personen_pruefe('Protokolltabelle und Spalten stehen in der Migration 0008', strpos($protokollMigration, 'CREATE TABLE kern_personen_protokoll') !== false && strpos($protokollMigration, 'alter_wert') !== false && strpos($protokollMigration, 'neuer_wert') !== false && strpos($protokollMigration, 'benutzer') !== false && strpos($protokollMigration, 'zeitpunkt') !== false);
 
 // --- Protokoll in derselben Transaktion wie die Aenderung (Konzept 5.4, Quelltext-Reihenfolge) ---
