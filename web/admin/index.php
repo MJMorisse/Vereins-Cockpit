@@ -12,9 +12,27 @@ if ($benutzer === null) {
 $token = vc_admin_csrf_token();
 $daten = vc_dashboard_daten();
 
+// M2-07: Menuepunkte. Gezeigt wird nur, was die Rolle sieht (kern_recht_menue, Konzept Abschnitt 5, Punkt 9).
+$menue = [
+    ['seite' => 'stammdaten.php', 'text' => 'Stammdaten pflegen', 'zusatz' => ' (Name, Kontakt-E-Mail, Kontakt-Telefon)'],
+    ['seite' => 'logo.php', 'text' => 'Vereinslogo hochladen', 'zusatz' => ' (PNG, JPG oder WebP, höchstens 2 MB)'],
+    ['seite' => 'inhalte.php', 'text' => 'Inhalte pflegen', 'zusatz' => ' (Impressum, Datenschutz, Kontakt-Einleitung)'],
+    ['seite' => 'aktuelles.php', 'text' => 'Aktuelles pflegen', 'zusatz' => ' (anlegen, ändern, löschen, veröffentlichen)'],
+    ['seite' => 'personen.php', 'text' => 'Personen pflegen', 'zusatz' => ' (Name, Kontakt, Mitgliedsstatus)'],
+    ['seite' => 'mannschaften.php', 'text' => 'Mannschaften pflegen', 'zusatz' => ' (anlegen, umbenennen, deaktivieren, Personen zuordnen)'],
+    ['seite' => 'trainingszeiten.php', 'text' => 'Trainingszeiten pflegen', 'zusatz' => ' (anlegen, ändern, archivieren)'],
+    ['seite' => 'benutzer.php', 'text' => 'Benutzer verwalten', 'zusatz' => ' (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)'],
+    ['seite' => 'protokoll.php', 'text' => 'Protokoll anzeigen', 'zusatz' => ' (Änderungen an Personen und Trainingszeiten, ohne alte und neue Werte)'],
+];
+
 // Freischaltung je Modul: nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
 $modulMeldungen = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung') {
+    // M2-07: ohne Recht fuer die Schaltflaeche keine Aenderung (403 ohne Inhalt).
+    if (!kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
+        http_response_code(403);
+        exit;
+    }
     $csrfOk = vc_admin_csrf_pruefen(
         vc_admin_post_text('csrf_token', 200),
         isset($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token']) ? $_SESSION['csrf_token'] : null
@@ -135,6 +153,7 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
     $neuAktiv = $modul['aktiv'] ? '0' : '1';
 ?>
   <li><?= htmlspecialchars($modul['name'], ENT_QUOTES, 'UTF-8') ?>: <?= $modul['aktiv'] ? 'aktiv' : 'deaktiviert' ?>
+  <?php if (kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())): ?>
   <form method="post" action="index.php">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="aktion" value="modul_freischaltung">
@@ -143,7 +162,8 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
     <input type="hidden" name="erwartet" value="<?= $modul['aktiv'] ? '1' : '0' ?>">
     <p class="auswirkung" id="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small><?= htmlspecialchars(vc_modul_auswirkungstext($neuAktiv === '1'), ENT_QUOTES, 'UTF-8') ?></small></p>
     <button type="submit" aria-describedby="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><?= $modul['aktiv'] ? 'Deaktivieren' : 'Aktivieren' ?></button>
-  </form></li>
+  </form>
+  <?php endif; ?></li>
 <?php endforeach; ?>
 </ul>
 <?php endif; ?>
@@ -153,15 +173,9 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
 <h2 id="h-bereiche">Bereiche</h2>
 <nav aria-label="Bereiche">
 <ul>
-<li><a href="stammdaten.php">Stammdaten pflegen</a> (Name, Kontakt-E-Mail, Kontakt-Telefon)</li>
-<li><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, höchstens 2 MB)</li>
-<li><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</li>
-<li><a href="aktuelles.php">Aktuelles pflegen</a> (anlegen, ändern, löschen, veröffentlichen)</li>
-<li><a href="personen.php">Personen pflegen</a> (Name, Kontakt, Mitgliedsstatus)</li>
-<li><a href="mannschaften.php">Mannschaften pflegen</a> (anlegen, umbenennen, deaktivieren, Personen zuordnen)</li>
-<li><a href="trainingszeiten.php">Trainingszeiten pflegen</a> (anlegen, ändern, archivieren)</li>
-<li><a href="benutzer.php">Benutzer verwalten</a> (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)</li>
-<li><a href="protokoll.php">Protokoll anzeigen</a> (Änderungen an Personen und Trainingszeiten, ohne alte und neue Werte)</li>
+<?php foreach (kern_recht_menue($menue, vc_admin_rolle_aktuell()) as $eintrag): ?>
+<li><a href="<?= htmlspecialchars($eintrag['seite'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($eintrag['text'], ENT_QUOTES, 'UTF-8') ?></a><?= htmlspecialchars($eintrag['zusatz'], ENT_QUOTES, 'UTF-8') ?></li>
+<?php endforeach; ?>
 </ul>
 </nav>
 </section>
