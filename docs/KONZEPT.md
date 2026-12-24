@@ -332,9 +332,9 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Umsetzungsdetail gemaess Regel vom 23.12.2026, widerrufbar durch den Projektinhaber.
 - **Koordinator-Entscheidung (24.12.2026), Rechteverhalten im Adminbereich (M2-07, Start: Rolle admin):**
   - Umfang zum Start: nur die Rolle `admin`. Rechte-Matrix je Bereich und Aktion sowie Rechte je Verein sind nicht gebaut und bleiben spaeter (Fachentscheidung).
-  - Protokoll verweigerter Zugriffe: offen, Entscheidung Projektinhaber (Personendaten). Nicht gebaut.
+  - Protokoll verweigerter Zugriffe ist nicht Teil von M2-07 (Entscheidung Projektinhaber, 24.12.2026, Personendaten). Wird mit der zweiten Rolle neu aufgenommen.
   - Zentrale Pruefung in `web/kern/rechte.php` (`kern_recht_seite_pruefen()`). Sie laeuft ueber `vc_admin_angemeldet()`, das jede Adminseite zu Beginn aufruft. Jede Adminseite ist einem Recht zugeordnet; eine nicht eingetragene Seite ist gesperrt.
   - Oberflaeche gehoert zur Funktion (Abschnitt 5, Punkt 9): Menuepunkte und Schaltflaechen werden nur angezeigt, wenn das Recht vorhanden ist.
   - Zugriff ohne Recht: 403 ohne Inhalt, wie bei M2-05 und M2-06.
   - Kein SQL in `web/admin/` (Abschnitt 5.2); keine neue Tabelle, daher keine Rechte-Datei.
-  - Herkunft: Koordinator-Entscheidung, Umfang aus M2-06-Konzept.
+  - Herkunft: Entscheidung Projektinhaber (Streichung Protokoll); Umfang Rolle admin nach Konzept (15.12., M2-06).
