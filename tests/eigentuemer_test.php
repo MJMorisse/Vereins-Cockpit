@@ -324,7 +324,7 @@ function php_dateien(string $wurzel): array
 pruefe('Herkunft web/admin', herkunft('web/admin/login.php') === 'Adminbereich');
 pruefe('Herkunft web/kern', herkunft('web/kern/logo.php') === 'Kern');
 pruefe('Herkunft Startseite web/index.php', herkunft('web/index.php') === 'Kern');
-pruefe('Herkunft core', herkunft('core/Gestaltung/DesignSpeicher.php') === 'Kern');
+pruefe('Herkunft core', herkunft('web/kern/gestaltung/DesignSpeicher.php') === 'Kern');
 pruefe('Herkunft web/basis', herkunft('web/basis/seiten.php') === 'Basis-Modul');
 pruefe('Herkunft deploy', herkunft('deploy/admin_anlegen.php') === 'Betrieb');
 pruefe('Herkunft base-modul benannt', herkunft('base-modul/x.php') === 'Basis-Modul');
