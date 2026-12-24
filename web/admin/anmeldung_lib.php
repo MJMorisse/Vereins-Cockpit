@@ -46,6 +46,14 @@ const VC_ADMIN_MELDUNG_GESPERRT = 'Zu viele Fehlversuche. Bitte warte 15 Minuten
 const VC_ADMIN_MELDUNG_NICHT_VERFUEGBAR = 'Die Anmeldung ist derzeit nicht verfügbar.';
 const VC_ADMIN_MELDUNG_CSRF = 'Die Sitzung ist abgelaufen. Bitte lade die Seite neu und versuche es erneut.';
 
+/*
+ * Rollen im Adminbereich (M2-06, Koordinator-Entscheidung 24.12.2026). Zum Start nur die Rolle admin.
+ * Weitere Rollen werden hier eingetragen. Ein Rollenwechsel ist in diesem Schritt nicht gebaut.
+ */
+const VC_ADMIN_ROLLEN = ['admin'];
+const VC_ADMIN_ROLLE_START = 'admin';
+const VC_ADMIN_SQL_ROLLE = 'SELECT rolle FROM kern_admin_benutzer WHERE benutzername = ? LIMIT 1';
+
 /** Startet die Sitzung mit HttpOnly, Secure und SameSite=Lax. Mehrfacher Aufruf ist harmlos. */
 function vc_admin_sitzung_starten(): void
 {
@@ -62,7 +70,7 @@ function vc_admin_sitzung_starten(): void
 
 /*
  * Gibt den angemeldeten Benutzernamen zurueck oder null.
- * Prueft bei jeder Anfrage, ob das Konto noch aktiv ist (Kern: web/kern/konto_aktiv.php).
+ * Prueft bei jeder Anfrage, ob das Konto noch aktiv ist (Kern: web/kern/konto_aktiv.php), danach die Rolle (M2-06).
  * Ist es deaktiviert oder nicht mehr vorhanden, wird die Sitzung beendet. Bei einem Lesefehler gilt der Zugang als nicht angemeldet.
  */
 function vc_admin_angemeldet(): ?string
@@ -78,7 +86,53 @@ function vc_admin_angemeldet(): ?string
         session_destroy();
         return null;
     }
-    return $aktiv === true ? $name : null;
+    if ($aktiv !== true) {
+        return null;
+    }
+    $zeile = vc_admin_rolle_lesen($name);
+    if ($zeile === null) {
+        return null;
+    }
+    if (!vc_admin_anmeldung_rolle_ok($zeile)) {
+        // M2-06 (Koordinator-Entscheidung 24.12.2026): Rolle ungueltig. Sitzung beenden, 403 ohne Inhalt.
+        $_SESSION = [];
+        session_destroy();
+        http_response_code(403);
+        exit;
+    }
+    return $name;
+}
+
+/** Reine Pruefung: ist der Wert eine bekannte Rolle? Gross- und Kleinschreibung und Leerzeichen zaehlen. */
+function vc_admin_rolle_gueltig(mixed $rolle): bool
+{
+    return is_string($rolle) && in_array($rolle, VC_ADMIN_ROLLEN, true);
+}
+
+/** Reine Pruefung fuer Anmeldung und Sitzung: Zeile mit gueltiger Rolle. Fehlende Zeile oder Spalte ergibt false. */
+function vc_admin_anmeldung_rolle_ok(?array $zeile): bool
+{
+    return $zeile !== null && vc_admin_rolle_gueltig($zeile['rolle'] ?? null);
+}
+
+/*
+ * Liest die Rolle eines Kontos (nur lesend). Rueckgabe: ['rolle' => ...] oder null (kein Konto oder Lesefehler).
+ * Abweichung von der Regel "kein SQL in web/admin/": Die Kern-Funktion kern_admin_konto_aktiv() liest nur aktiv.
+ * web/kern/ ist fuer M2-06 nicht freigegeben, deshalb steht dieser eine Lesezugriff hier. Verbindung: vc_admin ueber admin-db.env.
+ * Hinweis fuer den Projektinhaber im Pull Request: Die Abfrage soll in eine Kern-Funktion umziehen, sobald web/kern/ freigegeben ist.
+ */
+function vc_admin_rolle_lesen(string $name): ?array
+{
+    try {
+        $pdo = kern_benutzer_pdo(null);
+        $stmt = $pdo->prepare(VC_ADMIN_SQL_ROLLE);
+        $stmt->execute([kern_admin_benutzername_normalisieren($name)]);
+        $zeile = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $zeile === false ? null : ['rolle' => $zeile['rolle'] ?? null];
+    } catch (Throwable $e) {
+        error_log('vc-admin: Rolle lesen: ' . get_class($e));
+        return null;
+    }
 }
 
 /** Leitet weiter und beendet das Skript. */
@@ -301,3 +355,4 @@ function vc_admin_csrf_pruefen(?string $gesendet, ?string $erwartet): bool
     }
     return hash_equals($erwartet, $gesendet);
 }
+
