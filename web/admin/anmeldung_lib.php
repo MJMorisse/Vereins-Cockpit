@@ -46,6 +46,13 @@ const VC_ADMIN_MELDUNG_GESPERRT = 'Zu viele Fehlversuche. Bitte warte 15 Minuten
 const VC_ADMIN_MELDUNG_NICHT_VERFUEGBAR = 'Die Anmeldung ist derzeit nicht verfügbar.';
 const VC_ADMIN_MELDUNG_CSRF = 'Die Sitzung ist abgelaufen. Bitte lade die Seite neu und versuche es erneut.';
 
+/*
+ * Rollen im Adminbereich (M2-06, Koordinator-Entscheidung 24.12.2026). Zum Start nur die Rolle admin.
+ * Weitere Rollen werden hier eingetragen. Ein Rollenwechsel ist in diesem Schritt nicht gebaut.
+ */
+const VC_ADMIN_ROLLEN = ['admin'];
+const VC_ADMIN_ROLLE_START = 'admin';
+
 /** Startet die Sitzung mit HttpOnly, Secure und SameSite=Lax. Mehrfacher Aufruf ist harmlos. */
 function vc_admin_sitzung_starten(): void
 {
@@ -62,7 +69,7 @@ function vc_admin_sitzung_starten(): void
 
 /*
  * Gibt den angemeldeten Benutzernamen zurueck oder null.
- * Prueft bei jeder Anfrage, ob das Konto noch aktiv ist (Kern: web/kern/konto_aktiv.php).
+ * Prueft bei jeder Anfrage, ob das Konto noch aktiv ist (Kern: web/kern/konto_aktiv.php), danach die Rolle (M2-06).
  * Ist es deaktiviert oder nicht mehr vorhanden, wird die Sitzung beendet. Bei einem Lesefehler gilt der Zugang als nicht angemeldet.
  */
 function vc_admin_angemeldet(): ?string
@@ -72,13 +79,46 @@ function vc_admin_angemeldet(): ?string
     if (!is_string($name) || $name === '') {
         return null;
     }
-    $aktiv = kern_admin_konto_aktiv($name);
-    if ($aktiv === false) {
+    $konto = kern_admin_konto_status($name);
+    if ($konto === null) {
+        return null;
+    }
+    if (!$konto['aktiv']) {
         $_SESSION = [];
         session_destroy();
         return null;
     }
-    return $aktiv === true ? $name : null;
+    if (!vc_admin_anmeldung_rolle_ok($konto)) {
+        // M2-06 (Koordinator-Entscheidung 24.12.2026): Rolle ungueltig. Sitzung beenden, 403 ohne Inhalt.
+        $_SESSION = [];
+        session_destroy();
+        http_response_code(403);
+        exit;
+    }
+    return $name;
+}
+
+/** Reine Pruefung: ist der Wert eine bekannte Rolle? Gross- und Kleinschreibung und Leerzeichen zaehlen. */
+function vc_admin_rolle_gueltig(mixed $rolle): bool
+{
+    return is_string($rolle) && in_array($rolle, VC_ADMIN_ROLLEN, true);
+}
+
+/** Reine Pruefung fuer Anmeldung und Sitzung: Zeile mit gueltiger Rolle. Fehlende Zeile oder Spalte ergibt false. */
+function vc_admin_anmeldung_rolle_ok(?array $zeile): bool
+{
+    return $zeile !== null && vc_admin_rolle_gueltig($zeile['rolle'] ?? null);
+}
+
+/*
+ * Reine Regel fuer den Versuchszaehler (M2-06, Koordinator-Entscheidung 24.12.2026).
+ * Erfolgreich ist ein Versuch nur bei gueltigem Passwort UND gueltiger Rolle. Ein gueltiges Passwort
+ * mit ungueltiger Rolle ist kein erfolgreicher Anmeldeversuch (er setzt den Zaehler nicht zurueck).
+ * $passwortOk: Ergebnis von vc_admin_anmeldung_erlaubt() (aktiv und Passwort passt).
+ */
+function vc_admin_versuch_erfolgreich(bool $passwortOk, ?array $zeile): bool
+{
+    return $passwortOk && vc_admin_anmeldung_rolle_ok($zeile);
 }
 
 /** Leitet weiter und beendet das Skript. */
@@ -301,3 +341,4 @@ function vc_admin_csrf_pruefen(?string $gesendet, ?string $erwartet): bool
     }
     return hash_equals($erwartet, $gesendet);
 }
+

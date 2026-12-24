@@ -1,0 +1,29 @@
+-- =====================================================================
+-- Datenbankrechte: Rollen im Adminbereich (Spalte kern_admin_benutzer.rolle, Migration 0015)
+-- Datum:       2026-12-24
+-- Zweck:       Rollenspalte fuer Konten im Adminbereich (M2-06, Start: nur Rolle admin)
+-- Asana:       M2-06 (GID 1221685621785966)
+-- Konzept:     Abschnitt 9, Koordinator-Entscheidung vom 24.12.2026 (M2-06)
+-- Vergabe:     Projektinhaber. Agenten vergeben keine Rechte.
+--
+-- Ergebnis der Vorbereitung: KEINE neuen GRANTs noetig, falls vc_admin SELECT und UPDATE auf
+-- kern_admin_benutzer schon hat. Die neue Spalte gehoert zu dieser Tabelle; Tabellenrechte gelten fuer alle Spalten.
+-- Deshalb enthaelt diese Datei fuer vc_staging keine GRANT-Zeile.
+--
+-- Pruefung durch den Betreiber (nur lesen):
+--   SHOW GRANTS FOR 'vc_admin'@'localhost';
+-- Erwartet: SELECT und UPDATE auf vc_staging.kern_admin_benutzer (Tabellenrecht oder global).
+-- Fehlt eines davon, vergibt der Projektinhaber es selbst; die auskommentierte Zeile unten ist nur die Vorlage.
+--
+-- Produktion (vc_app): auskommentiert. Gilt erst beim Promote nach main.
+-- Diese Datei wird NICHT von deploy/migrate.sh und NICHT von einem Workflow ausgefuehrt.
+-- =====================================================================
+
+-- Nur falls SHOW GRANTS fehlt (Entscheidung des Betreibers):
+-- GRANT SELECT, UPDATE ON vc_staging.kern_admin_benutzer TO 'vc_admin'@'localhost';
+
+-- ---------------------------------------------------------------------
+-- PRODUKTION (vc_app): NUR beim Promote nach main gueltig.
+-- Bis dahin auskommentiert lassen.
+-- ---------------------------------------------------------------------
+-- GRANT SELECT, UPDATE ON vc_app.kern_admin_benutzer TO 'vc_admin'@'localhost';
