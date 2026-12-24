@@ -118,9 +118,9 @@ function test_fall(string $name, callable $fall): bool
     }
 }
 
-function test_person(string $nachname, string $email, string $status): int
+function test_person(string $nachname, string $email, string $status, ?string $austrittsdatum = null): int
 {
-    $r = kern_personen_anlegen(['vorname' => 'Testperson', 'nachname' => $nachname, 'email' => $email, 'telefon' => '', 'mitgliedsstatus' => $status], 'Testkonto');
+    $r = kern_personen_anlegen(['vorname' => 'Testperson', 'nachname' => $nachname, 'email' => $email, 'telefon' => '', 'mitgliedsstatus' => $status, 'austrittsdatum' => $austrittsdatum ?? ''], 'Testkonto');
     pruefe($r['ok'] === true, 'Person konnte nicht angelegt werden: ' . implode(' ', $r['fehler']));
     return (int) $r['id'];
 }
@@ -277,7 +277,7 @@ $ergebnisse[] = test_fall('Erneutes Entfernen wird abgelehnt', function () use (
 });
 
 $ergebnisse[] = test_fall('Ausgetretene Person wird nicht zugeordnet', function () use (&$ids, $suffix): void {
-    $ids['p2'] = test_person('Austritt' . $suffix, 'austritt' . $suffix . '@example.test', 'ausgetreten');
+    $ids['p2'] = test_person('Austritt' . $suffix, 'austritt' . $suffix . '@example.test', 'ausgetreten', '2025-06-30');
     $z = kern_mannschaften_zuordnen($ids['a'], $ids['p2'], 'Testkonto');
     pruefe($z['ok'] === false && $z['fehler'] === [KERN_MANNSCHAFTEN_MELDUNG_PERSON], 'Ausgetretene Person wurde zugeordnet');
 });
