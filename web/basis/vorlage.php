@@ -8,6 +8,7 @@ declare(strict_types=1);
  * Keine Ausgabe beim Laden.
  */
 require_once __DIR__ . '/../kern/vereinsdaten.php';
+require_once __DIR__ . '/../kern/module.php';
 
 /* Menue in fester Reihenfolge. id wird als aktive Seite markiert. */
 const VC_MENUE = [
@@ -43,7 +44,9 @@ function vc_vereinsangaben(): array
 function vc_menue_html(string $aktiv): string
 {
     $h = "<nav aria-label=\"Hauptmenü\">\n<ul class=\"menue\">\n";
-    foreach (VC_MENUE as $eintrag) {
+    /* Modul-Menuepunkte kommen aus dem Register (web/kern/module.php); ohne registrierte Module keine Abfrage. */
+    $frei = VC_MODUL_REGISTER === [] ? [] : (vc_modul_freischaltungen_lesen() ?? []);
+    foreach (vc_menue_eintraege(VC_MENUE, VC_MODUL_REGISTER, $frei) as $eintrag) {
         $ist = $eintrag['id'] === $aktiv;
         $h .= '<li><a href="' . vc_e($eintrag['ziel']) . '"' . ($ist ? ' aria-current="page" class="aktiv"' : '') . '>'
             . vc_e($eintrag['text']) . "</a></li>\n";

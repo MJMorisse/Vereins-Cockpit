@@ -36,7 +36,7 @@ Die Reihenfolge ist die Entwicklungsreihenfolge.
 
 Sponsoren entfallen.
 
-**Modulschnittstelle (Entwurf, Freigabe durch Projektinhaber ausstehend):** Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung. Einzelheiten: Abschnitt 9.
+**Modulschnittstelle (Status: freigegeben 23.12.2026):** Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung. Einzelheiten: Abschnitt 9.
 
 ### 3a. Arbeitsmodule des 90-Tage-Plans
 
@@ -97,6 +97,7 @@ Abschnitt 3 beschreibt die **Produktmodule** der Plattform. Für die Abarbeitung
 | Mannschaften-Protokoll (Tabelle `kern_mannschaften_protokoll`) | Kern | Schreibweg wie Mannschaft: `web/kern/mannschaften.php`. Eine Zeile je geändertem Feld, in derselben Transaktion wie die Änderung (Migration 0012, Entscheidung 23.12.2026: Protokoll für Mannschaften wird nachgezogen). |
 | Trainingszeit (Wochentag, Uhrzeit, Ort, optional Mannschaft; Tabelle `kern_trainingszeiten`) | Kern | Mannschaften, Platzverwaltung, Trainingsverwaltung. Schreibweg: `web/kern/trainingszeiten.php`. Kein Löschen: Zeiten werden archiviert (`archiviert_am`) und bleiben im Archiv lesbar (Entscheidung 21.12.2026, Abschnitt 9). |
 | Trainingszeit-Protokoll (Tabelle `kern_trainingszeiten_protokoll`) | Kern | Schreibweg wie Trainingszeit: `web/kern/trainingszeiten.php`. Eine Zeile je geändertem Feld, in derselben Transaktion wie die Änderung (Migration 0011, Entscheidung 21.12.2026: Protokoll ist Pflicht). |
+| Freischaltung je Modul (Tabelle `kern_module_freischaltung`, Migration 0013) | Kern | Navigation und Adminbereich lesen über `web/kern/module.php` (Konto `vc_web`, nur SELECT). Schreibweg: `web/kern/module.php`, Funktion `vc_modul_freischaltung_setzen()`, aufgerufen aus `web/admin/index.php` (Konto `vc_admin`). Kein Änderungsprotokoll, weil dieser Datentyp nicht in Abschnitt 5, Punkt 4 steht. |
 | Trainingsplanung (Serien, Trainer, Anwesenheit) | Trainingsverwaltung | Mannschaften, Dashboard |
 | Platz/Halle und Belegung | Platzverwaltung | Trainingsverwaltung, Events |
 | Spiel | Platzverwaltung (Spielplan-Import) | Mannschaften, Schiedsrichter-Organisation |
@@ -132,7 +133,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
 5. **Vorschau auf Test:** Änderungen werden auf `test.vereinscockpit.app` geprüft, bevor sie live gehen.
 6. **Offen für später:** Dieselben Daten sollen über eine JSON-Schnittstelle auch für App und Chatbot nutzbar sein.
-7. **Modulschnittstelle (Entwurf, Freigabe durch Projektinhaber ausstehend):** Navigation und Adminbereich lesen die Registrierung je Modul (Menüpunkt, Rechte, Tabellen, Einstellungen). Einzelheiten: Abschnitt 9.
+7. **Modulschnittstelle (Status: freigegeben 23.12.2026):** Navigation und Adminbereich lesen die Registrierung je Modul (Menüpunkt, Rechte, Tabellen, Einstellungen). Einzelheiten: Abschnitt 9.
 
 ## 7. Transaktionsmails
 
@@ -309,8 +310,10 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Der Koordinator (VC) darf Umsetzungsdetails selbst entscheiden, wenn sie im bestehenden Konzept liegen und keine der folgenden Grenzen berühren. Jede solche Entscheidung wird in Abschnitt 9 mit Datum und Kennzeichnung „Koordinator-Entscheidung“ festgehalten und ist widerrufbar.
   - Grenzen (bleiben beim Projektinhaber): Änderungen an Konzept-Grundsätzen, Live (`main`) und Promote, Rechte-Vergabe (Betreiber), Rechtstexte, Preise, Verträge, Kundenkontakt, personenbezogene Daten, neue Asana-Aufgaben (nur nach Freigabe).
 - **Freigabe erteilt (Sichtregel Personen-Kontaktdaten, Entscheidungsvorschlag des Koordinators, vom Projektinhaber am 23.12.2026 freigegeben):** Kontaktdaten von Personen sind nur für angemeldete Administratoren im Adminbereich sichtbar, nie öffentlich, nie in Protokollanzeigen außer für Administratoren.
-- **Entwurf, Freigabe durch Projektinhaber ausstehend (Modulschnittstelle, Vorschlag):**
+- **Status: freigegeben 23.12.2026, Freischaltung pro Modul für den ganzen Verein (Modulschnittstelle):**
   - Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung.
   - Migrationen liegen in `db/migrations/` wie in Abschnitt 8.
   - Rechte nach Konvention `deploy/rechte/JJJJ-MM-TT_thema.sql`.
   - Keine Änderung an der Kern-Oberfläche.
+- **Koordinator-Entscheidung (23.12.2026), Datenbankrechte Modulschnittstelle (M2-05):** Rechte-Datei `deploy/rechte/2026-12-23_modulschnittstelle.sql`, nur für `vc_staging`. `vc_web`: SELECT auf `kern_module_freischaltung` (Navigation und Adminbereich). `vc_admin`: SELECT, INSERT und UPDATE auf `kern_module_freischaltung` (Schreibweg `web/kern/module.php`). Die Zeilen für `vc_app` stehen auskommentiert und gelten erst beim Promote nach `main`. Die Vergabe erfolgt durch den Betreiber; Agenten vergeben keine Rechte. Widerrufbar durch den Projektinhaber.
+- **Koordinator-Entscheidung (23.12.2026), Schreibweg Modulfreischaltung (M2-05):** Der Schalter im Adminbereich (`web/admin/index.php`) sendet ein CSRF-geschütztes Formular und ruft die Kern-Funktion `vc_modul_freischaltung_setzen()` in `web/kern/module.php` auf. Umsetzungsdetail gemäß Regel vom 23.12.2026. Die Funktion schreibt nur, wenn der angezeigte Zustand noch gilt (Abschnitt 5, Punkt 5); bei Abweichung erfolgt keine Änderung und die Meldung „Der Zustand wurde inzwischen geändert, bitte Seite neu laden.“ Der Schalter zeigt vorab die Auswirkung (Abschnitt 5, Punkt 3). Widerrufbar durch den Projektinhaber.

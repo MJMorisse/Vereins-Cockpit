@@ -64,6 +64,9 @@ const TABELLEN_EIGENTUEMER = [
     'kern_trainingszeiten' => 'Kern',
     // M2-03c, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026: Protokoll ist Pflicht, Migration 0011). Besitzer wie kern_trainingszeiten: Kern.
     'kern_trainingszeiten_protokoll' => 'Kern',
+    // M2-05 (Asana 1221371281872606), Konzept Abschnitt 9 (Entscheidung 23.12.2026, Modulschnittstelle): Kern.
+    // Lesen ueber web/kern/module.php; Anlage nur per Migration 0013.
+    'kern_module_freischaltung' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.

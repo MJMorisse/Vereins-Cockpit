@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/dashboard_lib.php';
+require_once __DIR__ . '/../kern/module.php';
 
 $benutzer = vc_admin_angemeldet();
 if ($benutzer === null) {
@@ -10,6 +11,26 @@ if ($benutzer === null) {
 }
 $token = vc_admin_csrf_token();
 $daten = vc_dashboard_daten();
+
+// Freischaltung je Modul: nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
+$modulMeldungen = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung') {
+    $csrfOk = vc_admin_csrf_pruefen(
+        vc_admin_post_text('csrf_token', 200),
+        isset($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token']) ? $_SESSION['csrf_token'] : null
+    );
+    if (!$csrfOk) {
+        $modulMeldungen[] = ['ok' => false, 'text' => VC_ADMIN_MELDUNG_CSRF];
+    } else {
+        $kennung = vc_admin_post_text('modul', 40) ?? '';
+        $aktiv = vc_admin_post_text('aktiv', 1) === '1';
+        $erwartet = vc_admin_post_text('erwartet', 1) === '1';
+        $ergebnis = vc_modul_freischaltung_setzen($kennung, $aktiv, (string) $benutzer, $erwartet);
+        $modulMeldungen[] = $ergebnis['ok']
+            ? ['ok' => true, 'text' => $ergebnis['meldung']]
+            : ['ok' => false, 'text' => implode(' ', $ergebnis['fehler'])];
+    }
+}
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html>
@@ -31,6 +52,7 @@ ul.liste li { border-bottom: 1px solid #c8c8c8; padding: 0.6rem 0; overflow-wrap
 .kachel { border: 1px solid #6b6b6b; padding: 0.75rem; overflow-wrap: anywhere; }
 .kachel strong { display: block; font-size: 1.5rem; }
 .platzhalter { border: 1px dashed #6b6b6b; padding: 0.75rem; background: #f4f4f4; margin: 0; }
+.erfolg { border: 2px solid #1f4e79; background: #e8f0f8; padding: 0.6rem; }
 .hinweis { border: 2px solid #8a1c1c; background: #fbeaea; padding: 0.6rem; }
 nav ul { padding-left: 1.2rem; }
 a:focus, button:focus { outline: 3px solid #1f4e79; outline-offset: 2px; }
@@ -91,6 +113,40 @@ foreach ($kacheln as $schluessel => $bezeichnung):
 <section aria-labelledby="h-aufgaben">
 <h2 id="h-aufgaben">Offene Aufgaben</h2>
 <p class="platzhalter">folgt mit Modul</p>
+</section>
+
+<section aria-labelledby="h-module">
+<h2 id="h-module">Module</h2>
+<?php foreach ($modulMeldungen as $m): ?>
+<p class="<?= $m['ok'] ? 'erfolg' : 'hinweis' ?>" role="<?= $m['ok'] ? 'status' : 'alert' ?>"><?= htmlspecialchars($m['text'], ENT_QUOTES, 'UTF-8') ?></p>
+<?php endforeach; ?>
+<?php
+$modulFrei = VC_MODUL_REGISTER === [] ? [] : vc_modul_freischaltungen_lesen();
+$modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
+?>
+<?php if ($modulFrei === null): ?>
+<p class="hinweis" role="status">Der Freischaltungsstand kann gerade nicht geladen werden. Module werden bis dahin als deaktiviert angezeigt.</p>
+<?php endif; ?>
+<?php if ($modulListe === []): ?>
+<p>Noch keine Module registriert.</p>
+<?php else: ?>
+<ul class="liste">
+<?php foreach ($modulListe as $modul):
+    $neuAktiv = $modul['aktiv'] ? '0' : '1';
+?>
+  <li><?= htmlspecialchars($modul['name'], ENT_QUOTES, 'UTF-8') ?>: <?= $modul['aktiv'] ? 'aktiv' : 'deaktiviert' ?>
+  <form method="post" action="index.php">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+    <input type="hidden" name="aktion" value="modul_freischaltung">
+    <input type="hidden" name="modul" value="<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>">
+    <input type="hidden" name="aktiv" value="<?= $neuAktiv ?>">
+    <input type="hidden" name="erwartet" value="<?= $modul['aktiv'] ? '1' : '0' ?>">
+    <p class="auswirkung" id="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small><?= htmlspecialchars(vc_modul_auswirkungstext($neuAktiv === '1'), ENT_QUOTES, 'UTF-8') ?></small></p>
+    <button type="submit" aria-describedby="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><?= $modul['aktiv'] ? 'Deaktivieren' : 'Aktivieren' ?></button>
+  </form></li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
 </section>
 
 <section aria-labelledby="h-bereiche">
