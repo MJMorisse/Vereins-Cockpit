@@ -14,6 +14,7 @@ if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === basename(__FILE__
 require_once __DIR__ . '/../kern/admin_passwort.php';
 require_once __DIR__ . '/../kern/anmeldeversuche.php';
 require_once __DIR__ . '/../kern/konto_aktiv.php';
+require_once __DIR__ . '/../kern/rechte.php';
 
 /*
  * Konfigurationsordner pro Umgebung (Entscheidung 18.12.2026). Standard /etc/vc (Test).
@@ -95,7 +96,30 @@ function vc_admin_angemeldet(): ?string
         http_response_code(403);
         exit;
     }
+    // M2-07 (Koordinator-Entscheidung 24.12.2026): zentrale Rechtepruefung der aufgerufenen Seite.
+    // Ohne Recht: 403 ohne Inhalt (web/kern/rechte.php). Die Rolle wird fuer Menue und Schaltflaechen gemerkt.
+    vc_admin_rolle_aktuell((string) $konto['rolle']);
+    kern_recht_seite_pruefen(vc_admin_seitenname(), $konto['rolle']);
     return $name;
+}
+
+/**
+ * Rolle des angemeldeten Kontos aus der Pruefung dieser Anfrage (M2-07). Mit Wert: merken. Ohne Wert: lesen.
+ * Menue und Schaltflaechen fragen die Rolle hier ab, ohne eine zweite Abfrage auszuloesen.
+ */
+function vc_admin_rolle_aktuell(?string $setzen = null): ?string
+{
+    static $rolle = null;
+    if ($setzen !== null) {
+        $rolle = $setzen;
+    }
+    return $rolle;
+}
+
+/** Dateiname der aufgerufenen Adminseite, z. B. personen.php (Grundlage der Rechtepruefung). */
+function vc_admin_seitenname(): string
+{
+    return basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
 }
 
 /** Reine Pruefung: ist der Wert eine bekannte Rolle? Gross- und Kleinschreibung und Leerzeichen zaehlen. */

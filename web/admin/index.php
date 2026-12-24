@@ -12,6 +12,12 @@ if ($benutzer === null) {
 $token = vc_admin_csrf_token();
 $daten = vc_dashboard_daten();
 
+// M2-07: Schaltflaeche Modul-Freischaltung nur mit Recht. Ohne Recht: 403 ohne Inhalt, vor jeder Verarbeitung (Konzept Abschnitt 5, Punkt 9).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung' && !kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
+    http_response_code(403);
+    exit;
+}
+
 // Freischaltung je Modul: nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
 $modulMeldungen = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung') {
@@ -135,6 +141,7 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
     $neuAktiv = $modul['aktiv'] ? '0' : '1';
 ?>
   <li><?= htmlspecialchars($modul['name'], ENT_QUOTES, 'UTF-8') ?>: <?= $modul['aktiv'] ? 'aktiv' : 'deaktiviert' ?>
+  <?php if (kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())): ?>
   <form method="post" action="index.php">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="aktion" value="modul_freischaltung">
@@ -143,7 +150,8 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
     <input type="hidden" name="erwartet" value="<?= $modul['aktiv'] ? '1' : '0' ?>">
     <p class="auswirkung" id="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small><?= htmlspecialchars(vc_modul_auswirkungstext($neuAktiv === '1'), ENT_QUOTES, 'UTF-8') ?></small></p>
     <button type="submit" aria-describedby="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><?= $modul['aktiv'] ? 'Deaktivieren' : 'Aktivieren' ?></button>
-  </form></li>
+  </form>
+  <?php endif; ?></li>
 <?php endforeach; ?>
 </ul>
 <?php endif; ?>
@@ -153,15 +161,34 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
 <h2 id="h-bereiche">Bereiche</h2>
 <nav aria-label="Bereiche">
 <ul>
+<?php // M2-07: Jeder Menuepunkt nur, wenn die Rolle die Seite sieht (Konzept Abschnitt 5, Punkt 9). ?>
+<?php if (kern_recht_seite_erlaubt('stammdaten.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="stammdaten.php">Stammdaten pflegen</a> (Name, Kontakt-E-Mail, Kontakt-Telefon)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('logo.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, höchstens 2 MB)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('inhalte.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('aktuelles.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="aktuelles.php">Aktuelles pflegen</a> (anlegen, ändern, löschen, veröffentlichen)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('personen.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="personen.php">Personen pflegen</a> (Name, Kontakt, Mitgliedsstatus)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('mannschaften.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="mannschaften.php">Mannschaften pflegen</a> (anlegen, umbenennen, deaktivieren, Personen zuordnen)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('trainingszeiten.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="trainingszeiten.php">Trainingszeiten pflegen</a> (anlegen, ändern, archivieren)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('benutzer.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="benutzer.php">Benutzer verwalten</a> (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)</li>
+<?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('protokoll.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="protokoll.php">Protokoll anzeigen</a> (Änderungen an Personen und Trainingszeiten, ohne alte und neue Werte)</li>
+<?php endif; ?>
 </ul>
 </nav>
 </section>
