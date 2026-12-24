@@ -161,6 +161,7 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
 <li><a href="mannschaften.php">Mannschaften pflegen</a> (anlegen, umbenennen, deaktivieren, Personen zuordnen)</li>
 <li><a href="trainingszeiten.php">Trainingszeiten pflegen</a> (anlegen, ändern, archivieren)</li>
 <li><a href="benutzer.php">Benutzer verwalten</a> (Adminkonten anlegen, Passwort setzen, aktivieren, deaktivieren)</li>
+<li><a href="protokoll.php">Protokoll anzeigen</a> (Änderungen an Personen und Trainingszeiten, ohne alte und neue Werte)</li>
 </ul>
 </nav>
 </section>
