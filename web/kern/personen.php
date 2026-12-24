@@ -3,16 +3,17 @@ declare(strict_types=1);
 
 /*
  * Eigentuemer: Kern (Konzept Abschnitt 4, Zeile Personenbasis).
- * Schnittstelle fuer die Personenbasis: Tabelle kern_personen (db/migrations/0007_personen.sql).
+ * Schnittstelle fuer die Personenbasis: Tabelle kern_personen (db/migrations/0007_personen.sql, Spalte austrittsdatum ab 0014).
  * Protokoll: kern_personen_protokoll (db/migrations/0008_personen_protokoll.sql), eine Zeile je geaendertem Feld,
  * in derselben Transaktion wie die Aenderung (Konzept 5.4).
  * Dies ist die einzige Stelle mit SQL auf kern_personen. Adminseiten und andere Module nutzen nur diese Funktionen.
  * Zugang: Konto vc_admin ueber admin-db.env im Konfigurationsordner (vc_config_dir() aus vereinsdaten.php).
- * Die Liste der Mitgliedsstatus ist vorlaeufig (offene Entscheidung beim Projektinhaber).
+ * Mitgliedsstatus und Austrittsregel: bestaetigt (Konzept Abschnitt 9, Eintrag 21.12.2026, Variante C).
+ * Eine Person wird nie geloescht; ausgetreten ist ein Status (Konzept Abschnitt 9).
  */
 require_once __DIR__ . '/vereinsdaten.php';
 
-const KERN_PERSONEN_FELDER = ['vorname', 'nachname', 'email', 'telefon', 'mitgliedsstatus'];
+const KERN_PERSONEN_FELDER = ['vorname', 'nachname', 'email', 'telefon', 'mitgliedsstatus', 'austrittsdatum'];
 const KERN_PERSONEN_STATUS = ['aktiv', 'passiv', 'ruhend', 'ausgetreten'];
 const KERN_PERSONEN_MELDUNG_DUBLETTE = 'Diese Person ist schon erfasst (gleicher Vor- und Nachname). Bitte die vorhandene Person bearbeiten.';
 const KERN_PERSONEN_MELDUNG_KONFLIKT = 'Die Person wurde inzwischen von jemand anderem geaendert. Bitte pruefen und erneut speichern.';
@@ -28,6 +29,32 @@ function kern_personen_dublettenschluessel(string $vorname, string $nachname): s
 function kern_personen_normal($wert): ?string
 {
     return ($wert === null || $wert === '') ? null : (string) $wert;
+}
+
+/* Status ausgetreten (Konzept Abschnitt 9, Variante C): die Person bleibt erhalten und gilt nicht als aktiv. */
+function kern_personen_ist_ausgetreten(string $status): bool
+{
+    return $status === 'ausgetreten';
+}
+
+/* Datum im Format JJJJ-MM-TT, das es gibt. Keine Zeit, keine anderen Formate. */
+function kern_personen_datum_gueltig(string $datum): bool
+{
+    if (preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $datum) !== 1) {
+        return false;
+    }
+    $teile = explode('-', $datum);
+    return checkdate((int) $teile[1], (int) $teile[2], (int) $teile[0]);
+}
+
+/* Anzeige TT.MM.JJJJ. Leer oder ungueltig ergibt ''. */
+function kern_personen_datum_anzeige(?string $datum): string
+{
+    if ($datum === null || !kern_personen_datum_gueltig($datum)) {
+        return '';
+    }
+    $teile = explode('-', $datum);
+    return $teile[2] . '.' . $teile[1] . '.' . $teile[0];
 }
 
 /*
@@ -84,6 +111,15 @@ function kern_personen_pruefen(array $werte): array
 
     if (!in_array($bereinigt['mitgliedsstatus'], KERN_PERSONEN_STATUS, true)) {
         $fehler[] = 'Mitgliedsstatus ist ungueltig.';
+    } elseif (kern_personen_ist_ausgetreten($bereinigt['mitgliedsstatus'])) {
+        if ($bereinigt['austrittsdatum'] === '') {
+            $fehler[] = 'Austrittsdatum ist ein Pflichtfeld, wenn der Mitgliedsstatus ausgetreten ist.';
+        } elseif (!kern_personen_datum_gueltig($bereinigt['austrittsdatum'])) {
+            $fehler[] = 'Austrittsdatum ist kein gueltiges Datum (Format JJJJ-MM-TT).';
+        }
+    } else {
+        // Ohne Status ausgetreten gibt es kein Austrittsdatum. Ein altes Datum wird geleert; das Protokoll behaelt den alten Wert.
+        $bereinigt['austrittsdatum'] = '';
     }
 
     return ['werte' => $bereinigt, 'fehler' => $fehler];
@@ -158,7 +194,7 @@ function kern_personen_anlegen(array $werte, string $benutzer): array
         }
 
         $anlegen = $pdo->prepare(
-            'INSERT INTO kern_personen (vorname, nachname, email, telefon, mitgliedsstatus, dublettenschluessel, erstellt_am, geaendert_am) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())'
+            'INSERT INTO kern_personen (vorname, nachname, email, telefon, mitgliedsstatus, austrittsdatum, dublettenschluessel, erstellt_am, geaendert_am) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())'
         );
         $anlegen->execute([
             $p['vorname'],
@@ -166,6 +202,7 @@ function kern_personen_anlegen(array $werte, string $benutzer): array
             kern_personen_normal($p['email']),
             kern_personen_normal($p['telefon']),
             $p['mitgliedsstatus'],
+            kern_personen_normal($p['austrittsdatum']),
             $schluessel,
         ]);
         $id = (int) $pdo->lastInsertId();
@@ -233,7 +270,7 @@ function kern_personen_speichern(int $id, array $werte, string $benutzer, array 
         $pdo = _kern_personen_verbindung();
         $pdo->beginTransaction();
 
-        $lesen = $pdo->prepare('SELECT vorname, nachname, email, telefon, mitgliedsstatus FROM kern_personen WHERE id = ? FOR UPDATE');
+        $lesen = $pdo->prepare('SELECT vorname, nachname, email, telefon, mitgliedsstatus, austrittsdatum FROM kern_personen WHERE id = ? FOR UPDATE');
         $lesen->execute([$id]);
         $zeile = $lesen->fetch();
         $lesen->closeCursor();
@@ -315,7 +352,7 @@ function kern_personen_liste(): ?array
 {
     try {
         $stmt = _kern_personen_verbindung()->query(
-            'SELECT id, vorname, nachname, email, telefon, mitgliedsstatus FROM kern_personen ORDER BY nachname, vorname, id'
+            'SELECT id, vorname, nachname, email, telefon, mitgliedsstatus, austrittsdatum FROM kern_personen ORDER BY nachname, vorname, id'
         );
         return $stmt->fetchAll();
     } catch (Throwable $e) {
@@ -332,7 +369,7 @@ function kern_personen_lesen(int $id): array
     }
     try {
         $stmt = _kern_personen_verbindung()->prepare(
-            'SELECT id, vorname, nachname, email, telefon, mitgliedsstatus FROM kern_personen WHERE id = ?'
+            'SELECT id, vorname, nachname, email, telefon, mitgliedsstatus, austrittsdatum FROM kern_personen WHERE id = ?'
         );
         $stmt->execute([$id]);
         $zeile = $stmt->fetch();
