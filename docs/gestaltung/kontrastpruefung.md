@@ -6,7 +6,7 @@ Status: Beschreibung des Stands aus Pull Request #8 (Branch `umsetzung/gestaltun
 
 Beim Speichern der Designwerte eines Vereins prüft das System, wie gut der Text auf den Hintergrundfarben lesbar ist. Grundlage ist WCAG 2.1 (Kontrastverhältnis zwischen 1:1 und 21:1). Die Mindestschwelle für Fließtext ist 4,5:1 (Stufe AA).
 
-Die Prüfung läuft im Code in `core/Gestaltung/DesignWerte.php`. Die Ergebnisse stehen im Rückgabewert `warnungen` von `DesignWerte::pruefe()`.
+Die Prüfung läuft im Code in `web/kern/gestaltung/DesignWerte.php`. Die Ergebnisse stehen im Rückgabewert `warnungen` von `DesignWerte::pruefe()`.
 
 ## Welche Farbpaare geprüft werden
 
