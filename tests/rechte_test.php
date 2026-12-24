@@ -97,7 +97,9 @@ pruefe('Prozess: Rolle verwaltung bekommt keinen Inhalt', !str_contains(vc_test_
 pruefe('Prozess: unbekannte Seite bekommt keinen Inhalt', !str_contains(vc_test_seite_ausgeben('unbekannt.php', 'admin'), 'INHALT'));
 
 // 8. Kein SQL in der Rechte-Datei und in den Adminseiten (Konzept Abschnitt 5.2). Eigentuemer-Register unberuehrt.
-$sqlMuster = '/\b(SELECT|INSERT|UPDATE|DELETE|TRUNCATE|DROP)\s+/';
+// SQL-Muster ohne Rücksicht auf Groß-/Kleinschreibung. Erkannt werden Aufrufe von prepare, query, exec und
+// SQL-Schlüsselwörter in typischer Folge (z. B. SELECT ... FROM, DELETE FROM). So gilt HTML <select> oder CSS "select" nicht als SQL.
+$sqlMuster = '/\b(SELECT\s+[\w\s,.*`]+?\s+FROM\s+\w|INSERT\s+INTO\s+\w|UPDATE\s+\w+\s+SET\s|DELETE\s+FROM\s+\w|TRUNCATE\s+TABLE\s|DROP\s+(TABLE|DATABASE|INDEX|VIEW)\s)|\b(prepare|query|exec)\s*\(/i';
 $rechteText = file_get_contents(__DIR__ . '/../web/kern/rechte.php');
 pruefe('Kein SQL in web/kern/rechte.php', is_string($rechteText) && preg_match($sqlMuster, $rechteText) === 0);
 foreach (is_array($seiten) ? $seiten : [] as $pfad) {
