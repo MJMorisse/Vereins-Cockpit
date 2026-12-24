@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 
-// Tests fuer die Rollen im Adminbereich (M2-06, Koordinator-Entscheidung 24.12.2026).
+// Tests fuer die Rollen im Adminbereich (M2-06, Koordinator-Entscheidung 24.12.2026, Korrekturrunde PR #112).
 // Ausfuehrung: php tests/rollen_test.php
-// Keine Datenbank, keine Sitzung. Prueft die reinen Regeln sowie Migration 0015 und die Rechte-Datei als Text.
+// Keine Datenbank, keine Sitzung. Prueft die reinen Regeln, die Kern-Schnittstelle (nur Vorhandensein), das Fehlen von SQL
+// in web/admin/, Migration 0015 und die Rechte-Datei als Text.
 // Testwerte sind Platzhalter.
 
 require_once __DIR__ . '/../web/admin/anmeldung_lib.php';
@@ -58,6 +59,30 @@ pruefe('Rechte: Datei lesbar', is_string($rechte));
 $rechte = is_string($rechte) ? $rechte : '';
 pruefe('Rechte: Pruefanweisung SHOW GRANTS enthalten', str_contains($rechte, 'SHOW GRANTS'));
 pruefe('Rechte: vc_app-Zeile ist auskommentiert', preg_match('/^\s*GRANT[^\n]*vc_app\./mi', $rechte) === 0);
+
+// 6. Versuchszaehler: gueltiges Passwort mit ungueltiger Rolle ist kein erfolgreicher Versuch (Korrektur PR #112)
+pruefe('Versuch: gueltiges Passwort mit Rolle admin zaehlt als Erfolg', vc_admin_versuch_erfolgreich(true, ['rolle' => 'admin']) === true);
+pruefe('Versuch: gueltiges Passwort mit Rolle verwaltung zaehlt nicht als Erfolg', vc_admin_versuch_erfolgreich(true, ['rolle' => 'verwaltung']) === false);
+pruefe('Versuch: gueltiges Passwort ohne Rollenspalte zaehlt nicht als Erfolg', vc_admin_versuch_erfolgreich(true, ['aktiv' => 1]) === false);
+pruefe('Versuch: gueltiges Passwort ohne Zeile zaehlt nicht als Erfolg', vc_admin_versuch_erfolgreich(true, null) === false);
+pruefe('Versuch: falsches Passwort zaehlt nicht als Erfolg, auch mit Rolle admin', vc_admin_versuch_erfolgreich(false, ['rolle' => 'admin']) === false);
+
+// 7. Kern-Schnittstelle: Rolle und Anmeldedaten werden im Kern gelesen, nicht in web/admin/
+$kernKonto = file_get_contents(__DIR__ . '/../web/kern/konto_aktiv.php');
+pruefe('Kern: Datei konto_aktiv.php lesbar', is_string($kernKonto));
+$kernKonto = is_string($kernKonto) ? $kernKonto : '';
+pruefe('Kern: kern_admin_konto_status() vorhanden', str_contains($kernKonto, 'function kern_admin_konto_status('));
+pruefe('Kern: kern_admin_anmeldekonto_lesen() vorhanden', str_contains($kernKonto, 'function kern_admin_anmeldekonto_lesen('));
+pruefe('Kern: Rollenabfrage liest die Spalte rolle', str_contains($kernKonto, 'SELECT aktiv, rolle FROM kern_admin_benutzer'));
+
+// 8. Kein SQL in web/admin/ (Konzept Abschnitt 5.2): betrifft die Dateien dieses Pull Requests
+foreach (['anmeldung_lib.php', 'login.php'] as $datei) {
+    $inhalt = file_get_contents(__DIR__ . '/../web/admin/' . $datei);
+    $inhalt = is_string($inhalt) ? $inhalt : '';
+    pruefe("Kein SQL in web/admin/$datei: keine SQL-Anweisung", preg_match('/\b(SELECT|INSERT|UPDATE|DELETE|TRUNCATE|DROP)\s+/', $inhalt) === 0);
+    pruefe("Kein SQL in web/admin/$datei: kein prepare()", !str_contains($inhalt, 'prepare('));
+    pruefe("Kein SQL in web/admin/$datei: keine Tabellennamen aus dem Kern", !str_contains($inhalt, 'kern_admin_benutzer'));
+}
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
