@@ -2,12 +2,13 @@
 declare(strict_types=1);
 
 /*
- * Adminseite Personen (M2-03a). Nur nach Anmeldung, mit CSRF-Pruefung.
+ * Adminseite Personen (M2-03a, Austrittsdatum M2-03.3). Nur nach Anmeldung, mit CSRF-Pruefung.
  * Kein SQL hier: Lesen und Schreiben ausschliesslich ueber web/kern/personen.php (Konzept 5.1, 5.2).
  * Stand-Pruefung (Konzept 5.5): der Stand beim Oeffnen wird je Feld als verstecktes Feld mitgeschickt.
  * Funktioniert ohne JavaScript; Fehler und Leerzustaende stehen im HTML.
  * Umlaute in PHP-Texten als \u{...} in doppelten Anfuehrungszeichen; im HTML-Teil als Entitaeten.
  * M2-03b: Die Mannschaften der Person werden nur angezeigt (Verweis auf web/kern/mannschaften.php), nicht kopiert.
+ * M2-03.3: Austrittsdatum ist bei Status ausgetreten Pflicht; sonst wird es von web/kern/personen.php geleert.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/personen.php';
@@ -56,6 +57,20 @@ function personen_feld(string $name, string $bezeichnung, string $wert, string $
         . ' value="' . personen_h($wert) . '" autocomplete="' . $autocomplete . '"' . $req . '></p>';
 }
 
+/* Statuszeile in der Liste. Bei ausgetreten steht das Austrittsdatum dabei (TT.MM.JJJJ). */
+function personen_status_anzeige(array $zeile): string
+{
+    $status = (string) $zeile['mitgliedsstatus'];
+    $text = ucfirst($status);
+    if (kern_personen_ist_ausgetreten($status)) {
+        $datum = kern_personen_datum_anzeige(isset($zeile['austrittsdatum']) ? (string) $zeile['austrittsdatum'] : null);
+        if ($datum !== '') {
+            $text .= ', Austrittsdatum ' . $datum;
+        }
+    }
+    return personen_h($text);
+}
+
 function personen_formular(string $aktion, ?int $id, array $werte, ?array $stand, string $token): string
 {
     $html = '<form method="post" action="personen.php">';
@@ -84,6 +99,11 @@ function personen_formular(string $aktion, ?int $id, array $werte, ?array $stand
         $html .= '<option value="' . personen_h($status) . '"' . $auswahl . '>' . personen_h(ucfirst($status)) . '</option>';
     }
     $html .= '</select></p>';
+
+    $html .= '<p><label for="austrittsdatum">Austrittsdatum</label><br>';
+    $html .= '<input id="austrittsdatum" name="austrittsdatum" type="date" value="' . personen_h((string) ($werte['austrittsdatum'] ?? '')) . '" autocomplete="off"></p>';
+    $html .= '<p class="hinweis">' . "Pflicht, wenn der Mitgliedsstatus \u{201e}ausgetreten\u{201c} ist. Bei jedem anderen Status wird das Austrittsdatum geleert." . '</p>';
+
     $html .= '<p class="hinweis">Mindestens E-Mail oder Telefon ist anzugeben.</p>';
     $html .= '</fieldset>';
 
@@ -250,7 +270,7 @@ fieldset { border: 1px solid #999; padding: 1rem; }
 <?php foreach ($liste as $zeile): ?>
 <li>
 <a href="personen.php?id=<?= personen_h((string) $zeile['id']) ?>"><?= personen_h($zeile['nachname'] . ', ' . $zeile['vorname']) ?></a>
-&ndash; <?= personen_h(ucfirst((string) $zeile['mitgliedsstatus'])) ?><br>
+&ndash; <?= personen_status_anzeige($zeile) ?><br>
 <span class="klein"><?= personen_h(($zeile['email'] ?? '') !== '' ? (string) $zeile['email'] : 'keine E-Mail') ?> / <?= personen_h(($zeile['telefon'] ?? '') !== '' ? (string) $zeile['telefon'] : 'kein Telefon') ?></span>
 </li>
 <?php endforeach; ?>
