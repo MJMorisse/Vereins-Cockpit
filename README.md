@@ -10,7 +10,7 @@ Dieser README beschreibt den Stand des Basis-Moduls (Pull Request #70, Branch `u
 - `web/basis/`: Gemeinsame Bausteine der oeffentlichen Seiten: `vorlage.php` (Kopf, Fusszeile, Hauptmenue `VC_MENUE`), `seiten.php` (Seiteninhalte als Funktionen), `style.css` (Farben und Schriften als CSS-Variablen).
 - `web/kern/`: Kern-Schnittstellen (Datenzugriff und Logik): `vereinsdaten.php`, `seitentexte.php`, `aktuelles.php`, `logo.php`, `admin_passwort.php`, `personen.php` (Personenbasis, PR #92). Nach Konzept 5.8 sind sie nicht direkt aufrufbar; die Sperre in `deploy/nginx/` prueft `tests/sicherheit_test.php`.
 - `web/admin/`: Adminbereich (Anmeldung, Stammdaten, Logo, Inhalte, Aktuelles, Personen). Die Dateien `*_lib.php` sind interne Logik.
-- `core/`: Enthaelt nur `Gestaltung/` (Designwerte). Das ist Phase 2 und in Phase 1 nicht in Benutzung (Konzept 9).
+- `web/kern/gestaltung/`: Gestaltungs-Code (Designwerte, Dateien `CssVariablen.php`, `DesignSpeicher.php`, `DesignWerte.php`, `templates/stil.php`). Das ist Phase 2 und in Phase 1 nicht in Benutzung (Konzept 9).
 - `base-modul/` und `module/`: Leer (nur `.gitkeep`). Dort liegen keine Bausteine. Die Bausteine des Basis-Moduls liegen in `web/`.
 - `db/migrations/`: Migrationen `0001` bis `0008`. Die Migrationen laufen ueber `deploy/migrate.sh`.
 - `deploy/`: Deploy- und Provisionierungs-Skripte, Backup (`backup/`), Nginx-Konfiguration (`nginx/`).
