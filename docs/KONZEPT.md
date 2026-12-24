@@ -330,3 +330,10 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Rollenabfrage: Das SQL dafuer steht in der Kern-Schnittstelle `web/kern/konto_aktiv.php` (`kern_admin_konto_status()`, `kern_admin_anmeldekonto_lesen()`). In `web/admin/` steht kein SQL.
   - Rechte-Datei `deploy/rechte/2026-12-24_rollen.sql` mit Pruefung durch den Betreiber: keine aktiven GRANTs. Falls `vc_admin` SELECT und UPDATE auf `kern_admin_benutzer` schon hat, ist nichts zu vergeben (Pruefung per `SHOW GRANTS`). Die Zeile fuer `vc_app` steht auskommentiert. Die Vergabe bleibt beim Betreiber.
   - Umsetzungsdetail gemaess Regel vom 23.12.2026, widerrufbar durch den Projektinhaber.
+- **Koordinator-Entscheidung (24.12.2026), Rechteverhalten im Adminbereich (M2-07, Start: Rolle admin):**
+  - Umfang zum Start: nur die Rolle `admin`. Rechte-Matrix je Bereich und Aktion, Rechte je Verein und das Protokoll verweigerter Zugriffe sind nicht gebaut und bleiben spaeter (Fachentscheidung; das Protokoll betrifft Personendaten und das Eigentuemer-Register).
+  - Zentrale Pruefung in `web/kern/rechte.php` (`kern_recht_seite_pruefen()`). Sie laeuft ueber `vc_admin_angemeldet()`, das jede Adminseite zu Beginn aufruft. Jede Adminseite ist einem Recht zugeordnet; eine nicht eingetragene Seite ist gesperrt.
+  - Oberflaeche gehoert zur Funktion (Abschnitt 5, Punkt 9): Menuepunkte und Schaltflaechen werden nur angezeigt, wenn das Recht vorhanden ist.
+  - Zugriff ohne Recht: 403 ohne Inhalt, wie bei M2-05 und M2-06.
+  - Kein SQL in `web/admin/` (Abschnitt 5.2); keine neue Tabelle, daher keine Rechte-Datei.
+  - Umsetzungsdetail gemaess Regel vom 23.12.2026, widerrufbar durch den Projektinhaber.
