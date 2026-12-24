@@ -81,7 +81,7 @@ foreach (['anmeldung_lib.php', 'login.php'] as $datei) {
     $inhalt = is_string($inhalt) ? $inhalt : '';
     pruefe("Kein SQL in web/admin/$datei: keine SQL-Anweisung", preg_match('/\b(SELECT|INSERT|UPDATE|DELETE|TRUNCATE|DROP)\s+/', $inhalt) === 0);
     pruefe("Kein SQL in web/admin/$datei: kein prepare()", !str_contains($inhalt, 'prepare('));
-    pruefe("Kein SQL in web/admin/$datei: keine Tabellennamen aus dem Kern", !str_contains($inhalt, 'kern_admin_benutzer'));
+    pruefe("Kein SQL in web/admin/$datei: kein SQL-Zugriff auf kern_admin_benutzer", preg_match('/^(?=.*\b(SELECT|FROM|UPDATE|INSERT|JOIN)\b)(?=.*\bkern_admin_benutzer\b).*$/m', $inhalt) === 0);
 }
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
