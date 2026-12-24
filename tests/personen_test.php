@@ -30,6 +30,7 @@ $gueltig = [
     'email' => 'alpha@example.test',
     'telefon' => '',
     'mitgliedsstatus' => 'aktiv',
+    'austrittsdatum' => '',
 ];
 
 personen_pruefe('gueltige Person ohne Fehler', kern_personen_pruefen($gueltig)['fehler'] === []);
