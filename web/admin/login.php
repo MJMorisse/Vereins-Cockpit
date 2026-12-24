@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $meldung = VC_ADMIN_MELDUNG_GESPERRT;
                     } else {
                         $stmt = $pdo->prepare(
-                            'SELECT id, benutzername, passwort_hash, aktiv FROM kern_admin_benutzer WHERE benutzername = ? LIMIT 1'
+                            'SELECT id, benutzername, passwort_hash, aktiv, rolle FROM kern_admin_benutzer WHERE benutzername = ? LIMIT 1'
                         );
                         $stmt->execute([$name]);
                         $zeile = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
@@ -55,6 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         vc_admin_versuch_eintragen($pdo, $name, $erlaubt, $jetzt);
 
                         if ($erlaubt) {
+                            if (!vc_admin_anmeldung_rolle_ok($zeile)) {
+                                // M2-06 (Koordinator-Entscheidung 24.12.2026): gueltiges Passwort, Rolle ungueltig. 403 ohne Inhalt, keine Sitzung.
+                                http_response_code(403);
+                                exit;
+                            }
                             session_regenerate_id(true);
                             $_SESSION['admin_benutzername'] = $name;
                             unset($_SESSION['csrf_token']);
