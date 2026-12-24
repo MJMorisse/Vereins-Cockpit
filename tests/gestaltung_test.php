@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-// Tests fuer core/Gestaltung. Ausfuehrung: php tests/gestaltung_test.php
+// Tests fuer web/kern/gestaltung. Ausfuehrung: php tests/gestaltung_test.php
 // Keine Abhaengigkeiten, keine Datenbank noetig.
 
-require_once __DIR__ . '/../core/Gestaltung/DesignWerte.php';
-require_once __DIR__ . '/../core/Gestaltung/CssVariablen.php';
+require_once __DIR__ . '/../web/kern/gestaltung/DesignWerte.php';
+require_once __DIR__ . '/../web/kern/gestaltung/CssVariablen.php';
 
 $fehlgeschlagen = [];
 $anzahl = 0;
