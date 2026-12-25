@@ -9,6 +9,8 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/../kern/vereinsdaten.php';
 require_once __DIR__ . '/../kern/module.php';
+require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
+require_once __DIR__ . '/../kern/gestaltung/CssVariablen.php';
 
 /* Menue in fester Reihenfolge. id wird als aktive Seite markiert. */
 const VC_MENUE = [
@@ -69,16 +71,28 @@ function vc_freitext_html(string $text): string
     return $h;
 }
 
+/* CSS-Variablen der Designwerte. Ungueltige Werte: Standardwerte, die Seite faellt nicht aus. */
+function vc_designwerte_stil(array $werte): string
+{
+    try {
+        return CssVariablen::ausgeben($werte);
+    } catch (InvalidArgumentException $e) {
+        return CssVariablen::ausgeben(DesignWerte::STANDARD);
+    }
+}
+
 /*
  * Vollstaendige Seite mit gemeinsamem Kopf und Fuss.
  * $aktiv: id aus VC_MENUE. $h1: der einzige h1 der Seite. $inhaltHtml: bereits erzeugtes, maskiertes HTML.
+ * $designwerte: optional. Ohne Angabe liest die Seite die Designwerte (vc_web); bei Fehler gelten die Standardwerte.
  */
-function vc_seite_html(string $aktiv, string $h1, array $verein, string $inhaltHtml): string
+function vc_seite_html(string $aktiv, string $h1, array $verein, string $inhaltHtml, ?array $designwerte = null): string
 {
+    $stil = vc_designwerte_stil($designwerte ?? dw_lesen_oeffentlich());
     $h = "<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\">\n"
         . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
         . '<title>' . vc_e($h1) . ' - ' . vc_e($verein['name']) . "</title>\n"
-        . "<link rel=\"stylesheet\" href=\"basis/style.css\">\n</head>\n<body>\n"
+        . "<link rel=\"stylesheet\" href=\"basis/style.css\">\n<style id=\"vc-designwerte\">\n" . $stil . "\n</style>\n</head>\n<body>\n"
         . "<a class=\"sprunglink\" href=\"#inhalt\">Zum Inhalt springen</a>\n";
 
     $logo = $verein['logo']

@@ -1,12 +1,14 @@
 /*
  * Zentrale Gestaltung fuer alle oeffentlichen Seiten (Phase 1).
- * Standardwerte sind hier fest hinterlegt. Phase 2 (Designwerte pro Verein) aendert nur die Werte in :root.
+ * Die Werte in :root sind der Rueckfall und entsprechen DesignWerte::STANDARD.
+ * Designwerte pro Verein (M3-05) kommen als --vc-* aus web/basis/vorlage.php (<style id="vc-designwerte">).
+ * Nur die unten mit var(--vc-...) verknuepften Variablen werden davon ueberschrieben.
  * Keine Werte aus Eingaben: diese Datei ist fester Code.
  */
 :root {
-  --farbe-hintergrund: #ffffff;
-  --farbe-text: #1a1a1a;
-  --farbe-akzent: #1f4e79;
+  --farbe-hintergrund: var(--vc-farbe-hintergrund, #ffffff);
+  --farbe-text: var(--vc-farbe-text, #1a1a1a);
+  --farbe-akzent: var(--vc-farbe-primaer, #1f4e79);
   --farbe-kopf-hintergrund: #f2f2f2;
   --farbe-box-hintergrund: #f7f7f7;
   --farbe-rahmen: #6b6b6b;
@@ -16,7 +18,7 @@
   --schrift-basis: Arial, Helvetica, sans-serif;
   --schrift-groesse: 1rem;
   --schrift-zeilenhoehe: 1.6;
-  --abstand: 1rem;
+  --abstand: var(--vc-abstand, 1rem);
   --breite-inhalt: 1080px;
 }
 
