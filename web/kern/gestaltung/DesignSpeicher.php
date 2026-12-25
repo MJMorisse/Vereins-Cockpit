@@ -113,7 +113,7 @@ final class DesignSpeicher
 
         $texte = [];
         foreach ($bereiche as $bereich) {
-            $texte[] = $bereich . ': werden als CSS-Variablen ausgegeben (web/kern/gestaltung/CssVariablen.php). Eine Vorschau folgt mit M3-03.';
+            $texte[] = $bereich . ': Die Änderung wirkt sich auf die Darstellung dieses Bereichs aus.';
         }
         return $texte;
     }
