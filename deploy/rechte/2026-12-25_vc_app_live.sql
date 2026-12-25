@@ -8,10 +8,12 @@
 -- Vergabe:     Projektinhaber. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
 -- Konto-Host 'localhost' vor der Ausfuehrung bestaetigen.
 --
+-- Aufgenommen (Entscheidung Projektinhaber 25.12.2026):
+--   - DELETE auf vc_app.kern_mannschaften_personen fuer vc_admin (Migration 0009), siehe GRANT unten.
+--   - Protokoll kern_mannschaften_protokoll fuer vc_admin (SELECT, INSERT, Migration 0009), siehe GRANT unten.
+--
 -- Bewusst NICHT enthalten:
 --   - Rechte fuer vc_anlegen.
---   - Loeschrecht auf vc_app.kern_mannschaften_personen (Staging-Datei vergibt es): offen, Entscheidung Projektinhaber.
---   - Protokoll kern_mannschaften_protokoll (Staging-Eintrag "NICHT VERGEBEN"): offen, Entscheidung Projektinhaber.
 --   - Rechte, die laut SHOW GRANTS bereits vorhanden sind (siehe Pull Request).
 --
 -- HINWEIS: Diese Datei wird NICHT von deploy/migrate.sh und NICHT von einem Workflow ausgefuehrt.
