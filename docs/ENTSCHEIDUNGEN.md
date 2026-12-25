@@ -166,6 +166,15 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: docs/PERSONEN.md, Abschnitt 1 (Dublettenmeldung) und Abschnitt 5, Punkt 12.
 - Status: entschieden (Empfehlung), 25.12.2026
 
+### E-20 Wirksamkeit der Designwerte auf den öffentlichen Seiten (M3-05)
+- Datum: 25.12.2026
+- Frage: Wann und wie wirken gespeicherte Designwerte auf den öffentlichen Seiten?
+- Entscheidung: Die öffentlichen Seiten lesen die Designwerte bei jedem Aufruf über die Lese-Verbindung vc_web (nur SELECT auf vc_design_werte) und geben sie als CSS-Variablen aus. Die Werte wirken nach dem Speichern, ohne Cache. Bei Lesefehler gelten die Standardwerte; die Seite fällt nicht aus. Die festen Werte in web/basis/style.css entsprechen den Standardwerten.
+- Begründung: Ausdrückliche Freigabe des Projektinhabers vom 25.12.2026 (Umsetzung M3-05, Asana 1221839688875162). Entschieden nach Empfehlung.
+- Umsetzung: Pull Request nach staging (Branch umsetzung/m3-05-oeffentlich). Keine Migration.
+- Rechte: vc_web benötigt SELECT auf vc_design_werte auf Live (vc_app) und Staging (vc_staging). Vergabe durch den Betreiber. Bis dahin gelten auf den öffentlichen Seiten die Standardwerte.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
