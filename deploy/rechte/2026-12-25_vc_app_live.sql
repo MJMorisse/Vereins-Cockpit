@@ -23,7 +23,8 @@ GRANT SELECT, INSERT, UPDATE ON vc_app.kern_personen TO 'vc_admin'@'localhost';
 
 -- Mannschaften (Migration 0009)
 GRANT SELECT, INSERT, UPDATE ON vc_app.kern_mannschaften TO 'vc_admin'@'localhost';
-GRANT SELECT, INSERT ON vc_app.kern_mannschaften_personen TO 'vc_admin'@'localhost';
+GRANT SELECT, INSERT, DELETE ON vc_app.kern_mannschaften_personen TO 'vc_admin'@'localhost';
+GRANT SELECT, INSERT ON vc_app.kern_mannschaften_protokoll TO 'vc_admin'@'localhost';
 
 -- Trainingszeiten (Migrationen 0010 und 0011)
 GRANT SELECT, INSERT, UPDATE ON vc_app.kern_trainingszeiten TO 'vc_admin'@'localhost';
