@@ -16,14 +16,6 @@ require_once __DIR__ . '/benutzer.php';
 
 /* Das Register: ein Eintrag je Modul. Stand 23.12.2026: kein Produktmodul ist registriert. */
 const VC_MODUL_REGISTER = [
-    [
-        'id' => 'wegwerf',
-        'name' => 'Testmodul (Wegwerf)',
-        'menue' => [['id' => 'wegwerf', 'text' => 'Testmodul (Wegwerf)', 'ziel' => 'wegwerf.php']],
-        'rechte' => [],
-        'tabellen' => [],
-        'einstellungen' => [],
-    ],
 ];
 
 /* Kennung: Kleinbuchstabe, danach Kleinbuchstaben oder Ziffern, 2 bis 31 Zeichen. */
