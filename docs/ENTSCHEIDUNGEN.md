@@ -147,3 +147,14 @@ Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben
 - Entscheidung: aufnehmen (Empfehlung des Koordinators: ohne den Eintrag antwortet web/admin/designwerte.php mit 403). Freigabe durch den Projektinhaber am 25.12.2026.
 - Umsetzungsstand: Der Eintrag `'designwerte.php' => 'admin'` in web/kern/rechte.php und der Navigationspunkt mit Rechteprüfung in web/admin/index.php sind in PR #125 enthalten (Abgleich mit dem Diff gegen staging, 25.12.2026). Die Dateien liegen außerhalb des Auftragsordners M3-02; die Aufnahme ist mit dieser Entscheidung freigegeben.
 - Status: entschieden nach Empfehlung, 25.12.2026
+
+## Ausnahmen zum Ablauf
+
+### Ausnahme Branch-Basis, Stapel M3
+- Datum: 25.12.2026
+- Frage: Auf welcher Basis setzen die Umsetzungs-PRs M3-03 und M3-04 auf?
+- Entscheidung: Der Projektinhaber hat angeordnet, dass die Umsetzungs-PRs M3-03 und M3-04 auf dem jeweils vorherigen Branch aufsetzen (nicht auf `staging`), damit die Abhängigkeit sichtbar ist. Nach Merge von #125 (M3-02) wird die Basis von #126 auf `staging` gestellt, nach Merge von #126 die Basis von #127.
+- Abweichung: Das weicht von Konzept Abschnitt 8 (Umsetzungs-Branch von `staging`, Pull Request nach `staging`) ab. Die Ausnahme gilt nur für den Stapel M3.
+- Begründung: Ausdrücklicher Auftrag des Projektinhabers; die Abhängigkeit zwischen M3-02, M3-03 und M3-04 bleibt sichtbar.
+- Status: entschieden durch Projektinhaber 25.12.2026
+- Quelle: Auftrag des Projektinhabers vom 25.12.2026; Konzept Abschnitt 9, Eintrag vom 25.12.2026 (Ausnahme Branch-Basis, Stapel M3).
