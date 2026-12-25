@@ -175,6 +175,14 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Rechte: vc_web benötigt SELECT auf vc_design_werte auf Live (vc_app) und Staging (vc_staging). Vergabe durch den Betreiber. Bis dahin gelten auf den öffentlichen Seiten die Standardwerte.
 - Status: entschieden nach Empfehlung, 25.12.2026
 
+### E-21 Umfang der öffentlichen Wirkung M3-05: vier Werte, Rest als M3-06
+- Datum: 25.12.2026
+- Frage: Welche Designwerte wirken in M3-05 auf den öffentlichen Seiten, und was gehört zu einer eigenen Aufgabe?
+- Entscheidung: Vier Werte wirken: Akzentfarbe (Designwert `primaer`, `--vc-farbe-primaer`), Textfarbe (`--vc-farbe-text`), Hintergrundfarbe (`--vc-farbe-hintergrund`) und Abstand (`--vc-abstand`). Schrift, Sekundärfarbe und Logo-Ausrichtung bleiben in M3-05 ohne Wirkung auf den öffentlichen Seiten. Der Rest wird als eigene Aufgabe M3-06 „Schrift, Sekundärfarbe und Logo auf öffentlichen Seiten“ vorgeschlagen (nur Notiz, nicht in Asana angelegt).
+- Begründung: Die Schrift würde den Standard verändern (Standard `systemsans` ist ein anderer Stapel als der Arial-Stapel in `web/basis/style.css`) und braucht eine eigene Entscheidung.
+- Verweis: E-20; Konzept Abschnitt 9, Eintrag vom 25.12.2026.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
