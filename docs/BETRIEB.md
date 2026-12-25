@@ -190,3 +190,10 @@ Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder 
   Kontrolle per `SHOW GRANTS FOR 'vc_admin'@'localhost';`.
 - **Ergebnis:** `SHOW GRANTS` zeigt die Zeile für `vc_staging.kern_mannschaften_protokoll` (SELECT, INSERT). Browser-Prüfung auf test.vereinscockpit.app/admin/index.php durch den Betreiber: Der Hinweis „Änderungen für Mannschaften können nicht geladen werden“ ist verschwunden, die Mannschaftseinträge sind sichtbar.
 - **Betroffene Dateien:** Datenbankrechte auf `vc_staging` (Server); `docs/BETRIEB.md` (Repository, nur dieser Nachtrag)
+
+### 2026-12-25, Live-Deploy und Datenbankrechte vc_app
+- **Ziel:** Stand von staging nach Live übernehmen, die Datenbankrechte für `vc_app` nachziehen und die Live-Funktionen prüfen.
+- **Schritte:** PR #120 (staging nach main) durch den Projektinhaber gemergt; der Workflow `deploy.yml` lief auf Live. Die Datei `deploy/rechte/2026-12-25_vc_app_live.sql` (PR #121, nach staging gemergt) wurde durch den Betreiber auf `vc_app` ausgeführt. Die Datei wird nicht von `deploy/migrate.sh` und nicht von einem Workflow ausgeführt. Aufgenommen nach Entscheidung des Projektinhabers vom 25.12.2026: DELETE auf `kern_mannschaften_personen`, SELECT und INSERT auf `kern_mannschaften_protokoll`, UPDATE auf `kern_admin_benutzer`. Prüfung per `SHOW GRANTS FOR 'vc_admin'@'localhost';` und `SHOW GRANTS FOR 'vc_web'@'localhost';`.
+- **Ergebnis:** Deploy auf Live erfolgreich, Migrationen 0006 bis 0015 auf `vc_app` angewendet. Der Workflow enthält keinen Smoke-Test. Die Rechte für `vc_admin` und `vc_web` sind per `SHOW GRANTS` geprüft und vollständig. Funktionsprüfung Live durch den Projektinhaber: Personen, Mannschaften, Trainingszeiten, Modulschalter und Benutzerverwaltung funktionieren. Offen: M2-08 (Ausnahme `vc_anlegen` beenden), Betreiberschritte nach Live.
+- **Betroffene Dateien:** `deploy/rechte/2026-12-25_vc_app_live.sql`, `db/migrations/0006` bis `0015` (Repository); Datenbankrechte und Migrationsstand auf `vc_app` (Server)
+- **Asana:** 1221685814348286 (M2-08, offen)
