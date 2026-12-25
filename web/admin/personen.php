@@ -163,13 +163,8 @@ if ($methode === 'POST') {
             exit;
         }
         $meldungen = $ergebnis['fehler'];
-        if ($ergebnis['konflikt']) {
-            // Eingaben bleiben sichtbar; der Stand wird auf den aktuellen Datenbankwert gesetzt.
-            $aktuell = kern_personen_lesen($postId);
-            if ($aktuell['ok'] && $aktuell['person'] !== null) {
-                $stand = personen_stand_aus_zeile($aktuell['person']);
-            }
-        }
+        // Konzept 5.5: Bei Konflikt bleibt der Stand der beim Oeffnen gesehene Wert (aus dem POST).
+        // Die Eingaben bleiben sichtbar; der Stand wird nicht auf den aktuellen Datenbankwert gesetzt.
         $ansicht = 'bearbeiten';
         $formAktion = 'speichern';
     } else {
