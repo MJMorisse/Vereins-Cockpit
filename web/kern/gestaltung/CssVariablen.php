@@ -45,10 +45,23 @@ final class CssVariablen
             '--vc-farbe-akzent' => $werte['farbe_akzent'],
             '--vc-farbe-text' => $werte['farbe_text'],
             '--vc-farbe-hintergrund' => $werte['farbe_hintergrund'],
-            '--vc-schrift-ueberschrift' => DesignWerte::SCHRIFTEN[$werte['schrift_ueberschrift']],
-            '--vc-schrift-fliesstext' => DesignWerte::SCHRIFTEN[$werte['schrift_fliesstext']],
+            '--vc-schrift-ueberschrift' => self::schriftStapel($werte['schrift_ueberschrift']),
+            '--vc-schrift-fliesstext' => self::schriftStapel($werte['schrift_fliesstext']),
             '--vc-logo-ausrichtung' => DesignWerte::LOGO_POSITIONEN[$werte['logo_position']],
             '--vc-abstand' => DesignWerte::ABSTAENDE[$werte['abstand']],
         ];
+    }
+
+    /**
+     * Schriftstapel zu einem Schlüssel. Der Altwert 'systemsans' fällt auf den Standard
+     * zurück und wird nicht als eigener Stapel ausgegeben (E-22, 25.12.2026).
+     */
+    private static function schriftStapel(string $schluessel): string
+    {
+        if ($schluessel === 'systemsans') {
+            $schluessel = DesignWerte::STANDARD['schrift_fliesstext'];
+        }
+
+        return DesignWerte::SCHRIFTEN[$schluessel];
     }
 }
