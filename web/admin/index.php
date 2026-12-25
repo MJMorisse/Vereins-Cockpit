@@ -168,6 +168,9 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
 <?php if (kern_recht_seite_erlaubt('logo.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="logo.php">Vereinslogo hochladen</a> (PNG, JPG oder WebP, höchstens 2 MB)</li>
 <?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('designwerte.php', vc_admin_rolle_aktuell())): ?>
+<li><a href="designwerte.php">Designwerte pflegen</a> (Farben, Schriften, Logo-Ausrichtung, Abstand; Auswirkung vor dem Speichern)</li>
+<?php endif; ?>
 <?php if (kern_recht_seite_erlaubt('inhalte.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</li>
 <?php endif; ?>
