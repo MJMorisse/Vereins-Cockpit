@@ -98,15 +98,13 @@ $pruefung = DesignWerte::pruefe(['schrift_fliesstext' => 'comic']);
 pruefe('Fehler: Pruefung meldet den Schluessel schrift_fliesstext', isset($pruefung['fehler']['schrift_fliesstext']));
 
 // 6. Liste: genau die erlaubten Schluessel und Werte.
-pruefe('Liste: Schriften sind genau systemsans, serif, arial', array_keys(DesignWerte::SCHRIFTEN) === ['systemsans', 'serif', 'arial']);
+pruefe('Liste: Schriften sind genau serif, arial (Altwert systemsans nicht waehlbar, E-22)', array_keys(DesignWerte::SCHRIFTEN) === ['serif', 'arial']);
 pruefe('Liste: Logo-Positionen sind genau links, mitte, rechts', array_keys(DesignWerte::LOGO_POSITIONEN) === ['links', 'mitte', 'rechts']);
 pruefe('Liste: Logo-Werte sind flex-start, center, flex-end', array_values(DesignWerte::LOGO_POSITIONEN) === ['flex-start', 'center', 'flex-end']);
 foreach (DesignWerte::SCHRIFTEN as $schluessel => $stapel) {
     pruefe('Liste: Schriftstapel ' . $schluessel . ' ohne URL oder Import', preg_match('/url\(|@import|https?:/i', $stapel) === 0);
-    // Altwert systemsans fällt auf den Arial-Stapel zurück (E-22).
-    $erwartet = $schluessel === 'systemsans' ? DesignWerte::SCHRIFTEN['arial'] : $stapel;
     pruefe('Liste: Schrift ' . $schluessel . ' wird als Listenwert ausgegeben',
-        str_contains(CssVariablen::ausgeben(['schrift_fliesstext' => $schluessel]), '--vc-schrift-fliesstext: ' . $erwartet . ';'));
+        str_contains(CssVariablen::ausgeben(['schrift_fliesstext' => $schluessel]), '--vc-schrift-fliesstext: ' . $stapel . ';'));
 }
 foreach (DesignWerte::LOGO_POSITIONEN as $schluessel => $wert) {
     pruefe('Liste: Logo ' . $schluessel . ' wird als Listenwert ausgegeben',
@@ -124,6 +122,7 @@ pruefe('Altwert systemsans: Fliesstext faellt auf Arial-Stapel zurueck', str_con
 pruefe('Altwert systemsans: Ueberschrift faellt auf Arial-Stapel zurueck', str_contains($altwert, '--vc-schrift-ueberschrift: Arial, Helvetica, sans-serif;'));
 pruefe('Altwert systemsans: eigener Stapel wird nicht ausgegeben', !str_contains($altwert, 'system-ui'));
 pruefe('Altwert systemsans: bleibt in DesignWerte::pruefe gueltig', DesignWerte::pruefe(['schrift_fliesstext' => 'systemsans'])['fehler'] === []);
+pruefe('Altwert systemsans: nicht mehr in der Auswahl (E-22)', !array_key_exists('systemsans', DesignWerte::SCHRIFTEN));
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
