@@ -186,7 +186,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-22 Schrift auf öffentlichen Seiten (M3-06)
 - Datum: 25.12.2026
 - Frage: Welche Schrift gilt auf den öffentlichen Seiten, und welcher Standardwert gilt?
-- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Standardwert ist der bisherige Stapel (Arial, Helvetica, sans-serif), damit das Aussehen unverändert bleibt. Designwerte dürfen nur Schriften aus der festen Liste wählen. Der Altwert `systemsans` fällt auf den Standard zurück (CssVariablen); er wird nicht mehr als eigener Stapel ausgegeben.
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Standardwert ist der bisherige Stapel (Arial, Helvetica, sans-serif), damit das Aussehen unverändert bleibt. Designwerte dürfen nur Schriften aus der festen Liste wählen. Der Altwert `systemsans` fällt auf den Standard zurück (CssVariablen); er wird nicht mehr als eigener Stapel ausgegeben. Seit M3-06 ist `systemsans` nicht mehr wählbar (weder in `DesignWerte::SCHRIFTEN` noch in der Auswahl der Adminseite); gespeicherte Altwerte bleiben gültig und werden als Standard (Arial-Stapel) ausgegeben.
 - Begründung: Das Aussehen bleibt beim Standardwert unverändert; Abweichungen nur durch bewusste Auswahl aus der Liste.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
@@ -248,3 +248,4 @@ Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben
 - Begründung: Ausdrücklicher Auftrag des Projektinhabers; die Abhängigkeit zwischen M3-02, M3-03 und M3-04 bleibt sichtbar.
 - Status: entschieden durch Projektinhaber 25.12.2026
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026; Konzept Abschnitt 9, Eintrag vom 25.12.2026 (Ausnahme Branch-Basis, Stapel M3).
+
