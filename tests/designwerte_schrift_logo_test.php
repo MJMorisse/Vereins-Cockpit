@@ -124,6 +124,16 @@ pruefe('Altwert systemsans: eigener Stapel wird nicht ausgegeben', !str_contains
 pruefe('Altwert systemsans: bleibt in DesignWerte::pruefe gueltig', DesignWerte::pruefe(['schrift_fliesstext' => 'systemsans'])['fehler'] === []);
 pruefe('Altwert systemsans: nicht mehr in der Auswahl (E-22)', !array_key_exists('systemsans', DesignWerte::SCHRIFTEN));
 
+// 9. Korrektur PR #130: Altwert systemsans wird beim Lesen zu arial (E-22). Ohne Datenbank.
+require_once __DIR__ . '/../web/kern/gestaltung/designwerte_schnittstelle.php';
+$gelesen = dw_altwerte_abbilden(['schrift_ueberschrift' => 'systemsans', 'schrift_fliesstext' => 'systemsans', 'farbe_primaer' => '#1f4e79']);
+pruefe('Lesen: Altwert systemsans wird beim Lesen zu arial (Ueberschrift)', $gelesen['schrift_ueberschrift'] === 'arial');
+pruefe('Lesen: Altwert systemsans wird beim Lesen zu arial (Fliesstext)', $gelesen['schrift_fliesstext'] === 'arial');
+pruefe('Lesen: uebrige Werte bleiben unveraendert', $gelesen['farbe_primaer'] === '#1f4e79');
+pruefe('Lesen: serif bleibt unveraendert', dw_altwerte_abbilden(['schrift_fliesstext' => 'serif'])['schrift_fliesstext'] === 'serif');
+pruefe('Lesen: abgebildeter Altwert ergibt die Ausgabe des Arial-Stapels',
+    str_contains(CssVariablen::ausgeben(dw_altwerte_abbilden(['schrift_fliesstext' => 'systemsans'])), '--vc-schrift-fliesstext: Arial, Helvetica, sans-serif;'));
+
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
