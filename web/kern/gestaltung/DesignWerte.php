@@ -23,8 +23,9 @@ final class DesignWerte
         'farbe_akzent' => '#e0a100',
         'farbe_text' => '#1a1a1a',
         'farbe_hintergrund' => '#ffffff',
-        'schrift_ueberschrift' => 'systemsans',
-        'schrift_fliesstext' => 'systemsans',
+        // Schriften: 'arial' entspricht dem Stapel in web/basis/style.css (E-22, 25.12.2026).
+        'schrift_ueberschrift' => 'arial',
+        'schrift_fliesstext' => 'arial',
         'logo_position' => 'links',
         'abstand' => 'normal',
     ];
