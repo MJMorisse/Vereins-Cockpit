@@ -111,8 +111,6 @@ const ERLAUBTE_EINSTIEGE = [
     // Befristet bis zum Aufraeumen, siehe Kommentar oben und Kopf der Datei.
     'basis/seiten.php',
     'basis/vorlage.php',
-    // TEST-AUSNAHME Wegwerf-Modul, Freigabe Projektinhaber 24.12.2026, vor Promote entfernen (zusammen mit Eintrag in module.php und web/wegwerf.php)
-    'wegwerf.php',
 ];
 
 const CODE_ORDNER = ['web', 'core', 'module', 'base-modul', 'deploy'];
