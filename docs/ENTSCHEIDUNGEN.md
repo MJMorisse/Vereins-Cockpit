@@ -145,5 +145,5 @@ Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben
 - Schritt: `'designwerte.php' => 'admin'` in `VC_SEITEN_RECHTE` in `web/kern/rechte.php` eintragen, sonst antwortet `web/admin/designwerte.php` mit 403. Der Eintrag liegt außerhalb des Auftragsbereichs M3-02 und braucht die Freigabe des Projektinhabers. Der Navigationspunkt in `web/admin/index.php` ist ebenfalls offen.
 - Quelle: Konzept Abschnitt 5.8 und M2-07.
 - Entscheidung: aufnehmen (Empfehlung des Koordinators: ohne den Eintrag antwortet web/admin/designwerte.php mit 403). Freigabe durch den Projektinhaber am 25.12.2026.
-- Umsetzungsstand: Der Eintrag in web/kern/rechte.php und der Navigationspunkt in web/admin/index.php sind in PR #125 nicht enthalten (Dateien außerhalb des Auftrags). Offen, bis dafür ein eigener Auftrag vorliegt.
+- Umsetzungsstand: Der Eintrag `'designwerte.php' => 'admin'` in web/kern/rechte.php und der Navigationspunkt mit Rechteprüfung in web/admin/index.php sind in PR #125 enthalten (Abgleich mit dem Diff gegen staging, 25.12.2026). Die Dateien liegen außerhalb des Auftragsordners M3-02; die Aufnahme ist mit dieser Entscheidung freigegeben.
 - Status: entschieden nach Empfehlung, 25.12.2026
