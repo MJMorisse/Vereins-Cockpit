@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Funktioniert ohne JavaScript; Fehler und Leerzustaende stehen im HTML.
  * Umlaute in PHP-Texten als \u{...} in doppelten Anfuehrungszeichen; im HTML-Teil als Entitaeten.
  * M2-03b: Die Mannschaften der Person werden nur angezeigt (Verweis auf web/kern/mannschaften.php), nicht kopiert.
- * M2-03.3: Austrittsdatum ist bei Status ausgetreten Pflicht; sonst wird es von web/kern/personen.php geleert.
+ * M2-03.3: Austrittsdatum ist bei Status ausgetreten Pflicht; sonst bleibt ein eingetragenes Datum erhalten (Entscheidung 25.12.2026).
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/personen.php';
@@ -102,7 +102,7 @@ function personen_formular(string $aktion, ?int $id, array $werte, ?array $stand
 
     $html .= '<p><label for="austrittsdatum">Austrittsdatum</label><br>';
     $html .= '<input id="austrittsdatum" name="austrittsdatum" type="date" value="' . personen_h((string) ($werte['austrittsdatum'] ?? '')) . '" autocomplete="off"></p>';
-    $html .= '<p class="hinweis">' . "Pflicht, wenn der Mitgliedsstatus \u{201e}ausgetreten\u{201c} ist. Bei jedem anderen Status wird das Austrittsdatum geleert." . '</p>';
+    $html .= '<p class="hinweis">' . "Pflicht, wenn der Mitgliedsstatus \u{201e}ausgetreten\u{201c} ist. Bei jedem anderen Status bleibt ein eingetragenes Datum erhalten." . '</p>';
 
     $html .= '<p class="hinweis">Mindestens E-Mail oder Telefon ist anzugeben.</p>';
     $html .= '</fieldset>';
@@ -163,13 +163,8 @@ if ($methode === 'POST') {
             exit;
         }
         $meldungen = $ergebnis['fehler'];
-        if ($ergebnis['konflikt']) {
-            // Eingaben bleiben sichtbar; der Stand wird auf den aktuellen Datenbankwert gesetzt.
-            $aktuell = kern_personen_lesen($postId);
-            if ($aktuell['ok'] && $aktuell['person'] !== null) {
-                $stand = personen_stand_aus_zeile($aktuell['person']);
-            }
-        }
+        // Konzept 5.5: Bei Konflikt bleibt der Stand der beim Oeffnen gesehene Wert (aus dem POST).
+        // Die Eingaben bleiben sichtbar; der Stand wird nicht auf den aktuellen Datenbankwert gesetzt.
         $ansicht = 'bearbeiten';
         $formAktion = 'speichern';
     } else {

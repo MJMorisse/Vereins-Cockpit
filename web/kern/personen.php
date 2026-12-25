@@ -9,6 +9,7 @@ declare(strict_types=1);
  * Dies ist die einzige Stelle mit SQL auf kern_personen. Adminseiten und andere Module nutzen nur diese Funktionen.
  * Zugang: Konto vc_admin ueber admin-db.env im Konfigurationsordner (vc_config_dir() aus vereinsdaten.php).
  * Mitgliedsstatus und Austrittsregel: bestaetigt (Konzept Abschnitt 9, Eintrag 21.12.2026, Variante C).
+ * Austrittsdatum bleibt bei jedem Status erhalten (Entscheidung 25.12.2026; Regel vom 23.12.2026 zurueckgenommen).
  * Eine Person wird nie geloescht; ausgetreten ist ein Status (Konzept Abschnitt 9).
  */
 require_once __DIR__ . '/vereinsdaten.php';
@@ -117,9 +118,9 @@ function kern_personen_pruefen(array $werte): array
         } elseif (!kern_personen_datum_gueltig($bereinigt['austrittsdatum'])) {
             $fehler[] = 'Austrittsdatum ist kein gueltiges Datum (Format JJJJ-MM-TT).';
         }
-    } else {
-        // Ohne Status ausgetreten gibt es kein Austrittsdatum. Ein altes Datum wird geleert; das Protokoll behaelt den alten Wert.
-        $bereinigt['austrittsdatum'] = '';
+    } elseif ($bereinigt['austrittsdatum'] !== '' && !kern_personen_datum_gueltig($bereinigt['austrittsdatum'])) {
+        // Entscheidung 25.12.2026 (Variante C): Das Austrittsdatum bleibt bei jedem anderen Status erhalten. Geprueft wird nur das Format.
+        $fehler[] = 'Austrittsdatum ist kein gueltiges Datum (Format JJJJ-MM-TT).';
     }
 
     return ['werte' => $bereinigt, 'fehler' => $fehler];

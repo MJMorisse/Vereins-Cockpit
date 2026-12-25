@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /*
  * Tests Status ausgetreten mit Austrittsdatum (M2-03.3), ohne Datenbank.
+ * Entscheidung 25.12.2026 (Variante C): Austrittsdatum bleibt bei jedem Status erhalten; die Regel vom 23.12.2026 ist zurueckgenommen.
  * Grundlage: docs/KONZEPT.md Abschnitt 9, Eintrag 21.12.2026 (Variante C) und Abschnitt 5.4 (Protokoll).
  * Nur erfundene Beispieldaten. Pruefbar ohne Datenbank: reine Logik und Quelltext.
  * Nur mit Datenbank pruefbar (offen, siehe Pull Request): Schreibweg mit Transaktion, Erhalt des Datensatzes
@@ -53,9 +54,11 @@ austritt_pruefe('Schaltjahr 29. Februar 2028 ist gueltig', kern_personen_pruefen
 
 // --- Austrittsdatum bei anderem Status: geleert, ohne Fehler ---
 $aktivMitDatum = kern_personen_pruefen(array_merge($basis, ['mitgliedsstatus' => 'aktiv', 'austrittsdatum' => '2026-12-31']));
-austritt_pruefe('Status aktiv: Austrittsdatum wird geleert, kein Fehler', $aktivMitDatum['fehler'] === [] && $aktivMitDatum['werte']['austrittsdatum'] === '');
+austritt_pruefe('Status aktiv: Austrittsdatum bleibt erhalten, kein Fehler', $aktivMitDatum['fehler'] === [] && $aktivMitDatum['werte']['austrittsdatum'] === '2026-12-31');
 $ruhendMitDatum = kern_personen_pruefen(array_merge($basis, ['mitgliedsstatus' => 'ruhend', 'austrittsdatum' => '2026-12-31']));
-austritt_pruefe('Status ruhend: Austrittsdatum wird geleert, kein Fehler', $ruhendMitDatum['fehler'] === [] && $ruhendMitDatum['werte']['austrittsdatum'] === '');
+austritt_pruefe('Status ruhend: Austrittsdatum bleibt erhalten, kein Fehler', $ruhendMitDatum['fehler'] === [] && $ruhendMitDatum['werte']['austrittsdatum'] === '2026-12-31');
+austritt_pruefe('Status passiv ohne Datum: kein Fehler', kern_personen_pruefen(array_merge($basis, ['mitgliedsstatus' => 'passiv', 'austrittsdatum' => '']))['fehler'] === []);
+austritt_pruefe('Status aktiv mit ungueltigem Datum wird abgelehnt', kern_personen_pruefen(array_merge($basis, ['mitgliedsstatus' => 'aktiv', 'austrittsdatum' => '2026-13-01']))['fehler'] !== []);
 
 // --- Anzeige ---
 austritt_pruefe('Datumsanzeige TT.MM.JJJJ', kern_personen_datum_anzeige('2026-12-31') === '31.12.2026');
@@ -71,7 +74,7 @@ austritt_pruefe('Austritt: Protokollwerte alt und neu richtig', $aend[0]['alter_
 
 $zurueck = kern_personen_pruefen(array_merge($basis, ['mitgliedsstatus' => 'aktiv', 'austrittsdatum' => '2026-12-31']))['werte'];
 $wiederEintritt = kern_personen_aenderungen(array_merge($basis, ['mitgliedsstatus' => 'ausgetreten', 'austrittsdatum' => '2026-12-31']), $zurueck);
-austritt_pruefe('Status zurueck auf aktiv: Datum wird als Aenderung mit altem Wert protokolliert', count($wiederEintritt) === 2 && $wiederEintritt[1]['feld'] === 'austrittsdatum' && $wiederEintritt[1]['alter_wert'] === '2026-12-31' && $wiederEintritt[1]['neuer_wert'] === null);
+austritt_pruefe('Status zurueck auf aktiv: nur der Status wird protokolliert, Austrittsdatum bleibt unveraendert', count($wiederEintritt) === 1 && $wiederEintritt[0]['feld'] === 'mitgliedsstatus' && $wiederEintritt[0]['neuer_wert'] === 'aktiv' && $zurueck['austrittsdatum'] === '2026-12-31');
 
 austritt_pruefe('Gleiches Austrittsdatum ist keine Aenderung', kern_personen_aenderungen(['austrittsdatum' => '2026-12-31'], ['austrittsdatum' => '2026-12-31']) === []);
 
