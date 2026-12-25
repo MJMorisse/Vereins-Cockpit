@@ -32,10 +32,15 @@ final class DesignWerte
 
     /** Schriftauswahl: Schlüssel => CSS-Schriftstapel. Keine Webfonts, keine externen Quellen. */
     public const SCHRIFTEN = [
-        'systemsans' => 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
         'serif' => 'Georgia, "Times New Roman", serif',
         'arial' => 'Arial, Helvetica, sans-serif',
     ];
+
+    /**
+     * Altwerte fuer Schriften (E-22, 25.12.2026). Nur fuer die Gueltigkeit in pruefe(), nicht fuer Auswahl und Listen.
+     * Gespeicherte Altwerte bleiben gueltig; CssVariablen gibt sie als Standard aus.
+     */
+    private const ALTWERTE_SCHRIFTEN = ['systemsans'];
 
     /** Logo-Ausrichtung im Kopfbereich: Schlüssel => CSS-Wert. */
     public const LOGO_POSITIONEN = [
@@ -106,7 +111,7 @@ final class DesignWerte
             }
 
             $zulaessig = match ($name) {
-                'schrift_ueberschrift', 'schrift_fliesstext' => array_key_exists($wert, self::SCHRIFTEN),
+                'schrift_ueberschrift', 'schrift_fliesstext' => array_key_exists($wert, self::SCHRIFTEN) || in_array($wert, self::ALTWERTE_SCHRIFTEN, true),
                 'logo_position' => array_key_exists($wert, self::LOGO_POSITIONEN),
                 'abstand' => array_key_exists($wert, self::ABSTAENDE),
                 default => false,
