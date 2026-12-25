@@ -24,12 +24,14 @@ Hinweis: Was in diesem Abschnitt nicht ausdruecklich als entschieden gekennzeich
 
 | Feld | Pflicht | Hinweise |
 |---|---|---|
-| Vorname | ja | hoechstens 100 Zeichen |
-| Nachname | ja | hoechstens 100 Zeichen |
+| Vorname | ja | hoechstens 100 Zeichen. **Formatregel aus Umsetzung, noch nicht im Konzept.** |
+| Nachname | ja | hoechstens 100 Zeichen. **Formatregel aus Umsetzung, noch nicht im Konzept.** |
 | E-Mail | nein; mindestens E-Mail oder Telefon ist Pflicht (Kontaktregel, siehe unten) | gueltige Adresse nach `filter_var(..., FILTER_VALIDATE_EMAIL)`, hoechstens 254 Zeichen. **Formatregel aus Umsetzung, noch nicht im Konzept.** Die Vereinsangaben-Regel vom 17.12.2026 (Konzept Abschnitt 9) enthaelt dieselbe Formatregel, gilt aber nicht fuer Personen. |
 | Telefon | nein; mindestens E-Mail oder Telefon ist Pflicht (Kontaktregel, siehe unten) | hoechstens 30 Zeichen; nur Ziffern, Leerzeichen, `+`, `-`, `/`, `(` und `)`; mindestens 6 Ziffern. **Formatregel aus Umsetzung, noch nicht im Konzept.** (Wie bei E-Mail: fuer Personen nicht im Konzept.) |
 | Mitgliedsstatus | ja | Auswahlliste, siehe unten |
-| Austrittsdatum | bei Status `ausgetreten` ja, sonst nein | Datum (Format JJJJ-MM-TT). Pflicht, sobald der Status `ausgetreten` gesetzt ist. Ein eingetragenes Datum wird bei jedem Status auf das Format geprueft. Bleibt beim Statuswechsel erhalten (Variante C, Konzept-Eintrag 25.12.2026). Im Umsetzungsstand vorhanden (Spalte `austrittsdatum`, Migration 0014). |
+| Austrittsdatum | bei Status `ausgetreten` ja, sonst nein | Datum (Format JJJJ-MM-TT). Pflicht, sobald der Status `ausgetreten` gesetzt ist. Ein eingetragenes Datum wird bei jedem Status auf das Format geprueft. **Formatregel aus Umsetzung, noch nicht im Konzept.** Bleibt beim Statuswechsel erhalten (Variante C, Konzept-Eintrag 25.12.2026). Im Umsetzungsstand vorhanden (Spalte `austrittsdatum`, Migration 0014). |
+
+**Zeichenregel:** Die Werte werden vor der Pruefung am Rand getrimmt. Abgelehnt werden alle Felder mit den Zeichen `<` und `>`, mit Steuerzeichen (Unicode-Kategorie Cc, also zum Beispiel Tabulator oder Zeilenumbruch im Wert) und mit Text, der kein gueltiges UTF-8 ist. Die Meldung lautet z. B. "vorname: ungueltige Zeichen." Leere Werte sind davon nicht betroffen. **Zeichenregel aus Umsetzung, noch nicht im Konzept.**
 
 **Pflichtfelder:** Vorname, Nachname und Mitgliedsstatus. **Kontaktregel:** Vorname und Nachname sind Pflicht; dazu mindestens E-Mail oder Telefon. Entschieden am 21.12.2026, siehe docs/KONZEPT.md Abschnitt 9. Der Vereinsangaben-Entscheid vom 17.12.2026 gilt fuer Vereinsangaben, nicht fuer Personen. Fehlt eine Angabe, nennt die Seite die Felder im Fehlerkasten oben. Es wird nichts gespeichert.
 
