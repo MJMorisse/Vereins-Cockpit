@@ -358,3 +358,11 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Rechte und Navigation: Die Seite `designwerte.php` ist in `web/kern/rechte.php` (`VC_SEITEN_RECHTE`, `'designwerte.php' => 'admin'`) eingetragen; der Navigationspunkt mit Rechteprüfung steht in `web/admin/index.php`. Beide Dateien sind im Pull Request #125 enthalten (Abgleich mit dem Diff gegen `staging`, 25.12.2026). Entschieden nach Empfehlung, Freigabe durch den Projektinhaber am 25.12.2026 (siehe `docs/ENTSCHEIDUNGEN.md`, B-05).
   - `core/Gestaltung/schema.sql` bleibt liegen. Ob die Datei entfernt wird, ist eine eigene Entscheidung.
   - Umsetzungsdetail gemäß Regel vom 23.12.2026, widerrufbar durch den Projektinhaber.
+
+- **Koordinator-Entscheidung (25.12.2026), Vorschau der Designwerte (M3-03). Status: offen zur Bestätigung durch den Projektinhaber.**
+  - Die Vorschau ist eine statische Beispielkomponente mit einem Seitenausschnitt (Kopf mit Logo-Platzhalter, Navigation, Überschrift, Fließtext, Akzent, Schaltfläche). Sie wird aus `CssVariablen::ausgeben()` erzeugt, also aus denselben Listen wie der Schreibweg (`web/kern/gestaltung/vorschau.php`, Funktion `vc_designvorschau_html()`).
+  - Die Vorschau erscheint auf `web/admin/designwerte.php` mit den eingegebenen Werten, vor dem Speichern. Sie ist nur Darstellung: kein Speichern, kein SQL, keine Datenbankverbindung, keine Bilder, keine externen Schriften oder Quellen.
+  - Bei ungültigen Eingaben gibt es keine Vorschau, sondern einen Hinweis. Die Fehlermeldungen der Prüfung bleiben maßgeblich.
+  - Keine Kontrastwarnung (M3-04). Schreibweg, Rechte und Datenbank bleiben unverändert (M3-02); keine Migration, keine Rechte-Vergabe.
+  - Auswahlfelder, Radien und Farbliste: Entscheidungen E-14 und E-15 in `docs/ENTSCHEIDUNGEN.md`. Umfang und Platzierung der Vorschau: E-16.
+  - Umsetzungsdetail gemäß Regel vom 23.12.2026, widerrufbar durch den Projektinhaber.
