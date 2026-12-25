@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Datenbanktests Designwerte (M3-02). Eigentuemer: Kern.
  * Aufruf: php tests/db/designwerte_db_test.php
  * Pflicht-Umgebungsvariablen: VC_TEST_DB_HOST, VC_TEST_DB_NAME, VC_TEST_DB_USER, VC_TEST_DB_PASS.
- * Voraussetzung: eine Test-Datenbank (Name enthaelt "test").
+ * Voraussetzung: eine Test-Datenbank (Name enthaelt "test", nicht "staging", "live" oder "prod").
  * Fehlen die Tabellen, legt der Test nur die Tabellen aus db/migrations/0016_design_werte.sql an und entfernt sie am Ende
  * wieder, damit die folgenden Tests (personen, trainingszeiten) eine unveraenderte Datenbank finden. Sind die Tabellen schon da,
  * bleiben sie unangetastet. Der Test arbeitet mit eigenen, zufaelligen Verein-IDs je Fall und loescht nur diese Zeilen.
@@ -102,8 +102,8 @@ try {
     );
 
     $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-    if (stripos($dbName, 'test') === false) {
-        throw new RuntimeException('Der Test laeuft nur auf einer Test-Datenbank (Name muss "test" enthalten).');
+    if (stripos($dbName, 'test') === false || preg_match('/staging|live|prod/i', $dbName) === 1) {
+        throw new RuntimeException('Der Test laeuft nur auf wegwerfbarer Test-Datenbank (Name enthaelt "test", aber nicht "staging", "live" oder "prod").');
     }
 
     $hatWerte = dwdb_tabelle_da($pdo, 'vc_design_werte');
