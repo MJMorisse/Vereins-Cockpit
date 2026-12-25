@@ -117,6 +117,22 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Die Migration 0016 übernimmt die Spalten; die Löschung ist nicht Teil des Auftrags.
 - Status: offen zur Bestätigung
 
+### E-17 Kontrastregel für Farbkombinationen
+- Datum: 25.12.2026
+- Frage: Welche Kontrastregel gilt für Text auf Hintergrund- und Hauptfarbe der Designwerte?
+- Entscheidung: WCAG 2.1 Stufe AA. Text 4,5:1, großer Text 3:1. Eine Unterschreitung ist eine nicht blockierende Warnung mit Wert und Mindestwert; Speichern bleibt möglich. Standardfarben werden nicht geändert.
+- Begründung: Auftrag des Projektinhabers vom 25.12.2026 (M3-04); Warnung statt Blockade (Konzept Abschnitt 5, Punkt 10).
+- Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-04).
+- Status: offen zur Bestätigung
+
+### E-18 Logo-Zuordnung
+- Datum: 25.12.2026
+- Frage: Gehört die Logo-Zuordnung zu M3?
+- Entscheidung: Nein. Die Logo-Zuordnung ist ein eigener Auftrag und nicht Teil von M3. M3-04 ändert sie nicht.
+- Begründung: Abgrenzung der Arbeitsmodule (Auftrag des Projektinhabers vom 25.12.2026, PR #127).
+- Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-04).
+- Status: offen zur Bestätigung
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
