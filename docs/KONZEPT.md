@@ -338,3 +338,4 @@ Der Ablauf wird vom Projekt-Koordinator gestartet (siehe „Agenten untereinande
   - Zugriff ohne Recht: 403 ohne Inhalt, wie bei M2-05 und M2-06.
   - Kein SQL in `web/admin/` (Abschnitt 5.2); keine neue Tabelle, daher keine Rechte-Datei.
   - Herkunft: Entscheidung Projektinhaber (Streichung Protokoll); Umfang Rolle admin nach Konzept (15.12., M2-06).
+- **Entscheidung Projektinhaber (24.12.2026):** Die bereits auf vc_app vergebenen Rechte für vc_admin (laut SHOW GRANTS 24.12.2026) bleiben bestehen. Der Promote-Schritt für Rechte entfällt insoweit; vc_app-Rechte für die restlichen Dateien (deploy/rechte) werden beim Promote geprüft.
