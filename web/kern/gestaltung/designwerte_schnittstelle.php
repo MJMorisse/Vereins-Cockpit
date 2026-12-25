@@ -46,6 +46,44 @@ function dw_lesen(): ?array
 }
 
 /*
+ * Lese-Verbindung fuer die oeffentlichen Seiten: vc_web, nur SELECT. Zugangsdaten aus web-db.env,
+ * wie _kern_vereinsdaten_lese_verbindung() in web/kern/vereinsdaten.php. Wirft bei Problemen eine Exception.
+ */
+function dw_verbindung_oeffentlich(): PDO
+{
+    if (!extension_loaded('pdo_mysql')) {
+        throw new RuntimeException('pdo_mysql fehlt.');
+    }
+    $cfg = @parse_ini_file(vc_config_dir() . '/web-db.env');
+    if ($cfg === false) {
+        throw new RuntimeException('web-db.env nicht lesbar.');
+    }
+    $dsn = 'mysql:host=' . ($cfg['DB_HOST'] ?? 'localhost')
+         . ';dbname=' . ($cfg['DB_NAME'] ?? '')
+         . ';charset=utf8mb4';
+    return new PDO($dsn, $cfg['DB_USER'] ?? '', $cfg['DB_PASS'] ?? '', [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+}
+
+/*
+ * Designwerte fuer die oeffentlichen Seiten (M3-05). Nur Lesen. Bei jedem Fehler DesignWerte::STANDARD,
+ * die Seite faellt nie wegen der Designwerte aus.
+ * @return array<string, string>
+ */
+function dw_lesen_oeffentlich(): array
+{
+    try {
+        return (new DesignSpeicher(dw_verbindung_oeffentlich()))->lade(DW_VEREIN_ID);
+    } catch (Throwable $e) {
+        error_log('VC Kern Designwerte Lesen oeffentlich: Lesefehler (Details nicht protokolliert).');
+        return DesignWerte::STANDARD;
+    }
+}
+
+/*
  * Speichern mit Stand-Schutz und Protokoll. Rueckgabe wie DesignSpeicher::speichere().
  * @return array{ok: bool, konflikt: bool, geaendert: list<string>, fehler: list<string>, warnungen: array<string, string>}
  */
