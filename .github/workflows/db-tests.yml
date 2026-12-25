@@ -1,0 +1,103 @@
+name: Datenbanktests
+
+# Prueft die Kern-Schnittstellen gegen eine echte MariaDB in einem Wegwerf-Container.
+# Getrennt von php-lint.yml, weil diese Tests eine laufende Datenbank brauchen.
+# Die Tests liegen in tests/db/, damit die Schleife in php-lint.yml (tests/*.php)
+# sie nicht ohne Datenbank ausfuehrt.
+# Keine festen Zugangsdaten in dieser Datei: Das Passwort fuer das Testkonto wird bei
+# jedem Lauf zufaellig erzeugt. Das Repository ist oeffentlich, tests/sicherheit_test.php
+# meldet sonst einen Befund.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  db-tests:
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+          MARIADB_DATABASE: vc_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: PHP 8.3 einrichten
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mysqli
+
+      - name: mysql-Client bereitstellen
+        run: |
+          if ! command -v mysql > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq mysql-client || sudo apt-get install -y -qq mariadb-client
+          fi
+          mysql --version
+
+      # Das Passwort des Testkontos entsteht erst im Lauf und wird nur an die
+      # folgenden Schritte uebergeben. Es steht nirgends im Repository.
+      - name: Wegwerf-Datenbank und Testkonto vorbereiten
+        run: |
+          set -e
+          pw="$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "VC_TEST_DB_PASS=$pw" >> "$GITHUB_ENV"
+          mysql --host=127.0.0.1 --port=3306 --user=root --protocol=TCP --skip-password -e "
+            CREATE DATABASE IF NOT EXISTS vc_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+            CREATE USER IF NOT EXISTS 'vc_test'@'%' IDENTIFIED BY '$pw';
+            GRANT ALL PRIVILEGES ON vc_test.* TO 'vc_test'@'%';
+            FLUSH PRIVILEGES;"
+          echo 'Testkonto bereit.'
+
+      - name: Vorhandensein der Tests pruefen
+        run: |
+          if ! ls tests/db/*.php > /dev/null 2>&1; then
+            echo 'FEHLER: keine Datenbanktests unter tests/db/ gefunden.'
+            exit 1
+          fi
+          ls tests/db/*.php
+
+      # Alle Tests laufen, auch wenn einer fehlschlaegt. Am Ende eine Zusammenfassung
+      # und Exit 1, sobald mindestens ein Test fehlgeschlagen ist.
+      - name: Datenbanktests ausfuehren
+        env:
+          VC_TEST_DB_HOST: 127.0.0.1
+          VC_TEST_DB_NAME: vc_test
+          VC_TEST_DB_USER: vc_test
+        run: |
+          gesamt=0
+          fehler=0
+          fehlgeschlagen=""
+          for t in tests/db/*.php; do
+            [ -f "$t" ] || continue
+            gesamt=$((gesamt + 1))
+            echo "Test: $t"
+            if php "$t"; then
+              echo "BESTANDEN: $t"
+            else
+              echo "FEHLGESCHLAGEN: $t"
+              fehler=$((fehler + 1))
+              fehlgeschlagen="$fehlgeschlagen $t"
+            fi
+          done
+          echo '----------------------------------------------'
+          echo "Tests insgesamt: $gesamt, fehlgeschlagen: $fehler"
+          if [ "$fehler" -ne 0 ]; then
+            echo "Fehlgeschlagene Tests:$fehlgeschlagen"
+            exit 1
+          fi
+          echo 'Alle Datenbanktests bestanden.'

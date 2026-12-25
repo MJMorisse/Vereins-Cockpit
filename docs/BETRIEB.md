@@ -124,3 +124,69 @@ Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder 
 - **Ergebnis:** Die Ausnahme für den direkten Schreibweg ist beendet. Der Schreibweg ist `web/kern/anmeldeversuche.php`. `vc_admin` behält SELECT und INSERT auf `kern_admin_anmeldeversuche`, weil die Ratenbremse vor der Anmeldung und damit vor dem Benutzerkontext greifen muss; ein Rechteentzug würde die Anmeldung unbrauchbar machen. Speichern in `admin/inhalte.php` auf dem Test-Server ist durch die nachgetragenen Rechte behoben.
 - **Betroffene Dateien:** `web/kern/anmeldeversuche.php`, `docs/KONZEPT.md`, `docs/BETRIEB.md` (Repository); Datenbankrechte auf `vc_staging` (Server)
 - **Asana:** 1221581348551454 (P1-03), 1221371281974180 (P2-03)
+
+### 2026-12-20, Benutzerverwaltung im Adminbereich: Rechte vergeben, Anmeldeweg festgehalten
+- **Ziel:** Admin-Konten im Adminbereich verwalten können (M2-02), statt nur per Kommandozeile über `deploy/admin_anlegen.php`.
+- **Schritte:** Pull Request #90 nach `staging` gemergt. Der anschließende Test-Deploy hat `db/migrations/0006_admin_benutzer_protokoll.sql` angewendet (belegt: die Protokolltabelle wird von der Anwendung beschrieben). Danach Datenbankrechte für `vc_admin` auf `vc_staging` vergeben, durch den Betreiber, Ergebnis geprüft. Anmeldung dafür (ab jetzt immer so beschrieben):
+
+  ```bash
+  ssh markus@212.227.135.53
+  sudo mysql
+  ```
+
+  Dann:
+
+  ```sql
+  GRANT SELECT, INSERT, UPDATE ON vc_staging.kern_admin_benutzer
+    TO 'vc_admin'@'localhost';
+  GRANT SELECT, INSERT ON vc_staging.kern_admin_benutzer_protokoll
+    TO 'vc_admin'@'localhost';
+  FLUSH PRIVILEGES;
+  ```
+
+  Kontrolle per `SHOW GRANTS FOR 'vc_admin'@'localhost';`.
+- **Neue Regel, ab jetzt gültig:** Anleitungen für Datenbankänderungen beginnen mit dem vollständigen Anmeldebefehl (`ssh markus@…`, dann `sudo mysql`), nicht mit einem Platzhalter. Zum Anmeldeweg selbst, damit niemand ihn falsch übernimmt: Der Eintrag vom 10.12.2026 meint mit „Root-Login per Passwort deaktiviert“ den SSH-Zugang, nicht MariaDB. Für MariaDB gilt hier: `mysql -u root -p` ist nicht der Weg, `sudo mysql` funktioniert, weil MariaDB root über `unix_socket` hereinlässt. Belegt ist das durch die erfolgreiche Rechtevergabe; ein Protokolleintrag zum Datenbank-Login selbst fehlte bisher und steht deshalb hier.
+- **Ergebnis:** Anlegen, Passwort setzen, Deaktivieren und Aktivieren funktionieren auf dem Testserver, durch den Betreiber bestätigt. Die Änderungen stehen in `kern_admin_benutzer_protokoll`, ohne Passwörter und ohne Hashes. `web/admin/benutzer.php` ist über den Adminbereich erreichbar.
+- **Offen:** Die Ausnahme `vc_anlegen` (`deploy/admin_anlegen.php`) besteht weiter; eigene Aufgabe M2-08. Die Rechte auf `vc_app` (Produktion) werden erst mit der Übernahme nach `main` vergeben, die Datenbankrechte für `vc_admin` sind das Werkzeug der Kern-Schnittstelle `web/kern/benutzer.php` und kein eigener Schreibweg. Das Label `geprüft` war am Pull Request nie gesetzt; der Merge nach `staging` erfolgte trotzdem.
+- **Betroffene Dateien:** `db/migrations/0006_admin_benutzer_protokoll.sql`, `web/kern/benutzer.php`, `web/admin/benutzer.php`, `web/kern/konto_aktiv.php`, `web/admin/anmeldung_lib.php`, `tests/benutzer_test.php` (Repository); Datenbankrechte auf `vc_staging` (Server)
+- **Asana:** 1221684822256834 (M2-02), 1221685814348286 (M2-08)
+
+### 2026-12-24, Rechte für Staging geprüft und nachgetragen
+- **Ziel:** Datenbankrechte von `vc_admin` auf `vc_staging` auf Vollständigkeit prüfen und fehlende Rechte nachtragen.
+- **Schritte:** `SHOW GRANTS FOR 'vc_admin'@'localhost';` auf `vc_staging` geprüft. Fehlend waren: SELECT, INSERT, UPDATE auf `vc_staging.kern_admin_benutzer`; SELECT, INSERT auf `vc_staging.kern_admin_benutzer_protokoll`; SELECT, INSERT, UPDATE auf `vc_staging.kern_module_freischaltung`. Nachtrag durch den Betreiber, danach erneute Prüfung per `SHOW GRANTS`.
+- **Ergebnis:** Alle genannten Rechte sind vorhanden. Lesegrants für das Dashboard-Protokoll (Personen, Seitentexte, Vereinsdaten) sind vorhanden.
+- **Betroffene Dateien:** `deploy/rechte/2026-12-23_modulschnittstelle.sql`, `deploy/rechte/2026-12-24_rollen.sql`, `deploy/rechte/2026-12-23_dashboard_protokoll_lesen.sql` (Repository)
+
+### 2026-12-24, Prüfung der Testseite test.vereinscockpit.app
+- **Ziel:** Adminbereich, Protokollanzeige und Dashboard auf der Testseite prüfen.
+- **Schritte:** Sichtprüfung im Browser durch den Betreiber: Anmeldung im Adminbereich, Protokollanzeige, Aufruf von `/kern/`, Aufruf von `/admin` ohne Anmeldung, Dashboard, Modulschalter.
+- **Ergebnis:** Anmeldung im Adminbereich funktioniert. Die Protokollanzeige zeigt Einträge. `/kern/` liefert 404. `/admin` ohne Anmeldung liefert 401 durch den Passwortschutz der Testseite; das ist erwartet, weil die Prüfung vor der Adminanmeldung greift. Der Modulschalter ist nicht sichtbar, weil noch kein Modul registriert ist; der Test mit einem Wegwerf-Modul ist offen (M2-05). Das Dashboard zeigt den Hinweis „Änderungen für Mannschaften können nicht geladen werden“. Ursache laut Prüfung: fehlendes Recht SELECT auf `vc_staging.kern_mannschaften_protokoll`.
+- **Betroffene Dateien:** keine (reine Prüfung)
+
+### 2026-12-24, Entscheidung Mannschaften-Protokoll: Vergabe freigegeben, Ausführung ausstehend
+- **Ziel:** Fehlendes Recht auf `vc_staging.kern_mannschaften_protokoll` beheben, damit das Dashboard die Mannschaftsänderungen laden kann.
+- **Schritte:** Freigabe durch den Projektinhaber am 24.12.2026. Vorgesehen ist die Vergabe von SELECT und INSERT auf `vc_staging.kern_mannschaften_protokoll` für `vc_admin@localhost`. Die Ausführung durch den Betreiber steht aus.
+- **Ergebnis:** Freigabe erteilt, Ausführung ausstehend. Dieser Eintrag wird nach der Ausführung um Ergebnis und Prüfung per `SHOW GRANTS` ergänzt.
+- **Betroffene Dateien:** keine in diesem Schritt; Datenbankrechte auf `vc_staging` nach Ausführung
+
+### 2026-12-24, Nachtrag zu „Entscheidung Mannschaften-Protokoll“: Ausgeführt
+- **Status:** Ausgeführt. Dieser Nachtrag ergänzt den Eintrag „Entscheidung Mannschaften-Protokoll“ oben; der Eintrag selbst bleibt unverändert.
+- **Ziel:** Fehlendes Recht auf `vc_staging.kern_mannschaften_protokoll` beheben, damit das Dashboard die Mannschaftsänderungen laden kann.
+- **Schritte:** Ausführung durch den Betreiber am 24.12.2026, nach Freigabe durch den Projektinhaber. Anmeldung:
+
+  ```bash
+  ssh markus@212.227.135.53
+  sudo mysql
+  ```
+
+  Dann:
+
+  ```sql
+  GRANT SELECT, INSERT ON vc_staging.kern_mannschaften_protokoll
+    TO 'vc_admin'@'localhost';
+  FLUSH PRIVILEGES;
+  ```
+
+  Kontrolle per `SHOW GRANTS FOR 'vc_admin'@'localhost';`.
+- **Ergebnis:** `SHOW GRANTS` zeigt die Zeile für `vc_staging.kern_mannschaften_protokoll` (SELECT, INSERT). Browser-Prüfung auf test.vereinscockpit.app/admin/index.php durch den Betreiber: Der Hinweis „Änderungen für Mannschaften können nicht geladen werden“ ist verschwunden, die Mannschaftseinträge sind sichtbar.
+- **Betroffene Dateien:** Datenbankrechte auf `vc_staging` (Server); `docs/BETRIEB.md` (Repository, nur dieser Nachtrag)

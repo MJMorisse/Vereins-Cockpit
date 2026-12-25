@@ -1,0 +1,21 @@
+-- =====================================================================
+-- Datenbankrechte: Personen, Austrittsdatum (Spalte kern_personen.austrittsdatum, Migration 0014)
+-- Datum:       2026-12-23
+-- Zweck:       Pruefung der Rechte fuer den Status ausgetreten mit Austrittsdatum (M2-03.3)
+-- Asana:       M2-03.3 (GID 1221794737141198)
+-- Konzept:     Abschnitt 9, Eintrag 21.12.2026 (Status ausgetreten, Variante C)
+-- Vergabe:     Projektinhaber. Agenten vergeben keine Rechte.
+--
+-- Ergebnis der Vorbereitung: Es sind KEINE neuen Rechte noetig.
+-- Die Spalte gehoert zur Tabelle kern_personen. Die Tabellenrechte von vc_admin aus
+-- deploy/rechte/2026-12-21_personenbasis.sql (SELECT, INSERT, UPDATE auf kern_personen) gelten fuer alle
+-- Spalten dieser Tabelle. Deshalb enthaelt diese Datei keine GRANT- oder REVOKE-Zeile.
+-- Kein Recht auf kern_personen_protokoll kommt dazu; der Protokolleintrag nutzt das vorhandene INSERT-Recht.
+--
+-- Optionale Pruefung (nur lesen, vom Projektinhaber auszufuehren):
+-- SHOW GRANTS FOR 'vc_admin'@'localhost';
+--
+-- Produktion (vc_app): keine Zeilen. Gilt analog zu den Tabellenrechten aus 2026-12-21_personenbasis.sql;
+-- beim Promote nach main ist die Spalte mit Migration 0014 vorhanden.
+-- Diese Datei wird NICHT von deploy/migrate.sh und NICHT von einem Workflow ausgefuehrt.
+-- =====================================================================

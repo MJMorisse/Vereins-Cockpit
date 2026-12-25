@@ -46,6 +46,27 @@ const TABELLEN_EIGENTUEMER = [
     // Abschnitt 4, Zeile "Seitentexte" (Konzeptaenderung, Betreiber gibt beim Merge frei): Kern. Protokoll wie Vereinsangaben.
     'kern_seitentexte' => 'Kern',
     'kern_seitentexte_protokoll' => 'Kern',
+    // M2-02, Konzept Abschnitt 5.4 (Aenderungsprotokoll der Adminkonten). Besitzer wie kern_admin_benutzer: Kern.
+    'kern_admin_benutzer_protokoll' => 'Kern',
+    // M2-03a, Konzept Abschnitt 4 (Zeile Personenbasis): Kern. Schreibweg: web/kern/personen.php.
+    'kern_personen' => 'Kern',
+    // M2-03a, Konzept Abschnitt 4 und 5.4 (Aenderungsprotokoll der Personenbasis). Besitzer wie kern_personen: Kern.
+    'kern_personen_protokoll' => 'Kern',
+    // M2-03b, Konzept Abschnitt 4 (Zeile "Mannschaft") und Abschnitt 9 (Entscheidung 21.12.2026): Kern.
+    // Schreibweg: web/kern/mannschaften.php.
+    'kern_mannschaften' => 'Kern',
+    // M2-03b, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026). Besitzer wie kern_mannschaften: Kern. Nur Verweise auf kern_personen.
+    'kern_mannschaften_personen' => 'Kern',
+    // M2-03b, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026). Besitzer wie kern_mannschaften: Kern.
+    'kern_mannschaften_protokoll' => 'Kern',
+    // M2-03c, Konzept Abschnitt 4 (Zeile "Trainingszeit") und Abschnitt 9 (Entscheidung 21.12.2026): Kern.
+    // Schreibweg: web/kern/trainingszeiten.php.
+    'kern_trainingszeiten' => 'Kern',
+    // M2-03c, Konzept Abschnitt 4 und 9 (Entscheidung 21.12.2026: Protokoll ist Pflicht, Migration 0011). Besitzer wie kern_trainingszeiten: Kern.
+    'kern_trainingszeiten_protokoll' => 'Kern',
+    // M2-05 (Asana 1221371281872606), Konzept Abschnitt 9 (Entscheidung 23.12.2026, Modulschnittstelle): Kern.
+    // Lesen ueber web/kern/module.php; Anlage nur per Migration 0013.
+    'kern_module_freischaltung' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.
@@ -56,16 +77,8 @@ const MODULORDNER = [];
 // Die Ausnahme fuer web/admin/anmeldung_lib.php (kern_admin_anmeldeversuche) ist entfallen: Der Adminbereich schreibt
 // nicht mehr direkt, der Schreibweg ist web/kern/anmeldeversuche.php (P1-03). Das Streichen des Ausnahme-Eintrags in
 // Konzept Abschnitt 4 und 9 folgt als eigener PR nach dem Rechteentzug.
-const AUSNAHMEN = [
-    [
-        'datei' => 'deploy/admin_anlegen.php',
-        'tabelle' => 'kern_admin_benutzer',
-        'arten' => ['INSERT'],
-        'grund' => 'CLI-Skript zum Anlegen von Admin-Konten, nur ueber die Kommandozeile. Schreibt mit dem Datenbank-Benutzer vc_anlegen.',
-        'konzept' => 'Konzept Abschnitt 9 (Datenbank-Benutzer vc_anlegen: nur INSERT auf kern_admin_benutzer, nur per Kommandozeile).',
-        'befristet' => 'Befristung: Überprüfung, sobald der Kern eine Schnittstelle für Benutzerkonten bereitstellt (Benutzerverwaltung, Konzept Abschnitt 3). Bis dahin gilt die Ausnahme. Grundlage: Konzept Abschnitt 9.',
-    ],
-];
+// Stand 23.12.2026: keine Ausnahmen mehr. deploy/admin_anlegen.php ist entfernt; die Ausnahme vc_anlegen ist beendet (M2-08, Konzept Abschnitt 9).
+const AUSNAHMEN = [];
 
 // Nicht pruefbare Stellen (dynamischer Tabellenname). Jeder Eintrag braucht Datei, Schreibart, Ausdruck, Grund und Datum.
 // Geprueft am 17.12.2026: keine dynamischen Tabellennamen im Repo gefunden.
@@ -311,7 +324,7 @@ function php_dateien(string $wurzel): array
 pruefe('Herkunft web/admin', herkunft('web/admin/login.php') === 'Adminbereich');
 pruefe('Herkunft web/kern', herkunft('web/kern/logo.php') === 'Kern');
 pruefe('Herkunft Startseite web/index.php', herkunft('web/index.php') === 'Kern');
-pruefe('Herkunft core', herkunft('core/Gestaltung/DesignSpeicher.php') === 'Kern');
+pruefe('Herkunft core', herkunft('web/kern/gestaltung/DesignSpeicher.php') === 'Kern');
 pruefe('Herkunft web/basis', herkunft('web/basis/seiten.php') === 'Basis-Modul');
 pruefe('Herkunft deploy', herkunft('deploy/admin_anlegen.php') === 'Betrieb');
 pruefe('Herkunft base-modul benannt', herkunft('base-modul/x.php') === 'Basis-Modul');
@@ -365,11 +378,13 @@ pruefe('Ausnahme anmeldung_lib UPDATE wird rot', count($x['befunde']) >= 1);
 $x = pruefe_datei('web/admin/anmeldung_lib.php', "<?php\n\$s = 'DELETE FROM kern_admin_anmeldeversuche WHERE id = 1';");
 pruefe('Ausnahme anmeldung_lib DELETE wird rot', count($x['befunde']) >= 1);
 
-// Ausnahme admin_anlegen: nur INSERT.
+// deploy/admin_anlegen.php ist entfernt (23.12.2026, M2-08): keine Datei, kein Eintrag in AUSNAHMEN.
+pruefe('admin_anlegen entfernt: Datei existiert nicht mehr', !file_exists(dirname(__DIR__) . '/deploy/admin_anlegen.php'));
+pruefe('admin_anlegen entfernt: kein Eintrag in AUSNAHMEN', array_filter(AUSNAHMEN, static fn (array $a): bool => $a['datei'] === 'deploy/admin_anlegen.php') === []);
 $x = pruefe_datei('deploy/admin_anlegen.php', "<?php\n\$s = 'INSERT INTO kern_admin_benutzer (a) VALUES (1)';");
-pruefe('Ausnahme admin_anlegen INSERT ist erlaubt', $x['befunde'] === [] && count($x['ausnahmen']) === 1);
+pruefe('Ohne Ausnahme: INSERT aus deploy/ auf kern_admin_benutzer ist genau ein Befund', count($x['befunde']) === 1 && $x['ausnahmen'] === []);
 $x = pruefe_datei('deploy/admin_anlegen.php', "<?php\n\$s = 'UPDATE kern_admin_benutzer SET aktiv = 0';");
-pruefe('Ausnahme admin_anlegen UPDATE wird rot', count($x['befunde']) >= 1);
+pruefe('Ohne Ausnahme: UPDATE aus deploy/ auf kern_admin_benutzer wird rot', count($x['befunde']) >= 1);
 
 // Migrationen.
 $m = pruefe_migration('db/migrations/t.sql', "-- Eigentuemer: Kern\nALTER TABLE kern_vereinsdaten ADD x INT;");

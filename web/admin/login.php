@@ -44,21 +44,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         // Abweisung ohne Eintrag: Versuche waehrend der Sperre aendern die Sperre nicht.
                         $meldung = VC_ADMIN_MELDUNG_GESPERRT;
                     } else {
-                        $stmt = $pdo->prepare(
-                            'SELECT id, benutzername, passwort_hash, aktiv FROM kern_admin_benutzer WHERE benutzername = ? LIMIT 1'
-                        );
-                        $stmt->execute([$name]);
-                        $zeile = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+                        $zeile = kern_admin_anmeldekonto_lesen($pdo, $name);
 
                         $erlaubt = vc_admin_anmeldung_erlaubt($zeile, $passwort ?? '');
                         // Versuch wird vor der Entscheidung eingetragen, auch bei unbekanntem Namen.
-                        vc_admin_versuch_eintragen($pdo, $name, $erlaubt, $jetzt);
+                        // M2-06: Gueltiges Passwort mit ungueltiger Rolle zaehlt nicht als erfolgreicher Versuch.
+                        $erfolgreich = vc_admin_versuch_erfolgreich($erlaubt, $zeile);
+                        vc_admin_versuch_eintragen($pdo, $name, $erfolgreich, $jetzt);
 
-                        if ($erlaubt) {
+                        if ($erfolgreich) {
                             session_regenerate_id(true);
                             $_SESSION['admin_benutzername'] = $name;
                             unset($_SESSION['csrf_token']);
                             vc_admin_weiterleiten('index.php');
+                        }
+                        if ($erlaubt) {
+                            // M2-06 (Koordinator-Entscheidung 24.12.2026): gueltiges Passwort, Rolle ungueltig. 403 ohne Inhalt, keine Sitzung.
+                            http_response_code(403);
+                            exit;
                         }
                         $meldung = VC_ADMIN_MELDUNG_FALSCH;
                     }

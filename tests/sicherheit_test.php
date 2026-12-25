@@ -98,6 +98,16 @@ const ERLAUBTE_EINSTIEGE = [
     'datenschutz.php',
     'admin/inhalte.php',
     'admin/aktuelles.php',
+    // Benutzerverwaltung (M2-02): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst.
+    'admin/benutzer.php',
+    // Personen (M2-03a): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php), wie stammdaten.php.
+    'admin/personen.php',
+    // Mannschaften (M2-03b): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php).
+    'admin/mannschaften.php',
+    // Trainingszeiten (M2-03c): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php).
+    'admin/trainingszeiten.php',
+    // Protokollanzeige (M2-03.4): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php), wie stammdaten.php.
+    'admin/protokoll.php',
     // Befristet bis zum Aufraeumen, siehe Kommentar oben und Kopf der Datei.
     'basis/seiten.php',
     'basis/vorlage.php',
