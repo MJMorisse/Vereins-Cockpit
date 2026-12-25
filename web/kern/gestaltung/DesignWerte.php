@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/kontrast.php';
+
 /**
  * Designwerte pro Verein (Konzept, Abschnitt 6).
  *
@@ -49,7 +51,7 @@ final class DesignWerte
     ];
 
     /** Mindestkontrast für Fliesstext nach WCAG 2.1 AA (Konzept, Abschnitt 6.1). */
-    public const KONTRAST_SCHWELLE = 4.5;
+    public const KONTRAST_SCHWELLE = Kontrast::MINDEST_TEXT;
 
     /** Zu prüfende Textfarben-Paare: [Textfarbe, Hintergrundfarbe]. */
     private const KONTRAST_PAARE = [
@@ -141,24 +143,7 @@ final class DesignWerte
      */
     public static function relativeLuminanz(string $hex): float
     {
-        if (preg_match('/^#[0-9a-fA-F]{6}$/', $hex) !== 1) {
-            throw new InvalidArgumentException('Farbe muss im Format #RRGGBB angegeben werden.');
-        }
-
-        $kanaele = [
-            hexdec(substr($hex, 1, 2)) / 255,
-            hexdec(substr($hex, 3, 2)) / 255,
-            hexdec(substr($hex, 5, 2)) / 255,
-        ];
-
-        $linear = array_map(
-            static fn (float $c): float => $c <= 0.03928
-                ? $c / 12.92
-                : (($c + 0.055) / 1.055) ** 2.4,
-            $kanaele
-        );
-
-        return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+        return Kontrast::relativeLuminanz($hex);
     }
 
     /**
@@ -169,13 +154,7 @@ final class DesignWerte
      */
     public static function kontrastverhaeltnis(string $vordergrund, string $hintergrund): float
     {
-        $l1 = self::relativeLuminanz($vordergrund);
-        $l2 = self::relativeLuminanz($hintergrund);
-
-        $hell = max($l1, $l2);
-        $dunkel = min($l1, $l2);
-
-        return ($hell + 0.05) / ($dunkel + 0.05);
+        return Kontrast::verhaeltnis($vordergrund, $hintergrund);
     }
 
     /**
@@ -187,12 +166,12 @@ final class DesignWerte
         $warnungen = [];
 
         foreach (self::KONTRAST_PAARE as [$text, $hintergrund]) {
-            $verhaeltnis = self::kontrastverhaeltnis($werte[$text], $werte[$hintergrund]);
-            if ($verhaeltnis < self::KONTRAST_SCHWELLE) {
+            $bewertung = Kontrast::bewerte($werte[$text], $werte[$hintergrund]);
+            if (!$bewertung['ausreichend']) {
                 $warnungen[$text . '/' . $hintergrund] = sprintf(
                     'Kontrast %s:1 liegt unter %s:1 (WCAG AA, Fliesstext).',
-                    number_format($verhaeltnis, 2, ',', ''),
-                    number_format(self::KONTRAST_SCHWELLE, 1, ',', '')
+                    Kontrast::formatiere($bewertung['verhaeltnis']),
+                    number_format($bewertung['mindestwert'], 1, ',', '')
                 );
             }
         }
