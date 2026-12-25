@@ -97,7 +97,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 
 ### E-11 Stand-Schutz beim Speichern der Designwerte
 - Datum: 25.12.2026
-- Frage: Wie wird bei gleichzeitigem Ändern verfahren (Konzept 5.5)?
+- Frage: Wie wird bei gleichzeitigem Ändern verfahren (Konzept 5.5)? 
 - Entscheidung: Jedes geänderte Feld wird gegen den Datenbankwert geprüft. Weicht eines ab, wird nichts geschrieben (alles oder nichts). Die Meldung lautet: Der Zustand wurde inzwischen geändert, bitte Seite neu laden. Die Rückkehr von A über B nach A wird vom Stand nicht erkannt; das Protokoll macht sie nachvollziehbar.
 - Begründung: Konzept 5.5 verlangt die Prüfung des angezeigten Zustands; die Alles-oder-nichts-Regel verhindert Teilspeicherungen.
 - Quelle: Konzept Abschnitt 5, Punkt 5 und Abschnitt 9, Eintrag vom 25.12.2026 (M3-02).
@@ -117,6 +117,29 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Die Migration 0016 übernimmt die Spalten; die Löschung ist nicht Teil des Auftrags.
 - Status: offen zur Bestätigung
 
+### E-14 Radien für Designwerte
+- Datum: 25.12.2026
+- Frage: Sollen Radien (Eckenrundung) in M3-03 als Auswahlfeld kommen?
+- Entscheidung: Nein, in M3-03 nicht umgesetzt. Empfehlung: Radien erst als eigene Entscheidung aufnehmen.
+- Begründung: M3-02 legt keinen Radius-Schlüssel fest (Schlüssel: Farben, Schriften, Logo-Ausrichtung, Abstand). Ein Radius-Schlüssel würde die Liste in `DesignWerte.php`, die CSS-Ausgabe und die Beschreibung in Konzept Abschnitt 6.1 ändern. Das geht über den Auftrag „wie in M3-02 festgelegt“ hinaus.
+- Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 9, Eintrag M3-02.
+- Status: offen zur Bestätigung
+
+### E-15 Farben: Auswahl aus Liste oder Farbwähler
+- Datum: 25.12.2026
+- Frage: Sind Farben in M3-03 als Auswahl aus einer Liste zu wählen?
+- Entscheidung: Nein. Die Farbfelder bleiben wie in M3-02: Farbwähler, der Wert wird als #RRGGBB geprüft. Kein Freitext, keine Farbnamen, keine CSS-Ausdrücke. Empfehlung: Eine Farbliste nur als eigene Entscheidung einführen.
+- Begründung: Der Auftrag verlangt „wie in M3-02 festgelegt“. M3-02 kennt keine Farbliste. Eine Liste würde die Farbwahl einschränken; welche Farben erlaubt sind, ist eine fachliche Festlegung des Projektinhabers.
+- Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); `web/admin/designwerte.php` und `DesignWerte::pruefe()` aus M3-02.
+- Status: offen zur Bestätigung
+
+### E-16 Umfang und Platzierung der Vorschau
+- Datum: 25.12.2026
+- Frage: Was zeigt die Vorschau, wo steht sie, und was gehört nicht zu M3-03?
+- Entscheidung: Statische Beispielkomponente `vc_designvorschau_html()` in `web/kern/gestaltung/vorschau.php`, erzeugt aus `CssVariablen::ausgeben()`. Sie erscheint auf `web/admin/designwerte.php` mit den eingegebenen Werten, vor dem Speichern. Bei ungültigen Eingaben gibt es einen Hinweis statt einer Vorschau. Kein Speichern, keine Datenbankverbindung, keine Kontrastwarnung (M3-04). Der Schreibweg aus M3-02 bleibt unverändert.
+- Begründung: Die Vorschau kommt ohne Netz, ohne Bilder und ohne Datenbank aus. Stil und Listen stammen aus einer Quelle, damit Vorschau und gespeicherte Ausgabe nicht auseinanderlaufen. Die CSS-Variablen stehen wie in M3-02 auf `:root`; die Adminseite nutzt keine `--vc-`-Variablen.
+- Hinweis: Die Prüfung auf `test.vereinscockpit.app` ist erst nach dem Deploy möglich (Konzept Abschnitt 8).
+- Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 6.1 und 6.5.
 ### E-17 Kontrastregel für Farbkombinationen
 - Datum: 25.12.2026
 - Frage: Welche Kontrastregel gilt für Text auf Hintergrund- und Hauptfarbe der Designwerte?

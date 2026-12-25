@@ -5,10 +5,11 @@ declare(strict_types=1);
  * Adminseite Designwerte (M3-02, Konzept Abschnitt 9, Eintrag vom 25.12.2026).
  * Nur nach Anmeldung, mit CSRF-Pruefung. Kein SQL hier: Zugriff nur ueber web/kern/gestaltung/designwerte_schnittstelle.php.
  * Ablauf: "Prüfen" zeigt die geaenderten Felder und die Auswirkung, danach "Speichern".
- * Funktioniert ohne JavaScript. Nicht enthalten: Vorschau (M3-03), Kontrastwarnung (M3-04).
+ * Funktioniert ohne JavaScript. Vorschau (M3-03): nur Darstellung der eingegebenen Werte, ohne Speichern. Nicht enthalten: Kontrastwarnung (M3-04).
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
+require_once __DIR__ . '/../kern/gestaltung/vorschau.php';
 
 function dwa_h(string $text): string
 {
@@ -220,6 +221,15 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <p class="hinweis">Eine Pr&uuml;fung zeigt vor dem Speichern die Auswirkung. Gespeichert wird erst nach der Best&auml;tigung.</p>
 <button type="submit" name="aktion" value="pruefen">Pr&uuml;fen</button>
 </form>
+<?php endif; ?>
+<?php if (!$lesefehler && $stufe !== 'gespeichert' && $anzeige !== null): ?>
+<section aria-labelledby="dw-vorschau">
+<h2 id="dw-vorschau">Vorschau</h2>
+<p class="hinweis">Die Vorschau zeigt die eingegebenen Werte. Es wird nichts gespeichert.</p>
+<?php try { echo vc_designvorschau_html($anzeige); } catch (InvalidArgumentException $ausnahme) { ?>
+<p role="status">Die Vorschau ist erst verf&uuml;gbar, wenn alle Eingaben g&uuml;ltig sind.</p>
+<?php } ?>
+</section>
 <?php endif; ?>
 </body>
 </html>
