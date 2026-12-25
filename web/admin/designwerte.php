@@ -66,8 +66,8 @@ function dwa_kontrast_html(array $werte): string
 
 /* Auswahllisten (Schluessel => Anzeige). Werte kommen aus web/kern/gestaltung/DesignWerte.php. */
 const DWA_AUSWAHL = [
-    'schrift_ueberschrift' => ['systemsans' => 'Systemschrift', 'serif' => 'Serifenschrift', 'arial' => 'Arial'],
-    'schrift_fliesstext' => ['systemsans' => 'Systemschrift', 'serif' => 'Serifenschrift', 'arial' => 'Arial'],
+    'schrift_ueberschrift' => ['serif' => 'Serifenschrift', 'arial' => 'Arial'],
+    'schrift_fliesstext' => ['serif' => 'Serifenschrift', 'arial' => 'Arial'],
     'logo_position' => ['links' => 'links', 'mitte' => 'Mitte', 'rechts' => 'rechts'],
     'abstand' => ['kompakt' => 'kompakt', 'normal' => 'normal', 'grosszuegig' => 'großzügig'],
 ];
