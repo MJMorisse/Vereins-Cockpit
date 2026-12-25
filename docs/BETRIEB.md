@@ -168,3 +168,25 @@ Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder 
 - **Schritte:** Freigabe durch den Projektinhaber am 24.12.2026. Vorgesehen ist die Vergabe von SELECT und INSERT auf `vc_staging.kern_mannschaften_protokoll` für `vc_admin@localhost`. Die Ausführung durch den Betreiber steht aus.
 - **Ergebnis:** Freigabe erteilt, Ausführung ausstehend. Dieser Eintrag wird nach der Ausführung um Ergebnis und Prüfung per `SHOW GRANTS` ergänzt.
 - **Betroffene Dateien:** keine in diesem Schritt; Datenbankrechte auf `vc_staging` nach Ausführung
+
+### 2026-12-24, Nachtrag zu „Entscheidung Mannschaften-Protokoll“: Ausgeführt
+- **Status:** Ausgeführt. Dieser Nachtrag ergänzt den Eintrag „Entscheidung Mannschaften-Protokoll“ oben; der Eintrag selbst bleibt unverändert.
+- **Ziel:** Fehlendes Recht auf `vc_staging.kern_mannschaften_protokoll` beheben, damit das Dashboard die Mannschaftsänderungen laden kann.
+- **Schritte:** Ausführung durch den Betreiber am 24.12.2026, nach Freigabe durch den Projektinhaber. Anmeldung:
+
+  ```bash
+  ssh markus@212.227.135.53
+  sudo mysql
+  ```
+
+  Dann:
+
+  ```sql
+  GRANT SELECT, INSERT ON vc_staging.kern_mannschaften_protokoll
+    TO 'vc_admin'@'localhost';
+  FLUSH PRIVILEGES;
+  ```
+
+  Kontrolle per `SHOW GRANTS FOR 'vc_admin'@'localhost';`.
+- **Ergebnis:** `SHOW GRANTS` zeigt die Zeile für `vc_staging.kern_mannschaften_protokoll` (SELECT, INSERT). Browser-Prüfung auf test.vereinscockpit.app/admin/index.php durch den Betreiber: Der Hinweis „Änderungen für Mannschaften können nicht geladen werden“ ist verschwunden, die Mannschaftseinträge sind sichtbar.
+- **Betroffene Dateien:** Datenbankrechte auf `vc_staging` (Server); `docs/BETRIEB.md` (Repository, nur dieser Nachtrag)
