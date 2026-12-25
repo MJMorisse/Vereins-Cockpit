@@ -32,13 +32,29 @@ function dw_verbindung(): PDO
 }
 
 /*
+ * Altwerte beim Lesen auf den aktuellen Schluessel abbilden (E-22, Korrektur PR #130): systemsans -> arial.
+ * Damit stimmen Formular, Vorschau und Ausgabe ueberein. Reine Funktion, ohne Datenbank.
+ * @param array<string, string> $werte
+ * @return array<string, string>
+ */
+function dw_altwerte_abbilden(array $werte): array
+{
+    foreach (['schrift_ueberschrift', 'schrift_fliesstext'] as $schluessel) {
+        if (($werte[$schluessel] ?? null) === 'systemsans') {
+            $werte[$schluessel] = 'arial';
+        }
+    }
+    return $werte;
+}
+
+/*
  * Aktuelle Werte (fehlende Schluessel = Standard). Rueckgabe null bei Lesefehler.
  * @return array<string, string>|null
  */
 function dw_lesen(): ?array
 {
     try {
-        return (new DesignSpeicher(dw_verbindung()))->lade(DW_VEREIN_ID);
+        return dw_altwerte_abbilden((new DesignSpeicher(dw_verbindung()))->lade(DW_VEREIN_ID));
     } catch (Throwable $e) {
         error_log('VC Kern Designwerte Lesen: Lesefehler (Details nicht protokolliert).');
         return null;
