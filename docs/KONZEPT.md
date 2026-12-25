@@ -128,7 +128,7 @@ Die Trainingszeit gehört dem Kern. Die Trainingsverwaltung besitzt die Planungs
 
 ## 6. Frontend-Steuerung (Technik: PHP-Templates)
 
-1. **Designwerte pro Verein (Phase 2, siehe Abschnitt 9):** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau.
+1. **Designwerte pro Verein (Phase 2, siehe Abschnitt 9):** Farben, Schriften, Logo, Abstände. Werden als Werte in der Datenbank gespeichert und als CSS-Variablen ausgegeben. Eingabe im Adminbereich mit Vorschau. **Wirksamkeit auf den öffentlichen Seiten (Entscheidung vom 25.12.2026, E-20):** Die öffentlichen Seiten lesen die gespeicherten Designwerte bei jedem Aufruf über die Lese-Verbindung `vc_web` (nur SELECT auf `vc_design_werte`) und geben sie als `<style id="vc-designwerte">` mit `--vc-*`-Variablen aus. Ein Speichern im Adminbereich wirkt auf den öffentlichen Seiten beim nächsten Aufruf, ohne Cache und ohne Veröffentlichungsschritt. Ist der Stand nicht lesbar, gelten die Standardwerte; die Seite fällt nicht aus. Die festen Werte in `web/basis/style.css` sind der Rückfall und entsprechen den Standardwerten. In dieser Stufe wirken auf den öffentlichen Seiten Primärfarbe, Textfarbe, Hintergrundfarbe und Abstand; Akzentfarbe, Sekundärfarbe, Schriften und Logo-Ausrichtung folgen erst nach einer eigenen Entscheidung.
 2. **Bausteine:** Feste PHP-Vorlagen (z. B. Termine, Mannschaften, News, Umfragen). Der Verein wählt Reihenfolge und Sichtbarkeit, nicht den Code.
 3. **Keine Freiform:** Vereine geben nur Werte ein, keinen HTML- oder CSS-Code. Freitext wird vor der Ausgabe bereinigt.
 4. **Daten aus der Datenbank:** Die Bausteine lesen ihre Inhalte über die Schnittstelle des jeweiligen Besitzers.
