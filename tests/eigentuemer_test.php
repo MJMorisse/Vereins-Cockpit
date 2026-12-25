@@ -39,6 +39,8 @@ const TABELLEN_EIGENTUEMER = [
     'kern_admin_anmeldeversuche' => 'Kern',
     // Abschnitt 4, Zeile "Designwerte (Farben, Schriften, Abstaende)": Kern (Phase 2).
     'vc_design_werte' => 'Kern',
+    // M3-02, Konzept Abschnitt 4 (Zeile Designwerte) und Abschnitt 9 (Entscheidung 25.12.2026): Protokoll der Designwerte. Besitzer wie vc_design_werte: Kern.
+    'kern_design_werte_protokoll' => 'Kern',
     // Abschnitt 4, Zeile "Migrationsstand": Betrieb/Pipeline (deploy/migrate.sh, kein Produktcode).
     'schema_migrations' => 'Betrieb',
     // Abschnitt 4, Zeile "News / Aktuelles" (Konzeptaenderung, Betreiber gibt beim Merge frei): Kern.
