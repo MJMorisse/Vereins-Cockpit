@@ -150,3 +150,21 @@ Der Konfig-Leser der Anmeldung entfernt ein umschließendes Paar einfacher oder 
 - **Offen:** Die Ausnahme `vc_anlegen` (`deploy/admin_anlegen.php`) besteht weiter; eigene Aufgabe M2-08. Die Rechte auf `vc_app` (Produktion) werden erst mit der Übernahme nach `main` vergeben, die Datenbankrechte für `vc_admin` sind das Werkzeug der Kern-Schnittstelle `web/kern/benutzer.php` und kein eigener Schreibweg. Das Label `geprüft` war am Pull Request nie gesetzt; der Merge nach `staging` erfolgte trotzdem.
 - **Betroffene Dateien:** `db/migrations/0006_admin_benutzer_protokoll.sql`, `web/kern/benutzer.php`, `web/admin/benutzer.php`, `web/kern/konto_aktiv.php`, `web/admin/anmeldung_lib.php`, `tests/benutzer_test.php` (Repository); Datenbankrechte auf `vc_staging` (Server)
 - **Asana:** 1221684822256834 (M2-02), 1221685814348286 (M2-08)
+
+### 2026-12-24, Rechte für Staging geprüft und nachgetragen
+- **Ziel:** Datenbankrechte von `vc_admin` auf `vc_staging` auf Vollständigkeit prüfen und fehlende Rechte nachtragen.
+- **Schritte:** `SHOW GRANTS FOR 'vc_admin'@'localhost';` auf `vc_staging` geprüft. Fehlend waren: SELECT, INSERT, UPDATE auf `vc_staging.kern_admin_benutzer`; SELECT, INSERT auf `vc_staging.kern_admin_benutzer_protokoll`; SELECT, INSERT, UPDATE auf `vc_staging.kern_module_freischaltung`. Nachtrag durch den Betreiber, danach erneute Prüfung per `SHOW GRANTS`.
+- **Ergebnis:** Alle genannten Rechte sind vorhanden. Lesegrants für das Dashboard-Protokoll (Personen, Seitentexte, Vereinsdaten) sind vorhanden.
+- **Betroffene Dateien:** `deploy/rechte/2026-12-23_modulschnittstelle.sql`, `deploy/rechte/2026-12-24_rollen.sql`, `deploy/rechte/2026-12-23_dashboard_protokoll_lesen.sql` (Repository)
+
+### 2026-12-24, Prüfung der Testseite test.vereinscockpit.app
+- **Ziel:** Adminbereich, Protokollanzeige und Dashboard auf der Testseite prüfen.
+- **Schritte:** Sichtprüfung im Browser durch den Betreiber: Anmeldung im Adminbereich, Protokollanzeige, Aufruf von `/kern/`, Aufruf von `/admin` ohne Anmeldung, Dashboard, Modulschalter.
+- **Ergebnis:** Anmeldung im Adminbereich funktioniert. Die Protokollanzeige zeigt Einträge. `/kern/` liefert 404. `/admin` ohne Anmeldung liefert 401 durch den Passwortschutz der Testseite; das ist erwartet, weil die Prüfung vor der Adminanmeldung greift. Der Modulschalter ist nicht sichtbar, weil noch kein Modul registriert ist; der Test mit einem Wegwerf-Modul ist offen (M2-05). Das Dashboard zeigt den Hinweis „Änderungen für Mannschaften können nicht geladen werden“. Ursache laut Prüfung: fehlendes Recht SELECT auf `vc_staging.kern_mannschaften_protokoll`.
+- **Betroffene Dateien:** keine (reine Prüfung)
+
+### 2026-12-24, Entscheidung Mannschaften-Protokoll: Vergabe freigegeben, Ausführung ausstehend
+- **Ziel:** Fehlendes Recht auf `vc_staging.kern_mannschaften_protokoll` beheben, damit das Dashboard die Mannschaftsänderungen laden kann.
+- **Schritte:** Freigabe durch den Projektinhaber am 24.12.2026. Vorgesehen ist die Vergabe von SELECT und INSERT auf `vc_staging.kern_mannschaften_protokoll` für `vc_admin@localhost`. Die Ausführung durch den Betreiber steht aus.
+- **Ergebnis:** Freigabe erteilt, Ausführung ausstehend. Dieser Eintrag wird nach der Ausführung um Ergebnis und Prüfung per `SHOW GRANTS` ergänzt.
+- **Betroffene Dateien:** keine in diesem Schritt; Datenbankrechte auf `vc_staging` nach Ausführung
