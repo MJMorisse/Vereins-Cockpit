@@ -103,8 +103,10 @@ pruefe('Liste: Logo-Positionen sind genau links, mitte, rechts', array_keys(Desi
 pruefe('Liste: Logo-Werte sind flex-start, center, flex-end', array_values(DesignWerte::LOGO_POSITIONEN) === ['flex-start', 'center', 'flex-end']);
 foreach (DesignWerte::SCHRIFTEN as $schluessel => $stapel) {
     pruefe('Liste: Schriftstapel ' . $schluessel . ' ohne URL oder Import', preg_match('/url\(|@import|https?:/i', $stapel) === 0);
+    // Altwert systemsans fällt auf den Arial-Stapel zurück (E-22).
+    $erwartet = $schluessel === 'systemsans' ? DesignWerte::SCHRIFTEN['arial'] : $stapel;
     pruefe('Liste: Schrift ' . $schluessel . ' wird als Listenwert ausgegeben',
-        str_contains(CssVariablen::ausgeben(['schrift_fliesstext' => $schluessel]), '--vc-schrift-fliesstext: ' . $stapel . ';'));
+        str_contains(CssVariablen::ausgeben(['schrift_fliesstext' => $schluessel]), '--vc-schrift-fliesstext: ' . $erwartet . ';'));
 }
 foreach (DesignWerte::LOGO_POSITIONEN as $schluessel => $wert) {
     pruefe('Liste: Logo ' . $schluessel . ' wird als Listenwert ausgegeben',
@@ -115,6 +117,13 @@ foreach (DesignWerte::LOGO_POSITIONEN as $schluessel => $wert) {
 $normalisiert = DesignWerte::pruefe(['farbe_sekundaer' => '#ABCDEF']);
 pruefe('Sekundaerfarbe: Grossschreibung wird normalisiert', $normalisiert['fehler'] === [] && $normalisiert['werte']['farbe_sekundaer'] === '#abcdef');
 pruefe('Sekundaerfarbe: Ausgabe mit normalisierter Farbe', str_contains(CssVariablen::ausgeben(['farbe_sekundaer' => '#ABCDEF']), '--vc-farbe-sekundaer: #abcdef;'));
+
+// 8. Altwert systemsans: Fallback auf den Arial-Stapel, kein eigener Stapel in der Ausgabe (E-22).
+$altwert = CssVariablen::ausgeben(['schrift_fliesstext' => 'systemsans', 'schrift_ueberschrift' => 'systemsans']);
+pruefe('Altwert systemsans: Fliesstext faellt auf Arial-Stapel zurueck', str_contains($altwert, '--vc-schrift-fliesstext: Arial, Helvetica, sans-serif;'));
+pruefe('Altwert systemsans: Ueberschrift faellt auf Arial-Stapel zurueck', str_contains($altwert, '--vc-schrift-ueberschrift: Arial, Helvetica, sans-serif;'));
+pruefe('Altwert systemsans: eigener Stapel wird nicht ausgegeben', !str_contains($altwert, 'system-ui'));
+pruefe('Altwert systemsans: bleibt in DesignWerte::pruefe gueltig', DesignWerte::pruefe(['schrift_fliesstext' => 'systemsans'])['fehler'] === []);
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
