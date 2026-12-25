@@ -1,12 +1,12 @@
 # Kontrastprüfung der Farben
 
-Status: Beschreibung des Stands aus Pull Request #8 (Branch `umsetzung/gestaltung-kontrast`).
+Status: Beschreibung des Stands aus Pull Request #8 (Branch `umsetzung/gestaltung-kontrast`). Stand M3-04 (Branch `umsetzung/m3-04-kontrast`): Regel und Anzeige ergänzt.
 
 ## Was die Prüfung leistet
 
 Beim Speichern der Designwerte eines Vereins prüft das System, wie gut der Text auf den Hintergrundfarben lesbar ist. Grundlage ist WCAG 2.1 (Kontrastverhältnis zwischen 1:1 und 21:1). Die Mindestschwelle für Fließtext ist 4,5:1 (Stufe AA).
 
-Die Prüfung läuft im Code in `web/kern/gestaltung/DesignWerte.php`. Die Ergebnisse stehen im Rückgabewert `warnungen` von `DesignWerte::pruefe()`.
+Die Prüfung läuft in `web/kern/gestaltung/DesignWerte.php`. Die Berechnung steht in `web/kern/gestaltung/kontrast.php` (reine Funktion, ohne Datenbank). Die Ergebnisse stehen im Rückgabewert `warnungen` von `DesignWerte::pruefe()`.
 
 ## Welche Farbpaare geprüft werden
 
@@ -21,6 +21,12 @@ Nicht geprüft werden Akzent-, Sekundär- und Schriftfarben.
 
 Fehlt ein Wert, wird der Standardwert eingesetzt, bevor geprüft wird.
 
+## Regel (E-17, offen zur Bestätigung)
+
+- WCAG 2.1 AA: Text mindestens 4,5:1, großer Text mindestens 3:1.
+- Großer Text ist in `kontrast.php` hinterlegt, wird aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
+- Die Anzeige rundet kaufmännisch auf zwei Stellen (2,00905 wird 2,01:1). Der Vergleich mit dem Mindestwert erfolgt am ungerundeten Wert.
+
 ## Zu geringer Kontrast ist eine Warnung, kein Fehler
 
 - Ein Wert mit zu geringem Kontrast wird **trotzdem gespeichert**.
@@ -31,7 +37,7 @@ Fehlt ein Wert, wird der Standardwert eingesetzt, bevor geprüft wird.
 ## Bekannte Grenzen
 
 1. **Nur zwei Farbpaare.** Andere Kombinationen werden nicht geprüft.
-2. **Keine Anzeige vorhanden.** Die Warnungen werden vom Code zurückgegeben, aber noch nicht im Adminbereich angezeigt. Ein Verein sieht sie derzeit nicht.
+2. **Anzeige im Adminbereich (M3-04).** Neben den Farben im Formular `web/admin/designwerte.php` stehen die Kontrastwerte und der Mindestwert. Warnungen erscheinen vor und nach dem Speichern als Hinweis. Sie blockieren nicht.
 3. **Standardfarben erfüllen AA nicht für Text auf Primärfarbe.** Der Standardtext `#1a1a1a` auf der Primärfarbe `#1f4e79` ergibt 2,01:1. Die Standardfarben sind nicht geändert worden. Das ist eine Entscheidung des Betreibers.
 
 ## Beispielwerte

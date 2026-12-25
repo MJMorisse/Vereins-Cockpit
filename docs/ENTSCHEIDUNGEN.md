@@ -156,6 +156,21 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-04).
 - Status: offen zur Bestätigung
 
+### E-17 Kontrastregel für Farbkombinationen (M3-04)
+- Datum: 25.12.2026
+- Frage: Welcher Mindestkontrast gilt für Farbkombinationen, und was geschieht bei Unterschreitung?
+- Entscheidung: WCAG 2.1 AA. Text mindestens 4,5:1, großer Text mindestens 3:1. Unterschreitung ist eine Warnung, kein Fehler: Speichern bleibt möglich, der Hinweis nennt den gemessenen Wert und den Mindestwert. Geprüft werden Textfarbe gegen Hintergrundfarbe und Textfarbe gegen Hauptfarbe (Konzept 6.1). Standardfarben, die die Prüfung nicht bestehen (Standard: Text auf Hauptfarbe 2,01:1), werden als Warnung angezeigt und nicht geändert.
+- Begründung: Empfehlung, nach Auftrag des Projektinhabers vom 25.12.2026 entschieden. Großer Text (3:1) ist in der Funktion hinterlegt, wird in M3-04 aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
+- Umsetzung: `web/kern/gestaltung/kontrast.php` (reine Funktion, ohne Datenbank), Anzeige in `web/admin/designwerte.php`, Tests in `tests/kontrast_test.php`. Keine Migration, keine Rechte.
+- Status: offen zur Bestätigung
+
+### E-18 Logo-Zuordnung zur Kontrastprüfung
+- Datum: 25.12.2026
+- Frage: Wird das Vereinslogo in die Kontrastprüfung einbezogen (Zuordnung zu Farbpaaren)?
+- Entscheidung: Nicht Teil von M3-04. Die Frage bleibt offen.
+- Begründung: Die Logo-Zuordnung ist im Auftrag M3-04 ausgeklammert (Auftrag des Projektinhabers vom 25.12.2026). Empfehlung: „eigener Auftrag, nicht in M3“.
+- Status: offen zur Bestätigung
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.

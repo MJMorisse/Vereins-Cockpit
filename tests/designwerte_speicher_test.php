@@ -153,7 +153,7 @@ pruefe('Adminseite existiert', $seite !== '');
 pruefe('Adminseite enthaelt kein SQL', preg_match('/\b(SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|REPLACE|TRUNCATE)\b/', $seite) === 0 && stripos($seite, 'PDO') === false);
 pruefe('Adminseite nutzt die Kern-Schnittstelle', str_contains($seite, 'designwerte_schnittstelle.php'));
 pruefe('Adminseite prueft Anmeldung und CSRF', str_contains($seite, 'vc_admin_angemeldet()') && str_contains($seite, 'vc_admin_csrf_pruefen('));
-pruefe('Adminseite zeigt keine Kontrastwerte oder Warnungen', stripos($seite, 'kontrastverhaeltnis') === false && stripos($seite, 'warnungen') === false);
+pruefe('Adminseite hat keinen direkten SQL-Zugriff und keine Tabellennamen (Kontrastanzeige und Warnungen sind erlaubt, E-17)', stripos($seite, 'vc_design_werte') === false && stripos($seite, 'kern_design_werte_protokoll') === false && preg_match('/(\bmysqli\b|\bPDO\b|->query\(|->prepare\(|->exec\(|mysql_query)/i', $seite) === 0);
 
 if ($fehlgeschlagen !== []) {
     echo 'FEHLGESCHLAGEN (' . count($fehlgeschlagen) . ' von ' . $anzahl . ')' . PHP_EOL;

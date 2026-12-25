@@ -5,11 +5,12 @@ declare(strict_types=1);
  * Adminseite Designwerte (M3-02, Konzept Abschnitt 9, Eintrag vom 25.12.2026).
  * Nur nach Anmeldung, mit CSRF-Pruefung. Kein SQL hier: Zugriff nur ueber web/kern/gestaltung/designwerte_schnittstelle.php.
  * Ablauf: "Prüfen" zeigt die geaenderten Felder und die Auswirkung, danach "Speichern".
- * Funktioniert ohne JavaScript. Vorschau (M3-03): nur Darstellung der eingegebenen Werte, ohne Speichern. Nicht enthalten: Kontrastwarnung (M3-04).
+ * Funktioniert ohne JavaScript. Vorschau (M3-03): nur Darstellung der eingegebenen Werte, ohne Speichern. Kontrast (M3-04): nicht blockierende Hinweise, Regel E-17.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
 require_once __DIR__ . '/../kern/gestaltung/vorschau.php';
+require_once __DIR__ . '/../kern/gestaltung/kontrast.php';
 
 function dwa_h(string $text): string
 {
@@ -35,6 +36,34 @@ const DWA_BEZEICHNUNG = [
 
 const DWA_FARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
 
+/* Kontrastpaare fuer die Anzeige neben den Farben (M3-04, Regel E-17). Nur Hinweis, nie blockierend. */
+const DWA_KONTRAST_PAARE = [
+    ['farbe_text', 'farbe_hintergrund', 'Textfarbe auf Hintergrundfarbe'],
+    ['farbe_text', 'farbe_primaer', 'Textfarbe auf Hauptfarbe'],
+];
+
+/* Kontrastanzeige: Werte und Mindestwert. Ohne gueltige Farben nur ein Hinweis. */
+function dwa_kontrast_html(array $werte): string
+{
+    $pruefung = DesignWerte::pruefe($werte);
+    if ($pruefung['fehler'] !== []) {
+        return '<p class="hinweis">Der Kontrast wird angezeigt, sobald alle Farben g&uuml;ltig sind.</p>';
+    }
+    $voll = DesignWerte::vervollstaendigen($pruefung['werte']);
+    $html = '<ul class="kontrast">';
+    foreach (DWA_KONTRAST_PAARE as [$text, $hintergrund, $bezeichnung]) {
+        $bewertung = Kontrast::bewerte($voll[$text], $voll[$hintergrund]);
+        $zahl = dwa_h(Kontrast::formatiere($bewertung['verhaeltnis']));
+        $mindest = dwa_h(number_format($bewertung['mindestwert'], 1, ',', ''));
+        $html .= '<li>' . dwa_h($bezeichnung) . ': ' . $zahl . ':1';
+        $html .= $bewertung['ausreichend']
+            ? ' (ausreichend, Mindestwert ' . $mindest . ':1)'
+            : ' <strong>Warnung:</strong> unter dem Mindestwert ' . $mindest . ':1';
+        $html .= '</li>';
+    }
+    return $html . '</ul>';
+}
+
 /* Auswahllisten (Schluessel => Anzeige). Werte kommen aus web/kern/gestaltung/DesignWerte.php. */
 const DWA_AUSWAHL = [
     'schrift_ueberschrift' => ['systemsans' => 'Systemschrift', 'serif' => 'Serifenschrift', 'arial' => 'Arial'],
@@ -58,6 +87,7 @@ $anzeige = null;      // Werte fuer das Formular (null = aus der Datenbank lesen
 $stand = null;        // Werte beim Oeffnen (Hidden-Felder)
 $geaendert = [];
 $auswirkung = [];
+$kontrastHinweise = [];
 $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($methode === 'POST') {
@@ -76,6 +106,7 @@ if ($methode === 'POST') {
         $anzeige = $eingabe;
         $stand = $gesehenRoh;
         $pruefung = DesignWerte::pruefe($eingabe);
+        $kontrastHinweise = $pruefung['fehler'] === [] ? $pruefung['warnungen'] : [];
         $gesehenPruefung = DesignWerte::pruefe($gesehenRoh);
         if ($pruefung['fehler'] !== []) {
             foreach ($pruefung['fehler'] as $s => $text) {
@@ -163,6 +194,17 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 </ul></div>
 <?php endif; ?>
 
+<?php if ($kontrastHinweise !== []): ?>
+<div role="status" class="hinweis">
+<p>Hinweis zum Kontrast (nicht blockierend, Speichern bleibt m&ouml;glich):</p>
+<ul>
+<?php foreach ($kontrastHinweise as $text): ?>
+<li><?= dwa_h($text) ?></li>
+<?php endforeach; ?>
+</ul>
+</div>
+<?php endif; ?>
+
 <?php if ($lesefehler): ?>
 <p role="alert" class="fehler"><?= dwa_h(DW_MELDUNG_LESEN) ?></p>
 <p><a href="designwerte.php">Erneut laden</a></p>
@@ -203,6 +245,7 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
 </p>
 <?php endforeach; ?>
+<?= dwa_kontrast_html($anzeige) ?>
 </fieldset>
 <fieldset>
 <legend>Schriften, Logo und Abstand</legend>
