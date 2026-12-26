@@ -30,10 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) ==
     } else {
         $kennung = vc_admin_post_text('modul', 40) ?? '';
         $text = vc_admin_post_text('sperrhinweis', 1024);
-        if ($text === null) {
+        $gesehen = vc_admin_post_text('gesehen_sperrhinweis', 1024);
+        if ($text === null || $gesehen === null) {
             $modulMeldungen[] = ['ok' => false, 'text' => 'Der Sperr-Hinweis wurde nicht gespeichert: Die Eingabe fehlt oder ist zu lang (höchstens 255 Zeichen).'];
         } else {
-            $ergebnis = vc_modul_sperrhinweis_setzen($kennung, $text, (string) $benutzer);
+            $ergebnis = vc_modul_sperrhinweis_setzen($kennung, $text, $gesehen, (string) $benutzer);
             $modulMeldungen[] = $ergebnis['ok']
                 ? ['ok' => true, 'text' => $ergebnis['meldung']]
                 : ['ok' => false, 'text' => implode(' ', $ergebnis['fehler'])];
@@ -178,6 +179,7 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? [], $modulSpe
     <input type="hidden" name="aktiv" value="<?= $neuAktiv ?>">
     <input type="hidden" name="erwartet" value="<?= $modul['aktiv'] ? '1' : '0' ?>">
     <?php if ($modulSperr !== null): ?>
+    <input type="hidden" name="gesehen_sperrhinweis" value="<?= htmlspecialchars($modul['sperrhinweis'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
     <label for="sperr-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small>Sperr-Hinweis (optional, höchstens 255 Zeichen; leer = kein Hinweis)</small></label><br>
     <input type="text" id="sperr-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>" name="sperrhinweis" maxlength="255" value="<?= htmlspecialchars($modul['sperrhinweis'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
     <button type="submit" name="aktion" value="modul_sperrhinweis">Sperr-Hinweis speichern</button>
