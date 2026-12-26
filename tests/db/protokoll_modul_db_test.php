@@ -237,6 +237,19 @@ $ergebnisse[] = test_fall('Nicht registriertes Modul: keine Aenderung, keine Pro
     pruefe(test_protokoll($pdo, $fremd) === [], 'Protokoll fuer nicht registriertes Modul angelegt');
 });
 
+// Schreibfehler (E-25, Konzept Abschnitt 5, Punkt 4): Die Protokollzeile schlaegt fehl, nachdem die Freischaltung
+// in derselben Transaktion schon geaendert wurde. Erwartet: Rueckmeldung "nicht gespeichert", Rollback, keine Protokollzeile.
+// Ausloeser: ein Benutzerkonto mit 200 Zeichen (Spalte benutzer ist VARCHAR(128)). Im strikten SQL-Modus bricht der INSERT ab.
+$ergebnisse[] = test_fall('Protokollschreibung schlaegt fehl: Rueckmeldung, Rollback, keine Aenderung', function () use ($pdo, $modul, $register): void {
+    pruefe(test_freischaltung($pdo, $modul) === '0', 'Ausgangslage falsch: Freischaltung ist nicht deaktiviert');
+    $vorher = count(test_protokoll($pdo, $modul));
+    $r = vc_modul_freischaltung_setzen($modul, true, str_repeat('x', 200), false, $register);
+    pruefe($r['ok'] === false, 'Fehlgeschlagenes Protokoll wurde als gespeichert gemeldet');
+    pruefe($r['fehler'] === ['Die Freischaltung konnte nicht gespeichert werden.'], 'Rueckmeldung bei Protokollfehler ist falsch');
+    pruefe(test_freischaltung($pdo, $modul) === '0', 'Freischaltung wurde trotz Protokollfehler veraendert (Rollback fehlt)');
+    pruefe(count(test_protokoll($pdo, $modul)) === $vorher, 'Protokollzeile trotz Fehler angelegt');
+});
+
 // ---------- Zusammenfassung ----------
 
 $gesamt = count($ergebnisse);
