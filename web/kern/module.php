@@ -36,6 +36,8 @@ const VC_MODUL_SQL_PROTOKOLL = 'INSERT INTO kern_module_protokoll (modul, alter_
 const VC_MODUL_STAND_MELDUNG = 'Der Zustand wurde inzwischen geändert, bitte Seite neu laden.';
 /* Sperr-Hinweis je Modul (E-26, M4-02): hoechstens 255 Zeichen (VARCHAR(255)). Quelle ist allein die Spalte, nicht das Register. */
 const VC_MODUL_SPERRHINWEIS_MAX = 255;
+/* Abweichung zwischen gesehenem und gespeichertem Sperr-Hinweis (Stand-Schutz, Konzept 5.5). */
+const VC_MODUL_SPERRHINWEIS_STAND_MELDUNG = 'Der Stand wurde inzwischen geändert.';
 const VC_MODUL_SQL_SPERRHINWEIS_LESEN = 'SELECT sperrhinweis, aktiv FROM kern_module_freischaltung WHERE modul = ? FOR UPDATE';
 const VC_MODUL_SQL_SPERRHINWEIS_SETZEN = 'UPDATE kern_module_freischaltung SET sperrhinweis = ? WHERE modul = ?';
 const VC_MODUL_SQL_SPERRHINWEIS_ANLEGEN = 'INSERT INTO kern_module_freischaltung (modul, aktiv, sperrhinweis) VALUES (?, 0, ?)';
@@ -341,9 +343,11 @@ function vc_modul_sperrhinweis_normalisieren(string $text): ?string
  * (fehlende Zeile = deaktiviert). Ohne Textaenderung: keine Schreibung und keine Protokollzeile.
  * Protokoll (E-25) in derselben Transaktion: alt_text/neu_text = Text; alter_wert/neuer_wert = Freischaltung unveraendert
  * (alter_wert NULL bei neu angelegter Zeile, neuer_wert dann 0).
+ * Stand-Schutz (Konzept 5.5, wie DesignSpeicher): $gesehen ist der beim Oeffnen angezeigte Hinweis (leer = kein Hinweis).
+ * Weicht der Datenbankwert unter Zeilensperre ab, wird nichts geschrieben und VC_MODUL_SPERRHINWEIS_STAND_MELDUNG zurueckgegeben.
  * Rueckgabe wie vc_modul_freischaltung_setzen(). Keine Werte in Meldungen oder im Fehlerprotokoll.
  */
-function vc_modul_sperrhinweis_setzen(string $modul, string $text, ?string $angemeldet, array $register = VC_MODUL_REGISTER): array
+function vc_modul_sperrhinweis_setzen(string $modul, string $text, string $gesehen, ?string $angemeldet, array $register = VC_MODUL_REGISTER): array
 {
     if ($angemeldet === null || trim($angemeldet) === '') {
         return ['ok' => false, 'fehler' => ['Die Anmeldung fehlt: Der Sperr-Hinweis wurde nicht geändert.'], 'meldung' => ''];
@@ -358,6 +362,12 @@ function vc_modul_sperrhinweis_setzen(string $modul, string $text, ?string $ange
         return ['ok' => false, 'fehler' => ['Der Sperr-Hinweis ist zu lang (höchstens 255 Zeichen). Er wurde nicht geändert.'], 'meldung' => ''];
     }
     try {
+        $gesehenNeu = vc_modul_sperrhinweis_normalisieren($gesehen);
+    } catch (InvalidArgumentException $e) {
+        // Mehr als 255 Zeichen kann nie dem gespeicherten Wert entsprechen: der Stand ist veraltet.
+        return ['ok' => false, 'fehler' => [VC_MODUL_SPERRHINWEIS_STAND_MELDUNG], 'meldung' => ''];
+    }
+    try {
         $pdo = kern_benutzer_pdo(null);
         $pdo->beginTransaction();
         try {
@@ -367,6 +377,10 @@ function vc_modul_sperrhinweis_setzen(string $modul, string $text, ?string $ange
             $vorhanden = $zeile !== false;
             $alt = ($vorhanden && $zeile['sperrhinweis'] !== null) ? (string) $zeile['sperrhinweis'] : null;
             $aktiv = $vorhanden ? (int) $zeile['aktiv'] : 0;
+            if ($alt !== $gesehenNeu) {
+                $pdo->rollBack();
+                return ['ok' => false, 'fehler' => [VC_MODUL_SPERRHINWEIS_STAND_MELDUNG], 'meldung' => ''];
+            }
             if ($alt === $neu) {
                 $pdo->rollBack();
                 return ['ok' => true, 'fehler' => [], 'meldung' => 'Der Sperr-Hinweis ist unverändert.'];
