@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Ein Modul wird an EINER Stelle registriert: VC_MODUL_REGISTER unten. Navigation (web/basis/vorlage.php)
  * und Adminbereich (web/admin/index.php) lesen das Register.
  * Freischaltung pro Modul fuer den ganzen Verein: Tabelle kern_module_freischaltung (db/migrations/0013), eine Zeile je Modul.
+ * Aenderungsprotokoll je Aenderung (E-25, docs/ENTSCHEIDUNGEN.md): kern_module_protokoll (db/migrations/0017), in derselben Transaktion.
  * Fehlende Zeile oder Lesefehler bedeuten: deaktiviert. Rechte pro Konto folgen mit M2-06 und M2-07.
  * Tabellen eines Moduls tragen das Praefix mod_<Kennung>_ und bleiben bei Deaktivierung bestehen.
  * Alle Funktionen ausser vc_modul_freischaltungen_lesen() und vc_modul_freischaltung_setzen() sind rein: keine Datenbank, keine Ausgabe.
@@ -28,6 +29,8 @@ const VC_MODUL_NAME_MUSTER = '/\A[a-z][a-z0-9_]{1,60}\z/';
 const VC_MODUL_SQL_AKTIVIEREN = 'UPDATE kern_module_freischaltung SET aktiv = 1 WHERE modul = ? AND aktiv = 0';
 const VC_MODUL_SQL_DEAKTIVIEREN = 'UPDATE kern_module_freischaltung SET aktiv = 0 WHERE modul = ? AND aktiv = 1';
 const VC_MODUL_SQL_ANLEGEN = 'INSERT INTO kern_module_freischaltung (modul, aktiv) VALUES (?, 1)';
+/* Protokollzeile je Aenderung (E-25): alter_wert NULL = vorher keine Zeile; Werte 0 oder 1. */
+const VC_MODUL_SQL_PROTOKOLL = 'INSERT INTO kern_module_protokoll (modul, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, NOW())';
 /* Meldung bei abweichendem Zustand. Kein stilles Ueberschreiben. */
 const VC_MODUL_STAND_MELDUNG = 'Der Zustand wurde inzwischen geändert, bitte Seite neu laden.';
 
@@ -74,6 +77,11 @@ function vc_modul_pruefen(array $register, array $kernMenue): array
             $fehler[] = $bez . ': Name fehlt oder ist laenger als 100 Zeichen.';
         }
 
+        // Sperr-Hinweis (E-26): manuell, optional, nur Text. Hat keine Wirkung auf die Freischaltung.
+        $sperr = $modul['sperrhinweis'] ?? null;
+        if ($sperr !== null && (!is_string($sperr) || mb_strlen($sperr, 'UTF-8') > 200)) {
+            $fehler[] = $bez . ': Sperr-Hinweis ist kein Text oder laenger als 200 Zeichen.';
+        }
         $menue = is_array($modul['menue'] ?? null) ? $modul['menue'] : [];
         foreach ($menue as $m) {
             $mid = is_array($m) ? ($m['id'] ?? null) : null;
@@ -212,10 +220,12 @@ function vc_modul_uebersicht(array $register, array $freigeschaltet): array
         if (!is_array($modul) || !is_string($modul['id'] ?? null)) {
             continue;
         }
+        $sperr = $modul['sperrhinweis'] ?? null;
         $ausgabe[] = [
             'id' => $modul['id'],
             'name' => is_string($modul['name'] ?? null) ? $modul['name'] : $modul['id'],
             'aktiv' => vc_modul_aktiv($register, $freigeschaltet, $modul['id']),
+            'sperrhinweis' => (is_string($sperr) && trim($sperr) !== '') ? trim($sperr) : null,
         ];
     }
     return $ausgabe;
@@ -236,15 +246,15 @@ function vc_modul_auswirkungstext(bool $aktivNeu): string
  * zurueckgegeben. Kein stilles Ueberschreiben.
  * Verbindung vc_admin ueber admin-db.env (kern_benutzer_pdo aus web/kern/benutzer.php).
  * Nur mit angemeldetem Konto und nur fuer eine Kennung, die im Register steht.
- * Kein Protokoll mit Begruendung: Konzept Abschnitt 5, Punkt 4 nennt diesen Datentyp nicht.
+ * Protokoll (E-25): Jede Aenderung schreibt eine Zeile in kern_module_protokoll, in derselben Transaktion wie die Aenderung.
  * Rueckgabe: ['ok' => bool, 'fehler' => [...], 'meldung' => string]. Keine Werte in Meldungen oder im Fehlerprotokoll.
  */
-function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv): array
+function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv, array $register = VC_MODUL_REGISTER): array
 {
     if ($angemeldet === null || trim($angemeldet) === '') {
         return ['ok' => false, 'fehler' => ['Die Anmeldung fehlt: Die Freischaltung wurde nicht geändert.'], 'meldung' => ''];
     }
-    $eintrag = vc_modul_finden(VC_MODUL_REGISTER, $modul);
+    $eintrag = vc_modul_finden($register, $modul);
     if ($eintrag === null) {
         return ['ok' => false, 'fehler' => ['Das Modul ist nicht registriert.'], 'meldung' => ''];
     }
@@ -254,28 +264,47 @@ function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $ange
     $standAbweichend = ['ok' => false, 'fehler' => [VC_MODUL_STAND_MELDUNG], 'meldung' => ''];
     try {
         $pdo = kern_benutzer_pdo(null);
-        if ($aktiv) {
-            // Angezeigt: deaktiviert (Zeile mit aktiv = 0 oder keine Zeile).
-            $stmt = $pdo->prepare(VC_MODUL_SQL_AKTIVIEREN);
-            $stmt->execute([$modul]);
-            if ($stmt->rowCount() !== 1) {
-                try {
-                    $stmt = $pdo->prepare(VC_MODUL_SQL_ANLEGEN);
-                    $stmt->execute([$modul]);
-                } catch (PDOException $e) {
-                    if ($e->getCode() === '23000') {
-                        return $standAbweichend; // Zeile existiert inzwischen: Zustand hat sich geaendert.
+        $pdo->beginTransaction();
+        try {
+            $alterWert = null;
+            if ($aktiv) {
+                // Angezeigt: deaktiviert (Zeile mit aktiv = 0 oder keine Zeile).
+                $stmt = $pdo->prepare(VC_MODUL_SQL_AKTIVIEREN);
+                $stmt->execute([$modul]);
+                if ($stmt->rowCount() === 1) {
+                    $alterWert = 0;
+                } else {
+                    try {
+                        $stmt = $pdo->prepare(VC_MODUL_SQL_ANLEGEN);
+                        $stmt->execute([$modul]);
+                    } catch (PDOException $e) {
+                        if ($e->getCode() === '23000') {
+                            // Zeile existiert inzwischen: Zustand hat sich geaendert.
+                            $pdo->rollBack();
+                            return $standAbweichend;
+                        }
+                        throw $e;
                     }
-                    throw $e;
+                }
+            } else {
+                // Angezeigt: aktiv (Zeile mit aktiv = 1).
+                $alterWert = 1;
+                $stmt = $pdo->prepare(VC_MODUL_SQL_DEAKTIVIEREN);
+                $stmt->execute([$modul]);
+                if ($stmt->rowCount() !== 1) {
+                    $pdo->rollBack();
+                    return $standAbweichend;
                 }
             }
-        } else {
-            // Angezeigt: aktiv (Zeile mit aktiv = 1).
-            $stmt = $pdo->prepare(VC_MODUL_SQL_DEAKTIVIEREN);
-            $stmt->execute([$modul]);
-            if ($stmt->rowCount() !== 1) {
-                return $standAbweichend;
+            // Protokoll (E-25): dieselbe Transaktion wie die Aenderung.
+            $stmt = $pdo->prepare(VC_MODUL_SQL_PROTOKOLL);
+            $stmt->execute([$modul, $alterWert, $aktiv ? 1 : 0, $angemeldet]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
             }
+            throw $e;
         }
     } catch (Throwable $e) {
         error_log('VC Kern Modul: Schreibfehler der Freischaltung (Details nicht protokolliert).');
