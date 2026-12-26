@@ -144,8 +144,14 @@ modul_pruefe('Quelltext: index.php ruft die Kern-Funktion auf', str_contains($ad
 modul_pruefe('Quelltext: index.php ohne SQL und ohne PDO',
     preg_match('/\b(SELECT|INSERT|UPDATE|DELETE|REPLACE|TRUNCATE|DROP|ALTER|CREATE)\b|->prepare\(|->query\(|->exec\(|PDO/', $adminIndex) === 0);
 modul_pruefe('Quelltext: Kern-Funktion vorhanden',
-    str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv)'));
+    str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv, array $register = VC_MODUL_REGISTER): array'));
 modul_pruefe('Quelltext: Kern-Schreibweg ohne unbedingtes Ueberschreiben (kein ON DUPLICATE KEY UPDATE)', !str_contains($kernModul, 'ON DUPLICATE KEY UPDATE'));
+// M4-02 (E-26): Registerfeld entfaellt, Laenge 255, Schreibweg mit Zeilensperre und Protokoll mit Text.
+modul_pruefe('Quelltext M4-02: kein Registerfeld sperrhinweis mehr', !str_contains($kernModul, "\$modul['sperrhinweis']"));
+modul_pruefe('Quelltext M4-02: Laenge 255 (VC_MODUL_SPERRHINWEIS_MAX) und kein 200-Zeichen-Limit', str_contains($kernModul, 'const VC_MODUL_SPERRHINWEIS_MAX = 255;') && !str_contains($kernModul, "'UTF-8') > 200"));
+modul_pruefe('Quelltext M4-02: Sperr-Hinweis-Schreibweg sperrt die Zeile (FOR UPDATE)', str_contains($kernModul, 'FOR UPDATE'));
+modul_pruefe('Quelltext M4-02: Protokoll mit alt_text und neu_text', str_contains($kernModul, 'zeitpunkt, alt_text, neu_text)'));
+modul_pruefe('Quelltext M4-02: Adminseite sendet aktion modul_sperrhinweis mit CSRF', str_contains($adminIndex, "'modul_sperrhinweis'") && str_contains($adminIndex, 'name="sperrhinweis"'));
 
 // Punkt 1 (Konzept Abschnitt 5, Punkt 5): Schreiben nur bei angezeigtem Zustand, sonst Meldung, kein stilles Ueberschreiben.
 modul_pruefe('Quelltext P1: Aktivieren nur bei angezeigtem Zustand 0',
@@ -174,6 +180,47 @@ modul_pruefe('Auswirkung aktivieren: Menuepunkt erscheint, Seiten erreichbar, Ta
     str_contains(vc_modul_auswirkungstext(true), 'Der Menüpunkt erscheint')
     && str_contains(vc_modul_auswirkungstext(true), 'Seiten des Moduls sind erreichbar')
     && str_contains(vc_modul_auswirkungstext(true), 'Die Tabellen bleiben unverändert'));
+
+// M4-02 (E-25, E-26): Sperr-Hinweis, Protokoll, Rolle.
+$m402 = modul_bauen('hinweis', 'hinweis', 'hinweis.php', 'mod_hinweis_eintraege', 'hinweis_lesen');
+// M4-02 (E-26): Das Registerfeld sperrhinweis entfaellt als Quelle. Es wird nicht geprueft und hat keine Wirkung.
+$altesFeld = $m402 + ['sperrhinweis' => str_repeat('x', 300)];
+modul_pruefe('Registerfeld sperrhinweis ohne Wirkung (keine Registerfehler)', vc_modul_pruefen([$altesFeld], $kern) === []);
+// Laenge 255 (VARCHAR(255)), gemessen in Zeichen.
+modul_pruefe('Sperr-Hinweis normalisieren: 255 Zeichen gueltig', vc_modul_sperrhinweis_normalisieren(str_repeat('x', 255)) === str_repeat('x', 255));
+modul_pruefe('Sperr-Hinweis normalisieren: 256 Zeichen wird abgelehnt', modul_wirft(static fn () => vc_modul_sperrhinweis_normalisieren(str_repeat('x', 256))));
+modul_pruefe('Sperr-Hinweis normalisieren: 255 Umlaute gueltig', vc_modul_sperrhinweis_normalisieren(str_repeat('ä', 255)) === str_repeat('ä', 255));
+modul_pruefe('Sperr-Hinweis normalisieren: Leerraum entfernt', vc_modul_sperrhinweis_normalisieren('  Text  ') === 'Text');
+modul_pruefe('Sperr-Hinweis normalisieren: leer ergibt null', vc_modul_sperrhinweis_normalisieren('   ') === null);
+$hinweisUebersicht = vc_modul_uebersicht([$m402], [], ['hinweis' => 'Manuell gesperrt, bitte pruefen.']);
+modul_pruefe('Uebersicht: Sperr-Hinweis aus der Quelle (Kennung => Text)', $hinweisUebersicht[0]['sperrhinweis'] === 'Manuell gesperrt, bitte pruefen.');
+modul_pruefe('Uebersicht: leerer Hinweis ergibt null', vc_modul_uebersicht([$m402], [], ['hinweis' => '  '])[0]['sperrhinweis'] === null);
+modul_pruefe('Uebersicht: ohne Hinweis null', vc_modul_uebersicht([modul_bauen('ohne', 'ohne', 'ohne.php', 'mod_ohne_x', 'ohne_lesen')], [])[0]['sperrhinweis'] === null);
+modul_pruefe('Sperr-Hinweis sperrt den Schalter nicht (E-26): aktiv bleibt 200', vc_modul_zugriffscode([$m402], ['hinweis' => true], 'hinweis') === 200);
+modul_pruefe('Protokoll: Migration 0017 vorhanden', file_exists(__DIR__ . '/../db/migrations/0017_kern_module_protokoll.sql'));
+modul_pruefe('Protokoll: Rechte-Datei vorhanden (Eintrag, Betreiber fuehrt aus)', file_exists(__DIR__ . '/../deploy/rechte/2026-12-26_modul_protokoll.sql'));
+modul_pruefe('Protokoll: Schreibung in derselben Transaktion (beginTransaction, INSERT, commit)',
+    str_contains($kernModul, '$pdo->beginTransaction();') && str_contains($kernModul, 'INSERT INTO kern_module_protokoll') && str_contains($kernModul, '$pdo->commit();'));
+modul_pruefe('Protokoll: Rollback bei Fehler', str_contains($kernModul, '$pdo->rollBack();'));
+modul_pruefe('Rolle (E-26): Modulabschnitt nur mit Recht (Abschnitt und Schalter)', substr_count($adminIndex, "kern_recht_aktion_erlaubt('modul_schalten'") >= 3);
+modul_pruefe('Rolle (E-26): keine Rolle redakteur in web/kern/rechte.php', !str_contains((string) file_get_contents(__DIR__ . '/../web/kern/rechte.php'), 'redakteur'));
+
+// M4-02 (E-26), Nachtrag: 403 fuer die ganze Seite ohne Recht, fuer GET und POST, vor jeder Verarbeitung.
+$wache = preg_match('/if \(!kern_recht_aktion_erlaubt\(\'modul_schalten\', vc_admin_rolle_aktuell\(\)\)\) \{\s*http_response_code\(403\);\s*exit;\s*\}/', $adminIndex, $treffer, PREG_OFFSET_CAPTURE);
+$posDaten = strpos($adminIndex, '$daten = vc_dashboard_daten()');
+modul_pruefe('E-26 Seite: 403-Pruefung fuer die ganze Seite vorhanden', $wache === 1);
+modul_pruefe('E-26 Seite: 403-Pruefung ohne Methodenbedingung (GET und POST)', $wache === 1 && !str_contains($treffer[0][0], 'REQUEST_METHOD'));
+modul_pruefe('E-26 Seite: 403-Pruefung vor der Verarbeitung (vor Dashboard-Daten)', $wache === 1 && $posDaten !== false && $treffer[0][1] < $posDaten);
+modul_pruefe('E-26 Seite: alte POST-only-Pruefung entfernt',
+    !str_contains($adminIndex, "'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung' && !kern_recht"));
+
+// M4-02 Korrektur: $modulMeldungen wird vor dem Sperr-Block angelegt (sonst fehlen die Meldungen).
+$posMeldungenInit = strpos($adminIndex, '$modulMeldungen = [];');
+$posSperrBlock = strpos($adminIndex, "vc_admin_post_text('aktion', 40) === 'modul_sperrhinweis'");
+modul_pruefe('Quelltext M4-02 Korrektur: $modulMeldungen = [] steht vor dem Sperr-Block',
+    $posMeldungenInit !== false && $posSperrBlock !== false && $posMeldungenInit < $posSperrBlock);
+modul_pruefe('Quelltext M4-02 Korrektur: $modulMeldungen = [] genau einmal (kein Zuruecksetzen nach dem Sperr-Block)',
+    substr_count($adminIndex, '$modulMeldungen = [];') === 1);
 
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {

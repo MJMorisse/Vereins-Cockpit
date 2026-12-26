@@ -9,17 +9,41 @@ $benutzer = vc_admin_angemeldet();
 if ($benutzer === null) {
     vc_admin_weiterleiten('login.php');
 }
-$token = vc_admin_csrf_token();
-$daten = vc_dashboard_daten();
-
-// M2-07: Schaltflaeche Modul-Freischaltung nur mit Recht. Ohne Recht: 403 ohne Inhalt, vor jeder Verarbeitung (Konzept Abschnitt 5, Punkt 9).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung' && !kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
+// M2-07, M4-02 (E-26): Die ganze Seite ist nur mit Recht modul_schalten (Rolle admin) erreichbar. Ohne Recht: 403 ohne Inhalt,
+// fuer GET und POST, vor jeder Verarbeitung (Konzept Abschnitt 9, Eintrag "Rechteverhalten im Adminbereich", M2-07, 24.12.2026).
+if (!kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
     http_response_code(403);
     exit;
 }
+$token = vc_admin_csrf_token();
+$daten = vc_dashboard_daten();
 
-// Freischaltung je Modul: nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
+// Meldungen beider Modulformulare. Vor dem Sperr-Block angelegt, damit Erfolg, Fehler und Stand-Meldung angezeigt werden (M4-02, Korrektur).
 $modulMeldungen = [];
+// Sperr-Hinweis je Modul (M4-02, E-26): nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
+// vc_admin_post_text liefert null bei fehlendem oder zu langem Feld (Grenze 1024 Bytes); dann wird nichts geschrieben.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_sperrhinweis') {
+    $csrfOk = vc_admin_csrf_pruefen(
+        vc_admin_post_text('csrf_token', 200),
+        isset($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token']) ? $_SESSION['csrf_token'] : null
+    );
+    if (!$csrfOk) {
+        $modulMeldungen[] = ['ok' => false, 'text' => VC_ADMIN_MELDUNG_CSRF];
+    } else {
+        $kennung = vc_admin_post_text('modul', 40) ?? '';
+        $text = vc_admin_post_text('sperrhinweis', 1024);
+        $gesehen = vc_admin_post_text('gesehen_sperrhinweis', 1024);
+        if ($text === null || $gesehen === null) {
+            $modulMeldungen[] = ['ok' => false, 'text' => 'Der Sperr-Hinweis wurde nicht gespeichert: Die Eingabe fehlt oder ist zu lang (höchstens 255 Zeichen).'];
+        } else {
+            $ergebnis = vc_modul_sperrhinweis_setzen($kennung, $text, $gesehen, (string) $benutzer);
+            $modulMeldungen[] = $ergebnis['ok']
+                ? ['ok' => true, 'text' => $ergebnis['meldung']]
+                : ['ok' => false, 'text' => implode(' ', $ergebnis['fehler'])];
+        }
+    }
+}
+// Freischaltung je Modul: nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung') {
     $csrfOk = vc_admin_csrf_pruefen(
         vc_admin_post_text('csrf_token', 200),
@@ -121,6 +145,8 @@ foreach ($kacheln as $schluessel => $bezeichnung):
 <p class="platzhalter">folgt mit Modul</p>
 </section>
 
+<?php // E-26: Modulliste nur fuer die Rolle admin. Ohne Recht ist die Seite schon oben mit 403 beendet; der Abschnitt bleibt als zweite Sicherung bedingt. ?>
+<?php if (kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())): ?>
 <section aria-labelledby="h-module">
 <h2 id="h-module">Module</h2>
 <?php foreach ($modulMeldungen as $m): ?>
@@ -128,10 +154,14 @@ foreach ($kacheln as $schluessel => $bezeichnung):
 <?php endforeach; ?>
 <?php
 $modulFrei = VC_MODUL_REGISTER === [] ? [] : vc_modul_freischaltungen_lesen();
-$modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
+$modulSperr = VC_MODUL_REGISTER === [] ? [] : vc_modul_sperrhinweise_lesen();
+$modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? [], $modulSperr ?? []);
 ?>
 <?php if ($modulFrei === null): ?>
 <p class="hinweis" role="status">Der Freischaltungsstand kann gerade nicht geladen werden. Module werden bis dahin als deaktiviert angezeigt.</p>
+<?php endif; ?>
+<?php if ($modulSperr === null): ?>
+<p class="hinweis" role="status">Die Sperr-Hinweise können gerade nicht geladen werden. Die Eingabefelder sind ausgeblendet.</p>
 <?php endif; ?>
 <?php if ($modulListe === []): ?>
 <p>Noch keine Module registriert.</p>
@@ -141,21 +171,29 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
     $neuAktiv = $modul['aktiv'] ? '0' : '1';
 ?>
   <li><?= htmlspecialchars($modul['name'], ENT_QUOTES, 'UTF-8') ?>: <?= $modul['aktiv'] ? 'aktiv' : 'deaktiviert' ?>
+  <?php if ($modul['sperrhinweis'] !== null): ?><br><small>Sperr-Hinweis: <?= htmlspecialchars($modul['sperrhinweis'], ENT_QUOTES, 'UTF-8') ?></small>
+  <?php endif; ?>
   <?php if (kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())): ?>
   <form method="post" action="index.php">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
-    <input type="hidden" name="aktion" value="modul_freischaltung">
     <input type="hidden" name="modul" value="<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="aktiv" value="<?= $neuAktiv ?>">
     <input type="hidden" name="erwartet" value="<?= $modul['aktiv'] ? '1' : '0' ?>">
+    <?php if ($modulSperr !== null): ?>
+    <input type="hidden" name="gesehen_sperrhinweis" value="<?= htmlspecialchars($modul['sperrhinweis'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+    <label for="sperr-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small>Sperr-Hinweis (optional, höchstens 255 Zeichen; leer = kein Hinweis)</small></label><br>
+    <input type="text" id="sperr-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>" name="sperrhinweis" maxlength="255" value="<?= htmlspecialchars($modul['sperrhinweis'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+    <button type="submit" name="aktion" value="modul_sperrhinweis">Sperr-Hinweis speichern</button>
+    <?php endif; ?>
     <p class="auswirkung" id="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small><?= htmlspecialchars(vc_modul_auswirkungstext($neuAktiv === '1'), ENT_QUOTES, 'UTF-8') ?></small></p>
-    <button type="submit" aria-describedby="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><?= $modul['aktiv'] ? 'Deaktivieren' : 'Aktivieren' ?></button>
+    <button type="submit" name="aktion" value="modul_freischaltung" aria-describedby="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><?= $modul['aktiv'] ? 'Deaktivieren' : 'Aktivieren' ?></button>
   </form>
   <?php endif; ?></li>
 <?php endforeach; ?>
 </ul>
 <?php endif; ?>
 </section>
+<?php endif; ?>
 
 <section aria-labelledby="h-bereiche">
 <h2 id="h-bereiche">Bereiche</h2>
