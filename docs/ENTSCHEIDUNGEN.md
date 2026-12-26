@@ -219,7 +219,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-26 Tarif-Sperre nicht in M4-02; Rolle Redakteur entfällt (M4-02)
 - Datum: 25.12.2026
 - Frage: Gehört die Tarif-Sperre zu M4-02, und wer hat Zugriff auf die Modulfreischaltung?
-- Entscheidung: Die Tarif-Sperre gehört nicht zu M4-02. Stattdessen gibt es einen manuellen Sperr-Hinweis am Modul. Die Tarif-Logik bleibt bei M6 (Verkauf und Automatisierung) als Querverweis. Die Rolle Redakteur wird gestrichen; nur der Admin hat Zugriff. Nicht angemeldete Nutzer erhalten 403.
+- Entscheidung: Die Tarif-Sperre gehört nicht zu M4-02. Stattdessen gibt es einen manuellen Sperr-Hinweis am Modul. Die Tarif-Logik bleibt bei M6 (Verkauf und Automatisierung) als Querverweis. Die Rolle Redakteur wird gestrichen; nur der Admin hat Zugriff. Nicht angemeldet: Weiterleitung auf die Anmeldung (bestehender Weg). Angemeldet ohne Recht: 403.
 - Begründung: Die Tarif-Logik gehört zum Verkauf (M6). M4-02 braucht nur den manuellen Hinweis am Modul.
 - Status: entschieden nach Empfehlung, 25.12.2026
 
