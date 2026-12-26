@@ -18,6 +18,8 @@ if (!kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
 $token = vc_admin_csrf_token();
 $daten = vc_dashboard_daten();
 
+// Meldungen beider Modulformulare. Vor dem Sperr-Block angelegt, damit Erfolg, Fehler und Stand-Meldung angezeigt werden (M4-02, Korrektur).
+$modulMeldungen = [];
 // Sperr-Hinweis je Modul (M4-02, E-26): nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
 // vc_admin_post_text liefert null bei fehlendem oder zu langem Feld (Grenze 1024 Bytes); dann wird nichts geschrieben.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_sperrhinweis') {
@@ -42,7 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) ==
     }
 }
 // Freischaltung je Modul: nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
-$modulMeldungen = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung') {
     $csrfOk = vc_admin_csrf_pruefen(
         vc_admin_post_text('csrf_token', 200),
