@@ -214,7 +214,24 @@ final class DesignSpeicher
         foreach ($zeilen as $zeile) {
             $gespeichert[(string) $zeile['schluessel']] = (string) $zeile['wert'];
         }
+        $gespeichert = self::altwerteAbbilden($gespeichert);
         return DesignWerte::vervollstaendigen(DesignWerte::pruefe($gespeichert)['werte']);
+    }
+
+    /**
+     * Altwert systemsans auf arial abbilden (E-22, Korrektur PR #130). Der Datenbankwert wird damit so behandelt
+     * wie der angezeigte Wert, sonst meldet der Stand-Vergleich einen falschen Konflikt.
+     * @param array<string, string> $werte
+     * @return array<string, string>
+     */
+    private static function altwerteAbbilden(array $werte): array
+    {
+        foreach (['schrift_ueberschrift', 'schrift_fliesstext'] as $schluessel) {
+            if (($werte[$schluessel] ?? null) === 'systemsans') {
+                $werte[$schluessel] = 'arial';
+            }
+        }
+        return $werte;
     }
 
     /**
