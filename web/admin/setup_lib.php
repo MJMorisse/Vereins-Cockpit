@@ -144,7 +144,7 @@ function setup_logo_html(string $token, string $stand, array $meldungen): string
 }
 
 /**
- * Eingabe fuer dw_speichern(): die Farben aus dem Formular, alle anderen Designwerte aus dem Stand.
+ * Eingabe fuer dw_speichern(): die Farben aus dem Formular (fehlt eine Farbe, gilt der Stand), alle anderen Designwerte aus dem Stand.
  * So enthaelt die Eingabe alle Schluessel, die DesignSpeicher verlangt.
  * @param array<array-key,mixed> $post
  * @param array<string,string> $stand
@@ -155,7 +155,8 @@ function setup_farben_eingabe(array $post, array $stand): array
     $eingabe = [];
     foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
         if (in_array($schluessel, SETUP_FARBFELDER, true)) {
-            $wert = $post[$schluessel] ?? '';
+            // Fehlt das Feld im Formular, gilt der Stand (wie bei den uebrigen Designwerten).
+            $wert = array_key_exists($schluessel, $post) ? $post[$schluessel] : ($stand[$schluessel] ?? '');
             $eingabe[$schluessel] = is_string($wert) ? $wert : '';
         } else {
             $eingabe[$schluessel] = (string) ($stand[$schluessel] ?? '');
