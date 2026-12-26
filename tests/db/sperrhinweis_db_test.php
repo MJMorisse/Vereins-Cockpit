@@ -307,7 +307,7 @@ $ergebnisse[] = test_fall('Stand-Konflikt: veralteter gesehener Hinweis wird abg
     // Veralteter Stand: der Benutzer hat noch "Konflikt Ausgang" gesehen und will "Mein Text" speichern.
     $r = vc_modul_sperrhinweis_setzen($modul, 'Mein Text', $gesehen, 'Testkonto', $register);
     pruefe($r['ok'] === false, 'Veralteter Stand wurde gespeichert');
-    pruefe($r['fehler'] === ['Der Stand wurde inzwischen geändert.'], 'Konfliktmeldung ist nicht die vorgesehene Meldung');
+    pruefe($r['fehler'] === ['Der Zustand wurde inzwischen geändert, bitte Seite neu laden.'], 'Konfliktmeldung ist nicht die vorgesehene Meldung');
     pruefe(test_zeile($pdo, $modul) === $vorher, 'Bei Konflikt wurde der Sperr-Hinweis veraendert');
     pruefe(test_zeile($pdo, $modul)['sperrhinweis'] === 'Anderer Stand', 'Der Hinweis des anderen Benutzers wurde ueberschrieben');
     pruefe(count(test_protokoll($pdo, $modul)) === $anzahl, 'Bei Konflikt wurde eine Protokollzeile geschrieben');
