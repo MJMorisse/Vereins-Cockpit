@@ -1,0 +1,196 @@
+<?php
+declare(strict_types=1);
+
+// Tests fuer den Setup-Assistenten im Adminbereich (M4-03, Asana 1221371282003870).
+// Ausfuehrung: php tests/setup_test.php
+// Keine Datenbank noetig. Geprueft werden: Schritte und Navigation, Formular Name und Kontakt,
+// Logo (Formular und Regeln ueber kern_logo_pruefen), Farben (Eingabe, Stand, Pruefung, Formular, Vorschau),
+// Startseite ohne Formular, und die Verdrahtung (Quelltext, schwach).
+// NICHT geprueft (nur mit echter Datenbank, auf test.vereinscockpit.app): Schreiben ueber die Kern-Schnittstellen,
+// Stand-Konflikte gegen die Tabelle, Lesefehler gegen die echte Datenbank, Protokolleintrag.
+
+require_once __DIR__ . '/../web/admin/setup_lib.php';
+require_once __DIR__ . '/../web/kern/logo.php';
+
+$fehlgeschlagen = [];
+$anzahl = 0;
+
+function pruefe(string $name, bool $bedingung): void
+{
+    global $fehlgeschlagen, $anzahl;
+    $anzahl++;
+    if (!$bedingung) {
+        $fehlgeschlagen[] = $name;
+    }
+}
+
+$standard = DesignWerte::STANDARD;
+$anzahlStandard = count($standard);
+
+// --- Schritte und Navigation ---
+pruefe('Schritte: genau vier in fester Reihenfolge', array_keys(SETUP_SCHRITTE) === ['name', 'logo', 'farben', 'startseite']);
+pruefe('Schritt: fehlend ergibt Standardschritt', setup_schritt(null) === 'name');
+pruefe('Schritt: leer ergibt Standardschritt', setup_schritt('') === 'name');
+pruefe('Schritt: unbekannt ergibt Standardschritt', setup_schritt('unbekannt') === 'name');
+pruefe('Schritt: farben bleibt farben', setup_schritt('farben') === 'farben');
+pruefe('Schritt: startseite bleibt startseite', setup_schritt('startseite') === 'startseite');
+
+$nav = setup_navigation_html('logo');
+pruefe('Navigation: aktueller Schritt ohne Link', str_contains($nav, '<strong aria-current="step">Logo</strong>') && !str_contains($nav, 'setup.php?schritt=logo'));
+pruefe('Navigation: anderer Schritt mit Link', str_contains($nav, 'href="setup.php?schritt=name"') && str_contains($nav, 'href="setup.php?schritt=farben"'));
+
+pruefe('Meldungen: Text wird escaped', str_contains(setup_meldungen_html(['<x>']), '&lt;x&gt;'));
+
+// --- Formular Name und Kontakt ---
+$werte = ['name' => 'TSG Test', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'];
+$stand = ['name' => 'TSG Test', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'];
+$html = setup_name_formular_html($werte, $stand, 'TOKEN123', []);
+pruefe('Name: Formular geht an setup.php?schritt=name', str_contains($html, '<form method="post" action="setup.php?schritt=name" novalidate>'));
+pruefe('Name: CSRF-Feld mit Token', str_contains($html, 'name="csrf_token" value="TOKEN123"'));
+pruefe('Name: Stand-Felder je Feld', str_contains($html, 'name="stand_name" value="TSG Test"') && str_contains($html, 'name="stand_kontakt_email" value="info@example.de"') && str_contains($html, 'name="stand_kontakt_telefon" value="0123 456"'));
+pruefe('Name: Eingabefeld name mit Wert', str_contains($html, 'name="name" maxlength="100" value="TSG Test"'));
+pruefe('Name: Eingabefelder E-Mail und Telefon', str_contains($html, 'name="kontakt_email"') && str_contains($html, 'name="kontakt_telefon"'));
+pruefe('Name: kein JavaScript', !str_contains($html, '<script'));
+pruefe('Name: Auswirkung vor dem Speichern', strpos($html, 'Startseite: Seitentitel und Kopfzeile') < strpos($html, '<button type="submit">Speichern</button>'));
+pruefe('Name: ohne Aenderung nichts markiert', !str_contains($html, '(geändert)'));
+
+$html = setup_name_formular_html(['name' => 'Neu', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'], $stand, 'T', []);
+pruefe('Name: geaenderter Name markiert', str_contains($html, 'Startseite: Seitentitel und Kopfzeile <strong>(geändert)</strong>'));
+
+$html = setup_name_formular_html(['name' => '<b>x</b>', 'kontakt_email' => '', 'kontakt_telefon' => ''], ['name' => null, 'kontakt_email' => null, 'kontakt_telefon' => null], 'T', []);
+pruefe('Name: Wert wird escaped', str_contains($html, '&lt;b&gt;x&lt;/b&gt;') && !str_contains($html, '<b>x'));
+pruefe('Name: fehlender Stand leer', str_contains($html, 'name="stand_name" value=""'));
+
+$daten = setup_name_daten(null);
+pruefe('Name: Lesefehler ergibt leere Werte', $daten['werte'] === ['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => '']);
+pruefe('Name: Lesefehler ergibt keinen Stand', $daten['stand'] === ['name' => null, 'kontakt_email' => null, 'kontakt_telefon' => null]);
+$daten = setup_name_daten(['name' => 'TSG', 'kontakt_email' => '', 'kontakt_telefon' => '0123']);
+pruefe('Name: Werte aus Datenbank', $daten['werte']['name'] === 'TSG' && $daten['werte']['kontakt_telefon'] === '0123');
+
+// --- Logo: Formular ---
+$html = setup_logo_html('T', '', []);
+pruefe('Logo: Upload-Formular mit Mehrteil-Kodierung', str_contains($html, 'enctype="multipart/form-data"') && str_contains($html, 'action="setup.php?schritt=logo"'));
+pruefe('Logo: Stand-Feld leer ohne Logo', str_contains($html, 'name="stand_logo_pfad" value=""'));
+pruefe('Logo: Akzeptiert nur PNG, JPG, WebP', str_contains($html, 'accept="image/png,image/jpeg,image/webp"') && !str_contains($html, 'svg'));
+pruefe('Logo: Hinweis nennt Grenzen und SVG-Verbot', str_contains($html, 'PNG, JPG und WebP') && str_contains($html, '2 MB') && str_contains($html, 'SVG ist nicht erlaubt'));
+pruefe('Logo: ohne Logo Hinweis', str_contains($html, 'Es ist noch kein Logo hinterlegt.'));
+pruefe('Logo: Auswirkung nennt Startseite', str_contains($html, 'Startseite: Logo im Kopfbereich'));
+pruefe('Logo: kein JavaScript', !str_contains($html, '<script'));
+
+$html = setup_logo_html('T', 'uploads/abc.png', []);
+pruefe('Logo: aktuelles Logo wird angezeigt', str_contains($html, 'src="../logo_anzeigen.php"'));
+pruefe('Logo: Stand-Feld mit Pfad', str_contains($html, 'name="stand_logo_pfad" value="uploads/abc.png"'));
+
+// --- Logo: Regeln (kern_logo_pruefen, reine Pruefung) ---
+$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+$svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>';
+pruefe('Logo-Regel: Konstante 2 MB', KERN_LOGO_MAX_BYTES === 2097152);
+pruefe('Logo-Regel: erlaubte Endungen', KERN_LOGO_ERLAUBTE_ENDUNGEN === ['png', 'jpg', 'webp']);
+pruefe('Logo-Regel: gueltiges PNG wird angenommen', kern_logo_pruefen('logo.png', strlen($png), $png)['ok'] === true);
+pruefe('Logo-Regel: SVG per Endung abgelehnt', kern_logo_pruefen('logo.svg', strlen($svg), $svg)['ok'] === false);
+pruefe('Logo-Regel: SVG-Inhalt unter PNG-Namen abgelehnt', kern_logo_pruefen('logo.png', strlen($svg), $svg)['ok'] === false);
+pruefe('Logo-Regel: Grossschreibung SVG abgelehnt', kern_logo_pruefen('LOGO.SVG', strlen($svg), $svg)['ok'] === false);
+pruefe('Logo-Regel: mehr als 2 MB abgelehnt', kern_logo_pruefen('logo.png', KERN_LOGO_MAX_BYTES + 1, $png)['ok'] === false);
+pruefe('Logo-Regel: genau 2 MB nicht durch Groesse abgelehnt', kern_logo_pruefen('logo.png', KERN_LOGO_MAX_BYTES, $png)['ok'] === true);
+pruefe('Logo-Regel: Endung passt nicht zum Inhalt', kern_logo_pruefen('logo.jpg', strlen($png), $png)['ok'] === false);
+pruefe('Logo-Regel: GIF abgelehnt', kern_logo_pruefen('logo.gif', strlen($png), $png)['ok'] === false);
+pruefe('Logo-Regel: leere Datei abgelehnt', kern_logo_pruefen('logo.png', 0, '')['ok'] === false);
+
+// --- Farben: Eingabe, Stand, Pruefung ---
+pruefe('Farben: fuenf Farbfelder', count(SETUP_FARBFELDER) === 5);
+pruefe('Farben: Farbfelder sind Designwerte', array_diff(SETUP_FARBFELDER, array_keys($standard)) === []);
+
+$eingabe = setup_farben_eingabe(['farbe_primaer' => '#123456', 'schrift_ueberschrift' => 'evil'], $standard);
+pruefe('Farben-Eingabe: Farbe aus dem Formular', $eingabe['farbe_primaer'] === '#123456');
+pruefe('Farben-Eingabe: Nicht-Farbe kommt aus dem Stand', $eingabe['schrift_ueberschrift'] === (string) $standard['schrift_ueberschrift']);
+pruefe('Farben-Eingabe: alle Schluessel vorhanden', count($eingabe) === $anzahlStandard);
+pruefe('Farben-Eingabe: Nicht-Text ergibt leeren Wert', setup_farben_eingabe(['farbe_primaer' => ['x']], $standard)['farbe_primaer'] === '');
+
+$postStand = [];
+foreach (array_keys($standard) as $schluessel) {
+    $postStand['stand_' . $schluessel] = (string) $standard[$schluessel];
+}
+$gesehen = setup_farben_stand_aus_post($postStand);
+pruefe('Farben-Stand: vollstaendig', is_array($gesehen) && count($gesehen) === $anzahlStandard);
+$ohne = $postStand;
+unset($ohne['stand_' . array_key_first($standard)]);
+pruefe('Farben-Stand: fehlender Schluessel ergibt null', setup_farben_stand_aus_post($ohne) === null);
+$kein = $postStand;
+$kein['stand_' . array_key_first($standard)] = ['x'];
+pruefe('Farben-Stand: Nicht-Text ergibt null', setup_farben_stand_aus_post($kein) === null);
+$lang = $postStand;
+$lang['stand_' . array_key_first($standard)] = str_repeat('a', 65);
+pruefe('Farben-Stand: zu langer Wert ergibt null', setup_farben_stand_aus_post($lang) === null);
+
+$pruefung = setup_farben_pruefen(setup_farben_eingabe(['farbe_primaer' => '#1A2B3C'], $standard));
+pruefe('Farben-Pruefung: gueltige Farbe ohne Fehler', $pruefung['fehler'] === [] && $pruefung['werte'] !== null);
+pruefe('Farben-Pruefung: Farbe wird kleingeschrieben', $pruefung['werte']['farbe_primaer'] === '#1a2b3c');
+
+$pruefung = setup_farben_pruefen(setup_farben_eingabe(['farbe_primaer' => 'rot'], $standard));
+pruefe('Farben-Pruefung: ungueltige Farbe blockiert', $pruefung['werte'] === null && $pruefung['fehler'] !== []);
+pruefe('Farben-Pruefung: Fehler nennt den Schluessel', str_contains(implode(' ', $pruefung['fehler']), 'farbe_primaer'));
+
+$pruefung = setup_farben_pruefen(setup_farben_eingabe(['farbe_text' => '#ffffff', 'farbe_hintergrund' => '#ffffff'], $standard));
+pruefe('Farben-Pruefung: schwacher Kontrast ist Warnung, kein Fehler', $pruefung['fehler'] === [] && $pruefung['warnungen'] !== []);
+
+// --- Farben: Formular ---
+$html = setup_farben_html($standard, $standard, 'T', [], null);
+pruefe('Farben-Formular: fuenf Farbfelder', substr_count($html, 'type="color"') === 5);
+pruefe('Farben-Formular: Stand-Feld je Designwert', substr_count($html, 'name="stand_') === $anzahlStandard);
+pruefe('Farben-Formular: Vorschau-Schaltflaeche', str_contains($html, 'name="aktion" value="vorschau"'));
+pruefe('Farben-Formular: Speichern-Schaltflaeche', str_contains($html, 'name="aktion" value="speichern"'));
+pruefe('Farben-Formular: Auswirkung vorhanden', str_contains($html, '<h2>Auswirkung</h2>'));
+pruefe('Farben-Formular: CSRF-Feld', str_contains($html, 'name="csrf_token" value="T"'));
+pruefe('Farben-Formular: kein JavaScript', !str_contains($html, '<script'));
+pruefe('Farben-Formular: ohne Vorschau kein Vorschau-Abschnitt', !str_contains($html, '<h2>Vorschau der Startseite</h2>'));
+
+$html = setup_farben_html($standard, $standard, 'T', [], '<p>VORSCHAUTEST</p>');
+pruefe('Farben-Formular: Vorschau erscheint vor dem Formular', str_contains($html, 'VORSCHAUTEST') && strpos($html, 'VORSCHAUTEST') < strpos($html, '<form'));
+
+// --- Vorschau ---
+$vorschau = setup_vorschau_html($standard, '<Verein>');
+pruefe('Vorschau: Name wird escaped', str_contains($vorschau, '&lt;Verein&gt;') && !str_contains($vorschau, '<Verein>'));
+pruefe('Vorschau: leerer Name nimmt Beispielnamen', str_contains(setup_vorschau_html($standard, null), SETUP_BEISPIELNAME));
+pruefe('Vorschau: Leerzeichen als Name nimmt Beispielnamen', str_contains(setup_vorschau_html($standard, '   '), SETUP_BEISPIELNAME));
+$kaputt = $standard;
+$kaputt['farbe_primaer'] = 'rot';
+pruefe('Vorschau: ungueltige Werte ergeben Hinweis statt Fehler', str_contains(setup_vorschau_html($kaputt, 'X'), 'Die Vorschau kann mit diesen Werten nicht erzeugt werden.'));
+
+// --- Startseite: nur Anzeige ---
+$html = setup_startseite_html(null, null, []);
+pruefe('Startseite: Lesefehler zeigt Hinweis', str_contains($html, 'Die Vorschau ist gerade nicht'));
+pruefe('Startseite: Link auf die oeffentliche Seite', str_contains($html, 'href="../index.php"'));
+pruefe('Startseite: kein Formular', !str_contains($html, '<form'));
+pruefe('Startseite: sagt, dass nichts gespeichert wird', str_contains($html, 'Dieser Schritt speichert nichts.'));
+
+$html = setup_startseite_html($standard, 'TSG', []);
+pruefe('Startseite: Vorschau mit gespeichertem Stand', str_contains($html, '<h2>Vorschau</h2>') && str_contains($html, 'TSG'));
+pruefe('Startseite: weiterhin kein Formular', !str_contains($html, '<form'));
+
+// --- Verdrahtung (Quelltext, schwach) ---
+$seite = (string) file_get_contents(__DIR__ . '/../web/admin/setup.php');
+$lib = (string) file_get_contents(__DIR__ . '/../web/admin/setup_lib.php');
+$rechte = (string) file_get_contents(__DIR__ . '/../web/kern/rechte.php');
+$index = (string) file_get_contents(__DIR__ . '/../web/admin/index.php');
+
+pruefe('Seite: Anmeldung wird geprueft', str_contains($seite, 'vc_admin_angemeldet()') && str_contains($seite, "vc_admin_weiterleiten('login.php')"));
+pruefe('Seite: Recht fuer setup.php wird geprueft', str_contains($seite, "kern_recht_seite_pruefen('setup.php', vc_admin_rolle_aktuell())"));
+pruefe('Seite: CSRF wird geprueft', str_contains($seite, 'vc_admin_csrf_pruefen($gesendet, $token)'));
+pruefe('Seite: Name ueber Kern-Schnittstelle', str_contains($seite, "stammdaten_post_verarbeiten(\$_POST, \$benutzer, 'kern_vereinsdaten_speichern')"));
+pruefe('Seite: Logo ueber Kern-Schnittstelle', str_contains($seite, 'kern_logo_hochladen('));
+pruefe('Seite: Farben ueber Kern-Schnittstelle', str_contains($seite, 'dw_speichern($eingabe, $gesehen, $benutzer)'));
+pruefe('Seite: kein direkter Vereinsdaten-Schreibaufruf', !str_contains($seite, 'kern_vereinsdaten_speichern('));
+pruefe('Seite: Lesefehler blockiert Schreiben', str_contains($seite, 'ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH'));
+pruefe('Seite: kein JavaScript', !str_contains($seite, '<script'));
+pruefe('Seite: kein direktes SQL', preg_match('/\b(SELECT|INSERT|UPDATE|DELETE)\b/', $seite) !== 1);
+pruefe('Seite: keine direkte Datenbankverbindung', !str_contains($seite, 'query(') && !str_contains($seite, 'exec(') && !str_contains($seite, 'prepare('));
+pruefe('Lib: kein direktes SQL', preg_match('/\b(SELECT|INSERT|UPDATE|DELETE)\b/', $lib) !== 1);
+pruefe('Lib: kein JavaScript', !str_contains($lib, '<script'));
+pruefe('Rechte: setup.php ist dem Recht admin zugeordnet', str_contains($rechte, "'setup.php' => 'admin'"));
+pruefe('Navigation: Eintrag nur mit Recht', str_contains($index, "kern_recht_seite_erlaubt('setup.php', vc_admin_rolle_aktuell())") && str_contains($index, 'href="setup.php"'));
+
+echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . ' fehlgeschlagen.' . PHP_EOL;
+foreach ($fehlgeschlagen as $name) {
+    echo 'FEHLER: ' . $name . PHP_EOL;
+}
+exit($fehlgeschlagen === [] ? 0 : 1);
