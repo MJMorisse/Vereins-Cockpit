@@ -32,6 +32,7 @@ const VC_SEITEN_RECHTE = [
     'benutzer.php' => 'admin',
     'protokoll.php' => 'admin',
     'designwerte.php' => 'admin',
+    'setup.php' => 'admin',
 ];
 
 // Aktion innerhalb einer Seite (Schaltflaeche) => benoetigtes Recht.

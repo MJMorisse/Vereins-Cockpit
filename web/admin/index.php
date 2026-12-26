@@ -171,6 +171,9 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
 <?php if (kern_recht_seite_erlaubt('designwerte.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="designwerte.php">Designwerte pflegen</a> (Farben, Schriften, Logo-Ausrichtung, Abstand; Auswirkung vor dem Speichern)</li>
 <?php endif; ?>
+<?php if (kern_recht_seite_erlaubt('setup.php', vc_admin_rolle_aktuell())): ?>
+<li><a href="setup.php">Einrichtung (Setup-Assistent)</a> (Name und Kontakt, Logo, Farben, Startseite ansehen)</li>
+<?php endif; ?>
 <?php if (kern_recht_seite_erlaubt('inhalte.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="inhalte.php">Inhalte pflegen</a> (Impressum, Datenschutz, Kontakt-Einleitung)</li>
 <?php endif; ?>

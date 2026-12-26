@@ -9,7 +9,7 @@ require_once __DIR__ . '/../kern/vereinsdaten.php';
 const STAMMDATEN_FELDER = ['name', 'kontakt_email', 'kontakt_telefon'];
 const STAMMDATEN_MAX_STAND_BYTES = 1024;
 const STAMMDATEN_MELDUNG_STAND_FEHLT = 'Der Stand der Vereinsdaten fehlt. Es wurde nichts gespeichert. Bitte laden Sie die Seite neu.';
-const STAMMDATEN_MELDUNG_TELEFON_LEER = 'Bitte geben Sie eine Telefonnummer an (kontakt_telefon darf nicht leer sein).';
+const STAMMDATEN_MELDUNG_KONTAKT_FEHLT = 'Bitte geben Sie mindestens eine Kontaktmöglichkeit an: E-Mail oder Telefon.';
 const STAMMDATEN_MELDUNG_KEINE_AENDERUNG = 'Keine Änderung: Die Angaben sind unverändert. Es wurde nichts gespeichert.';
 const STAMMDATEN_MELDUNG_GESPEICHERT = 'Die Vereinsdaten wurden gespeichert.';
 const STAMMDATEN_HINWEIS_KONFLIKT = 'Ihre Eingabe bleibt im Formular. Der Stand wurde auf den aktuellen Wert gesetzt. Bitte prüfen Sie Ihre Änderung und speichern Sie erneut.';
@@ -109,8 +109,8 @@ function stammdaten_geaendert(array $werte, array $stand): array
 
 /**
  * Validierung vor dem Speichern. Gibt eine Liste verstaendlicher Meldungen zurueck (leer = gueltig).
- * Name und E-Mail werden von der Kern-Pruefung geprueft (nicht leer, Laenge, Zeichen, filter_var).
- * Telefon muss zusaetzlich gefuellt sein.
+ * Name, E-Mail und Telefon-Format werden von der Kern-Pruefung geprueft (nicht leer, Laenge, Zeichen, filter_var).
+ * Kontakt-Pflicht (E-06, Entscheidung 17.12.2026): mindestens E-Mail oder Telefon muss gefuellt sein.
  *
  * @param array<string,string> $werte
  * @return list<string>
@@ -118,8 +118,10 @@ function stammdaten_geaendert(array $werte, array $stand): array
 function stammdaten_pruefen(array $werte): array
 {
     $fehler = kern_vereinsdaten_pruefen($werte)['fehler'];
-    if (trim((string) ($werte['kontakt_telefon'] ?? '')) === '') {
-        $fehler[] = STAMMDATEN_MELDUNG_TELEFON_LEER;
+    $email = trim((string) ($werte['kontakt_email'] ?? ''));
+    $telefon = trim((string) ($werte['kontakt_telefon'] ?? ''));
+    if ($email === '' && $telefon === '') {
+        $fehler[] = STAMMDATEN_MELDUNG_KONTAKT_FEHLT;
     }
     return $fehler;
 }

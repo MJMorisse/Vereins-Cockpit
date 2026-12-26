@@ -52,7 +52,7 @@ pruefe('Formular: fehlender Stand wird leer dargestellt', str_contains($html, 'n
 $html = stammdaten_formular_html(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => ''], ['name' => 'A', 'kontakt_email' => null, 'kontakt_telefon' => null], 'T', ['Testmeldung <x>']);
 pruefe('Formular: Meldung wird escaped ausgegeben', str_contains($html, 'Testmeldung &lt;x&gt;'));
 
-$html = stammdaten_formular_html(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => ''], ['name' => 'A', 'kontakt_email' => null, 'kontakt_telefon' => null], 'T', [], ['name' => 'Neu', 'kontakt_email' => '', 'kontakt_telefon' => '1']);
+$html = stammdaten_formular_html(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => ''], ['name' => 'A', 'kontakt_email' => null, 'kontakt_telefon' => null], 'T', [], ['name' => 'Neu', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456']);
 pruefe('Formular: Erfolg zeigt gespeicherte Werte', str_contains($html, 'Name des Vereins: Neu') && str_contains($html, 'Kontakt-E-Mail: (leer)'));
 
 // --- Stand-Pflicht ---
@@ -68,7 +68,7 @@ pruefe('Leerer Stand: ok=false', $r['ok'] === false);
 pruefe('Leerer Stand: keine Konfliktmarkierung', !isset($r['konflikt']));
 pruefe('Leerer Stand: Meldung nennt den Stand', str_contains(implode(' ', $r['fehler']), 'Stand'));
 
-$r = kern_vereinsdaten_speichern(['name' => 'Neu', 'kontakt_email' => '', 'kontakt_telefon' => '1'], 'ci-test', ['name' => 'Alt']);
+$r = kern_vereinsdaten_speichern(['name' => 'Neu', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456'], 'ci-test', ['name' => 'Alt']);
 pruefe('Stand fuer geschriebenen Schluessel fehlt: ok=false', $r['ok'] === false);
 
 $meldung = STAMMDATEN_MELDUNG_STAND_FEHLT;
@@ -76,33 +76,36 @@ pruefe('Meldung bei fehlendem Stand verstaendlich (neu laden, nichts gespeichert
 
 // --- Validierung ---
 pruefe('Validierung: gueltige Angaben ohne Fehler', stammdaten_pruefen(['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456']) === []);
-pruefe('Validierung: Name leer', str_contains(implode(' ', stammdaten_pruefen(['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => '1'])), 'name darf nicht leer sein'));
-pruefe('Validierung: Name nur Leerzeichen', str_contains(implode(' ', stammdaten_pruefen(['name' => '   ', 'kontakt_email' => '', 'kontakt_telefon' => '1'])), 'name darf nicht leer sein'));
-pruefe('Validierung: Name mit spitzen Klammern', stammdaten_pruefen(['name' => 'A<b>', 'kontakt_email' => '', 'kontakt_telefon' => '1']) !== []);
-pruefe('Validierung: E-Mail ungueltig', str_contains(implode(' ', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'kaputt', 'kontakt_telefon' => '1'])), 'kontakt_email'));
-pruefe('Validierung: E-Mail ohne Domain ungueltig', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'a@', 'kontakt_telefon' => '1']) !== []);
-pruefe('Validierung: E-Mail leer ist nach Kern-Regel erlaubt', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '1']) === []);
-pruefe('Validierung: Telefon leer', in_array(STAMMDATEN_MELDUNG_TELEFON_LEER, stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '  ']), true));
+pruefe('Validierung: Name leer', str_contains(implode(' ', stammdaten_pruefen(['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456'])), 'name darf nicht leer sein'));
+pruefe('Validierung: Name nur Leerzeichen', str_contains(implode(' ', stammdaten_pruefen(['name' => '   ', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456'])), 'name darf nicht leer sein'));
+pruefe('Validierung: Name mit spitzen Klammern', stammdaten_pruefen(['name' => 'A<b>', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456']) !== []);
+pruefe('Validierung: E-Mail ungueltig', str_contains(implode(' ', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'kaputt', 'kontakt_telefon' => '0123 456'])), 'kontakt_email'));
+pruefe('Validierung: E-Mail ohne Domain ungueltig', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'a@', 'kontakt_telefon' => '0123 456']) !== []);
+pruefe('Validierung: E-Mail leer ist nach Kern-Regel erlaubt', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456']) === []);
+pruefe('Kontakt: nur E-Mail genuegt', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '']) === []);
+pruefe('Kontakt: nur Telefon genuegt', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456']) === []);
+pruefe('Kontakt: ohne E-Mail und Telefon Fehler', in_array(STAMMDATEN_MELDUNG_KONTAKT_FEHLT, stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '  ']), true));
+pruefe('Kontakt: Name fehlt und Kontakt fehlt: beides gemeldet', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => ''])) >= 2);
 pruefe('Validierung: Telefon mit Buchstaben', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => 'abc']) !== []);
 pruefe('Validierung: Telefon mit Sonderzeichen', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '+49 (0) 123/456-7']) === []);
 pruefe('Validierung: Telefon zu lang', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => str_repeat('1', 31)]) !== []);
-pruefe('Validierung: mehrere Fehler werden gesammelt', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => 'x', 'kontakt_telefon' => ''])) >= 3);
+pruefe('Validierung: mehrere Fehler werden gesammelt', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => 'x', 'kontakt_telefon' => ''])) >= 2);
 
 // Werte aus POST: fehlend oder kein Text wird zu ''
 $werte = stammdaten_werte_aus_post(['name' => ['x'], 'kontakt_email' => 'a@b.de']);
 pruefe('Werte aus POST: Array wird zu leer', $werte['name'] === '' && $werte['kontakt_email'] === 'a@b.de' && $werte['kontakt_telefon'] === '');
 
 // --- Aenderungserkennung (reine Logik) ---
-$basis = ['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'];
+$basis = ['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'];
 pruefe('Geaendert: keine Aenderung', stammdaten_geaendert($basis, $basis) === []);
-pruefe('Geaendert: Leerzeichen am Rand zaehlt nicht', stammdaten_geaendert(['name' => ' TSG ', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'], $basis) === []);
+pruefe('Geaendert: Leerzeichen am Rand zaehlt nicht', stammdaten_geaendert(['name' => ' TSG ', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'], $basis) === []);
 pruefe('Geaendert: nur Telefon', stammdaten_geaendert(['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '999'], $basis) === ['kontakt_telefon']);
-pruefe('Geaendert: null im Stand gilt als leer', stammdaten_geaendert(['name' => 'TSG', 'kontakt_email' => '', 'kontakt_telefon' => '0123'], ['name' => 'TSG', 'kontakt_email' => null, 'kontakt_telefon' => '0123']) === []);
+pruefe('Geaendert: null im Stand gilt als leer', stammdaten_geaendert(['name' => 'TSG', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456'], ['name' => 'TSG', 'kontakt_email' => null, 'kontakt_telefon' => '0123 456']) === []);
 
 // --- Ablauf nach dem Absenden (Attrappe statt Datenbank) ---
 $post = [
-    'stand_name' => 'TSG', 'stand_kontakt_email' => 'info@example.de', 'stand_kontakt_telefon' => '0123',
-    'name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123',
+    'stand_name' => 'TSG', 'stand_kontakt_email' => 'info@example.de', 'stand_kontakt_telefon' => '0123 456',
+    'name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456',
 ];
 
 $aufrufe = 0;
@@ -115,7 +118,7 @@ $z = stammdaten_post_verarbeiten($post, 'ci-test', $attrappe);
 pruefe('Unveraendert: Hinweis Keine Änderung', in_array(STAMMDATEN_MELDUNG_KEINE_AENDERUNG, $z['meldungen'], true) && str_contains(implode(' ', $z['meldungen']), 'Keine Änderung'));
 pruefe('Unveraendert: kein Speicherversuch', $aufrufe === 0);
 pruefe('Unveraendert: keine Erfolgsmeldung', !in_array(STAMMDATEN_MELDUNG_GESPEICHERT, $z['meldungen'], true) && $z['gespeichert'] === null);
-pruefe('Unveraendert: Stand und Werte bleiben', $z['stand'] === ['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'] && $z['werte']['name'] === 'TSG');
+pruefe('Unveraendert: Stand und Werte bleiben', $z['stand'] === ['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'] && $z['werte']['name'] === 'TSG');
 
 $z = stammdaten_post_verarbeiten(array_merge($post, ['name' => ' TSG ']), 'ci-test', $attrappe);
 pruefe('Unveraendert nur Leerzeichen: kein Speicherversuch', $aufrufe === 0 && in_array(STAMMDATEN_MELDUNG_KEINE_AENDERUNG, $z['meldungen'], true));
@@ -148,12 +151,12 @@ $konflikt = function (array $w, string $b, array $s): array {
         'ok' => false,
         'konflikt' => true,
         'fehler' => [KERN_VEREINSDATEN_KONFLIKT_MELDUNG],
-        'alt' => ['name' => 'Andere', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'],
+        'alt' => ['name' => 'Andere', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'],
     ];
 };
 $z = stammdaten_post_verarbeiten(array_merge($post, ['name' => 'Eigen']), 'ci-test', $konflikt);
 pruefe('Konflikt: eigene Eingabe bleibt', $z['werte'] !== null && $z['werte']['name'] === 'Eigen');
-pruefe('Konflikt: Stand auf aktuellen Wert gesetzt', $z['stand'] !== null && $z['stand']['name'] === 'Andere' && $z['stand']['kontakt_telefon'] === '0123');
+pruefe('Konflikt: Stand auf aktuellen Wert gesetzt', $z['stand'] !== null && $z['stand']['name'] === 'Andere' && $z['stand']['kontakt_telefon'] === '0123 456');
 pruefe('Konflikt: Konfliktmeldung enthalten', in_array(KERN_VEREINSDATEN_KONFLIKT_MELDUNG, $z['meldungen'], true));
 pruefe('Konflikt: Hinweis, dass die Eingabe bleibt', in_array(STAMMDATEN_HINWEIS_KONFLIKT, $z['meldungen'], true));
 pruefe('Konflikt: keine Erfolgsmeldung', $z['gespeichert'] === null && !in_array(STAMMDATEN_MELDUNG_GESPEICHERT, $z['meldungen'], true));
@@ -178,8 +181,8 @@ $a = kern_vereinsdaten_auswirkungen(['kontakt_telefon', 'kontakt_telefon']);
 pruefe('Auswirkung doppelte Eingabe: keine doppelte Stelle', count($a) === 1);
 
 // --- Auswirkungsanzeige: dauerhaft, geaenderte Felder markiert ---
-$stand3 = ['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'];
-$html = stammdaten_formular_html(['name' => 'Neu', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123'], $stand3, 'T', []);
+$stand3 = ['name' => 'TSG', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'];
+$html = stammdaten_formular_html(['name' => 'Neu', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '0123 456'], $stand3, 'T', []);
 pruefe('Auswirkung nur name: Kopfzeile markiert', str_contains($html, 'Name des Vereins – Startseite: Seitentitel und Kopfzeile <strong>(geändert)</strong>'));
 pruefe('Auswirkung nur name: E-Mail-Fusszeile nicht markiert', str_contains($html, 'Kontakt-E-Mail – Startseite: Fußzeile (E-Mail)</li>') && !str_contains($html, 'Kontakt-E-Mail – Startseite: Fußzeile (E-Mail) <strong>'));
 pruefe('Auswirkung nur name: Telefon-Fusszeile nicht markiert', !str_contains($html, 'Kontakt-Telefon – Startseite: Fußzeile (Telefon) <strong>'));
