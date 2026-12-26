@@ -144,7 +144,7 @@ modul_pruefe('Quelltext: index.php ruft die Kern-Funktion auf', str_contains($ad
 modul_pruefe('Quelltext: index.php ohne SQL und ohne PDO',
     preg_match('/\b(SELECT|INSERT|UPDATE|DELETE|REPLACE|TRUNCATE|DROP|ALTER|CREATE)\b|->prepare\(|->query\(|->exec\(|PDO/', $adminIndex) === 0);
 modul_pruefe('Quelltext: Kern-Funktion vorhanden',
-    str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv)'));
+    str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv, array $register = VC_MODUL_REGISTER): array'));
 modul_pruefe('Quelltext: Kern-Schreibweg ohne unbedingtes Ueberschreiben (kein ON DUPLICATE KEY UPDATE)', !str_contains($kernModul, 'ON DUPLICATE KEY UPDATE'));
 
 // Punkt 1 (Konzept Abschnitt 5, Punkt 5): Schreiben nur bei angezeigtem Zustand, sonst Meldung, kein stilles Ueberschreiben.
@@ -174,6 +174,26 @@ modul_pruefe('Auswirkung aktivieren: Menuepunkt erscheint, Seiten erreichbar, Ta
     str_contains(vc_modul_auswirkungstext(true), 'Der Menüpunkt erscheint')
     && str_contains(vc_modul_auswirkungstext(true), 'Seiten des Moduls sind erreichbar')
     && str_contains(vc_modul_auswirkungstext(true), 'Die Tabellen bleiben unverändert'));
+
+// M4-02 (E-25, E-26): Sperr-Hinweis, Protokoll, Rolle.
+$m402 = modul_bauen('hinweis', 'hinweis', 'hinweis.php', 'mod_hinweis_eintraege', 'hinweis_lesen');
+$m402['sperrhinweis'] = str_repeat('x', 201);
+modul_pruefe('Sperr-Hinweis zu lang wird abgelehnt', vc_modul_pruefen([$m402], $kern) !== []);
+$m402['sperrhinweis'] = ['kein Text'];
+modul_pruefe('Sperr-Hinweis kein Text wird abgelehnt', vc_modul_pruefen([$m402], $kern) !== []);
+$m402['sperrhinweis'] = 'Manuell gesperrt, bitte pruefen.';
+modul_pruefe('Sperr-Hinweis gueltig', vc_modul_pruefen([$m402], $kern) === []);
+$hinweisUebersicht = vc_modul_uebersicht([$m402], []);
+modul_pruefe('Uebersicht: Sperr-Hinweis wird mitgegeben', $hinweisUebersicht[0]['sperrhinweis'] === 'Manuell gesperrt, bitte pruefen.');
+modul_pruefe('Uebersicht: ohne Hinweis null', vc_modul_uebersicht([modul_bauen('ohne', 'ohne', 'ohne.php', 'mod_ohne_x', 'ohne_lesen')], [])[0]['sperrhinweis'] === null);
+modul_pruefe('Sperr-Hinweis sperrt den Schalter nicht (E-26): aktiv bleibt 200', vc_modul_zugriffscode([$m402], ['hinweis' => true], 'hinweis') === 200);
+modul_pruefe('Protokoll: Migration 0017 vorhanden', file_exists(__DIR__ . '/../db/migrations/0017_kern_module_protokoll.sql'));
+modul_pruefe('Protokoll: Rechte-Datei vorhanden (Eintrag, Betreiber fuehrt aus)', file_exists(__DIR__ . '/../deploy/rechte/2026-12-26_modul_protokoll.sql'));
+modul_pruefe('Protokoll: Schreibung in derselben Transaktion (beginTransaction, INSERT, commit)',
+    str_contains($kernModul, '$pdo->beginTransaction();') && str_contains($kernModul, 'INSERT INTO kern_module_protokoll') && str_contains($kernModul, '$pdo->commit();'));
+modul_pruefe('Protokoll: Rollback bei Fehler', str_contains($kernModul, '$pdo->rollBack();'));
+modul_pruefe('Rolle (E-26): Modulabschnitt nur mit Recht (Abschnitt und Schalter)', substr_count($adminIndex, "kern_recht_aktion_erlaubt('modul_schalten'") >= 3);
+modul_pruefe('Rolle (E-26): keine Rolle redakteur in web/kern/rechte.php', !str_contains((string) file_get_contents(__DIR__ . '/../web/kern/rechte.php'), 'redakteur'));
 
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
