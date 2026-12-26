@@ -37,6 +37,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) ==
             : ['ok' => false, 'text' => implode(' ', $ergebnis['fehler'])];
     }
 }
+// Sperr-Hinweis je Modul (M4-02, E-26): nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
+// vc_admin_post_text liefert null bei fehlendem oder zu langem Feld (Grenze 1024 Bytes); dann wird nichts geschrieben.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_sperrhinweis') {
+    $csrfOk = vc_admin_csrf_pruefen(
+        vc_admin_post_text('csrf_token', 200),
+        isset($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token']) ? $_SESSION['csrf_token'] : null
+    );
+    if (!$csrfOk) {
+        $modulMeldungen[] = ['ok' => false, 'text' => VC_ADMIN_MELDUNG_CSRF];
+    } else {
+        $kennung = vc_admin_post_text('modul', 40) ?? '';
+        $text = vc_admin_post_text('sperrhinweis', 1024);
+        if ($text === null) {
+            $modulMeldungen[] = ['ok' => false, 'text' => 'Der Sperr-Hinweis wurde nicht gespeichert: Die Eingabe fehlt oder ist zu lang (höchstens 255 Zeichen).'];
+        } else {
+            $ergebnis = vc_modul_sperrhinweis_setzen($kennung, $text, (string) $benutzer);
+            $modulMeldungen[] = $ergebnis['ok']
+                ? ['ok' => true, 'text' => $ergebnis['meldung']]
+                : ['ok' => false, 'text' => implode(' ', $ergebnis['fehler'])];
+        }
+    }
+}
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html>
@@ -130,10 +152,14 @@ foreach ($kacheln as $schluessel => $bezeichnung):
 <?php endforeach; ?>
 <?php
 $modulFrei = VC_MODUL_REGISTER === [] ? [] : vc_modul_freischaltungen_lesen();
-$modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
+$modulSperr = VC_MODUL_REGISTER === [] ? [] : vc_modul_sperrhinweise_lesen();
+$modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? [], $modulSperr ?? []);
 ?>
 <?php if ($modulFrei === null): ?>
 <p class="hinweis" role="status">Der Freischaltungsstand kann gerade nicht geladen werden. Module werden bis dahin als deaktiviert angezeigt.</p>
+<?php endif; ?>
+<?php if ($modulSperr === null): ?>
+<p class="hinweis" role="status">Die Sperr-Hinweise können gerade nicht geladen werden. Die Eingabefelder sind ausgeblendet.</p>
 <?php endif; ?>
 <?php if ($modulListe === []): ?>
 <p>Noch keine Module registriert.</p>
@@ -155,6 +181,16 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? []);
     <p class="auswirkung" id="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small><?= htmlspecialchars(vc_modul_auswirkungstext($neuAktiv === '1'), ENT_QUOTES, 'UTF-8') ?></small></p>
     <button type="submit" aria-describedby="auswirkung-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><?= $modul['aktiv'] ? 'Deaktivieren' : 'Aktivieren' ?></button>
   </form>
+  <?php if ($modulSperr !== null): ?>
+  <form method="post" action="index.php">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+    <input type="hidden" name="aktion" value="modul_sperrhinweis">
+    <input type="hidden" name="modul" value="<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>">
+    <label for="sperr-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>"><small>Sperr-Hinweis (optional, höchstens 255 Zeichen; leer = kein Hinweis)</small></label><br>
+    <input type="text" id="sperr-<?= htmlspecialchars($modul['id'], ENT_QUOTES, 'UTF-8') ?>" name="sperrhinweis" maxlength="255" value="<?= htmlspecialchars($modul['sperrhinweis'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+    <button type="submit">Sperr-Hinweis speichern</button>
+  </form>
+  <?php endif; ?>
   <?php endif; ?></li>
 <?php endforeach; ?>
 </ul>
