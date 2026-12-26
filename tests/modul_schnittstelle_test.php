@@ -146,6 +146,12 @@ modul_pruefe('Quelltext: index.php ohne SQL und ohne PDO',
 modul_pruefe('Quelltext: Kern-Funktion vorhanden',
     str_contains($kernModul, 'function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $angemeldet, bool $erwartetAktiv, array $register = VC_MODUL_REGISTER): array'));
 modul_pruefe('Quelltext: Kern-Schreibweg ohne unbedingtes Ueberschreiben (kein ON DUPLICATE KEY UPDATE)', !str_contains($kernModul, 'ON DUPLICATE KEY UPDATE'));
+// M4-02 (E-26): Registerfeld entfaellt, Laenge 255, Schreibweg mit Zeilensperre und Protokoll mit Text.
+modul_pruefe('Quelltext M4-02: kein Registerfeld sperrhinweis mehr', !str_contains($kernModul, "\$modul['sperrhinweis']"));
+modul_pruefe('Quelltext M4-02: Laenge 255 (VC_MODUL_SPERRHINWEIS_MAX) und kein 200-Zeichen-Limit', str_contains($kernModul, 'const VC_MODUL_SPERRHINWEIS_MAX = 255;') && !str_contains($kernModul, "'UTF-8') > 200"));
+modul_pruefe('Quelltext M4-02: Sperr-Hinweis-Schreibweg sperrt die Zeile (FOR UPDATE)', str_contains($kernModul, 'FOR UPDATE'));
+modul_pruefe('Quelltext M4-02: Protokoll mit alt_text und neu_text', str_contains($kernModul, 'zeitpunkt, alt_text, neu_text)'));
+modul_pruefe('Quelltext M4-02: Adminseite sendet aktion modul_sperrhinweis mit CSRF', str_contains($adminIndex, "'modul_sperrhinweis'") && str_contains($adminIndex, 'name="sperrhinweis"'));
 
 // Punkt 1 (Konzept Abschnitt 5, Punkt 5): Schreiben nur bei angezeigtem Zustand, sonst Meldung, kein stilles Ueberschreiben.
 modul_pruefe('Quelltext P1: Aktivieren nur bei angezeigtem Zustand 0',
@@ -177,14 +183,18 @@ modul_pruefe('Auswirkung aktivieren: Menuepunkt erscheint, Seiten erreichbar, Ta
 
 // M4-02 (E-25, E-26): Sperr-Hinweis, Protokoll, Rolle.
 $m402 = modul_bauen('hinweis', 'hinweis', 'hinweis.php', 'mod_hinweis_eintraege', 'hinweis_lesen');
-$m402['sperrhinweis'] = str_repeat('x', 201);
-modul_pruefe('Sperr-Hinweis zu lang wird abgelehnt', vc_modul_pruefen([$m402], $kern) !== []);
-$m402['sperrhinweis'] = ['kein Text'];
-modul_pruefe('Sperr-Hinweis kein Text wird abgelehnt', vc_modul_pruefen([$m402], $kern) !== []);
-$m402['sperrhinweis'] = 'Manuell gesperrt, bitte pruefen.';
-modul_pruefe('Sperr-Hinweis gueltig', vc_modul_pruefen([$m402], $kern) === []);
-$hinweisUebersicht = vc_modul_uebersicht([$m402], []);
-modul_pruefe('Uebersicht: Sperr-Hinweis wird mitgegeben', $hinweisUebersicht[0]['sperrhinweis'] === 'Manuell gesperrt, bitte pruefen.');
+// M4-02 (E-26): Das Registerfeld sperrhinweis entfaellt als Quelle. Es wird nicht geprueft und hat keine Wirkung.
+$altesFeld = $m402 + ['sperrhinweis' => str_repeat('x', 300)];
+modul_pruefe('Registerfeld sperrhinweis ohne Wirkung (keine Registerfehler)', vc_modul_pruefen([$altesFeld], $kern) === []);
+// Laenge 255 (VARCHAR(255)), gemessen in Zeichen.
+modul_pruefe('Sperr-Hinweis normalisieren: 255 Zeichen gueltig', vc_modul_sperrhinweis_normalisieren(str_repeat('x', 255)) === str_repeat('x', 255));
+modul_pruefe('Sperr-Hinweis normalisieren: 256 Zeichen wird abgelehnt', modul_wirft(static fn () => vc_modul_sperrhinweis_normalisieren(str_repeat('x', 256))));
+modul_pruefe('Sperr-Hinweis normalisieren: 255 Umlaute gueltig', vc_modul_sperrhinweis_normalisieren(str_repeat('ä', 255)) === str_repeat('ä', 255));
+modul_pruefe('Sperr-Hinweis normalisieren: Leerraum entfernt', vc_modul_sperrhinweis_normalisieren('  Text  ') === 'Text');
+modul_pruefe('Sperr-Hinweis normalisieren: leer ergibt null', vc_modul_sperrhinweis_normalisieren('   ') === null);
+$hinweisUebersicht = vc_modul_uebersicht([$m402], [], ['hinweis' => 'Manuell gesperrt, bitte pruefen.']);
+modul_pruefe('Uebersicht: Sperr-Hinweis aus der Quelle (Kennung => Text)', $hinweisUebersicht[0]['sperrhinweis'] === 'Manuell gesperrt, bitte pruefen.');
+modul_pruefe('Uebersicht: leerer Hinweis ergibt null', vc_modul_uebersicht([$m402], [], ['hinweis' => '  '])[0]['sperrhinweis'] === null);
 modul_pruefe('Uebersicht: ohne Hinweis null', vc_modul_uebersicht([modul_bauen('ohne', 'ohne', 'ohne.php', 'mod_ohne_x', 'ohne_lesen')], [])[0]['sperrhinweis'] === null);
 modul_pruefe('Sperr-Hinweis sperrt den Schalter nicht (E-26): aktiv bleibt 200', vc_modul_zugriffscode([$m402], ['hinweis' => true], 'hinweis') === 200);
 modul_pruefe('Protokoll: Migration 0017 vorhanden', file_exists(__DIR__ . '/../db/migrations/0017_kern_module_protokoll.sql'));
