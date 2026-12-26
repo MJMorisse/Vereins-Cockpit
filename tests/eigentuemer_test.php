@@ -69,6 +69,9 @@ const TABELLEN_EIGENTUEMER = [
     // M2-05 (Asana 1221371281872606), Konzept Abschnitt 9 (Entscheidung 23.12.2026, Modulschnittstelle): Kern.
     // Lesen ueber web/kern/module.php; Anlage nur per Migration 0013.
     'kern_module_freischaltung' => 'Kern',
+    // M4-02 (Asana 1221371415902091), Entscheidung E-25 (Aenderungsprotokoll der Modul-Freischaltung, docs/ENTSCHEIDUNGEN.md). Besitzer wie kern_module_freischaltung: Kern.
+    // Migration 0017. Schreibweg: web/kern/module.php, in derselben Transaktion wie die Aenderung.
+    'kern_module_protokoll' => 'Kern',
 ];
 
 // Ordner unter module/ -> Eigentuemer aus Abschnitt 4. Leer, solange kein Fachmodul im Repo liegt.
