@@ -10,7 +10,7 @@ if ($benutzer === null) {
     vc_admin_weiterleiten('login.php');
 }
 // M2-07, M4-02 (E-26): Die ganze Seite ist nur mit Recht modul_schalten (Rolle admin) erreichbar. Ohne Recht: 403 ohne Inhalt,
-// fuer GET und POST, vor jeder Verarbeitung (Konzept Abschnitt 5, Punkt 9).
+// fuer GET und POST, vor jeder Verarbeitung (Konzept Abschnitt 9, Eintrag "Rechteverhalten im Adminbereich", M2-07, 24.12.2026).
 if (!kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
     http_response_code(403);
     exit;
