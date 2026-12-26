@@ -189,7 +189,7 @@ $register = [[
 $ergebnisse = [];
 
 $ergebnisse[] = test_fall('Neuer Hinweis ohne Zeile: Zeile mit aktiv 0, Protokoll mit altem NULL und neuem Text', function () use ($pdo, $modul, $register): void {
-    $r = vc_modul_sperrhinweis_setzen($modul, 'Gesperrt bis Klärung', 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, 'Gesperrt bis Klärung', '', 'Testkonto', $register);
     pruefe($r['ok'] === true, 'Speichern fehlgeschlagen: ' . implode(' ', $r['fehler']));
     $z = test_zeile($pdo, $modul);
     pruefe($z !== null && (string) $z['aktiv'] === '0', 'Zeile fehlt oder ist nicht deaktiviert');
@@ -210,7 +210,7 @@ $ergebnisse[] = test_fall('Lesen liefert den Hinweis aus der Spalte', function (
 });
 
 $ergebnisse[] = test_fall('Textaenderung: Protokoll mit altem und neuem Text, Freischaltung unveraendert', function () use ($pdo, $modul, $register): void {
-    $r = vc_modul_sperrhinweis_setzen($modul, 'Neuer Text', 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, 'Neuer Text', 'Gesperrt bis Klärung', 'Testkonto', $register);
     pruefe($r['ok'] === true, 'Speichern fehlgeschlagen: ' . implode(' ', $r['fehler']));
     pruefe(test_zeile($pdo, $modul)['sperrhinweis'] === 'Neuer Text', 'Spalte nicht aktualisiert');
     $p = test_protokoll($pdo, $modul);
@@ -220,13 +220,13 @@ $ergebnisse[] = test_fall('Textaenderung: Protokoll mit altem und neuem Text, Fr
 });
 
 $ergebnisse[] = test_fall('Gleicher Text: keine Schreibung, keine Protokollzeile', function () use ($pdo, $modul, $register): void {
-    $r = vc_modul_sperrhinweis_setzen($modul, 'Neuer Text', 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, 'Neuer Text', 'Neuer Text', 'Testkonto', $register);
     pruefe($r['ok'] === true, 'Gleicher Text meldet Fehler');
     pruefe(count(test_protokoll($pdo, $modul)) === 2, 'Protokollzeile ohne Textaenderung angelegt');
 });
 
 $ergebnisse[] = test_fall('Leerer Text entfernt den Hinweis, Protokoll mit neu_text NULL', function () use ($pdo, $modul, $register): void {
-    $r = vc_modul_sperrhinweis_setzen($modul, '   ', 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, '   ', 'Neuer Text', 'Testkonto', $register);
     pruefe($r['ok'] === true, 'Entfernen fehlgeschlagen: ' . implode(' ', $r['fehler']));
     pruefe(test_zeile($pdo, $modul)['sperrhinweis'] === null, 'Spalte ist nach dem Leeren nicht NULL');
     $p = test_protokoll($pdo, $modul);
@@ -235,7 +235,7 @@ $ergebnisse[] = test_fall('Leerer Text entfernt den Hinweis, Protokoll mit neu_t
 });
 
 $ergebnisse[] = test_fall('Aktivieren aendert den Hinweis nicht (E-26), Protokoll des Schalters ohne Text', function () use ($pdo, $modul, $register): void {
-    $r = vc_modul_sperrhinweis_setzen($modul, 'Hinweis fuer Aktivierung', 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, 'Hinweis fuer Aktivierung', '', 'Testkonto', $register);
     pruefe($r['ok'] === true, 'Speichern fehlgeschlagen');
     $schalt = vc_modul_freischaltung_setzen($modul, true, 'Testkonto', false, $register);
     pruefe($schalt['ok'] === true, 'Aktivieren fehlgeschlagen: ' . implode(' ', $schalt['fehler']));
@@ -251,7 +251,7 @@ $ergebnisse[] = test_fall('Aktivieren aendert den Hinweis nicht (E-26), Protokol
 $ergebnisse[] = test_fall('Zu langer Text (256 Zeichen): keine Aenderung, keine Protokollzeile', function () use ($pdo, $modul, $register): void {
     $vorher = test_zeile($pdo, $modul);
     $anzahl = count(test_protokoll($pdo, $modul));
-    $r = vc_modul_sperrhinweis_setzen($modul, str_repeat('x', 256), 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, str_repeat('x', 256), 'Hinweis fuer Aktivierung', 'Testkonto', $register);
     pruefe($r['ok'] === false, 'Zu langer Text wurde gespeichert');
     pruefe(test_zeile($pdo, $modul) === $vorher, 'Zeile wurde trotz zu langem Text veraendert');
     pruefe(count(test_protokoll($pdo, $modul)) === $anzahl, 'Protokoll wurde trotz zu langem Text ergaenzt');
@@ -259,7 +259,7 @@ $ergebnisse[] = test_fall('Zu langer Text (256 Zeichen): keine Aenderung, keine 
 
 $ergebnisse[] = test_fall('Nicht registriertes Modul: keine Zeile, kein Protokoll', function () use ($pdo, $register): void {
     $fremd = 'fremd' . bin2hex(random_bytes(3));
-    $r = vc_modul_sperrhinweis_setzen($fremd, 'Text', 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($fremd, 'Text', '', 'Testkonto', $register);
     pruefe($r['ok'] === false, 'Nicht registriertes Modul wurde gespeichert');
     pruefe(test_zeile($pdo, $fremd) === null, 'Zeile fuer nicht registriertes Modul angelegt');
     pruefe(test_protokoll($pdo, $fremd) === [], 'Protokoll fuer nicht registriertes Modul angelegt');
@@ -267,7 +267,7 @@ $ergebnisse[] = test_fall('Nicht registriertes Modul: keine Zeile, kein Protokol
 
 $ergebnisse[] = test_fall('Ohne Anmeldung: keine Aenderung', function () use ($pdo, $modul, $register): void {
     $vorher = test_zeile($pdo, $modul);
-    $r = vc_modul_sperrhinweis_setzen($modul, 'Ohne Anmeldung', null, $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, 'Ohne Anmeldung', 'Hinweis fuer Aktivierung', null, $register);
     pruefe($r['ok'] === false, 'Ohne Anmeldung wurde gespeichert');
     pruefe(test_zeile($pdo, $modul) === $vorher, 'Zeile ohne Anmeldung veraendert');
 });
@@ -277,7 +277,7 @@ $ergebnisse[] = test_fall('Ohne Anmeldung: keine Aenderung', function () use ($p
 $ergebnisse[] = test_fall('Protokollschreibung schlaegt fehl: Rueckmeldung, Rollback, Hinweis unveraendert', function () use ($pdo, $modul, $register): void {
     $vorher = test_zeile($pdo, $modul);
     $anzahl = count(test_protokoll($pdo, $modul));
-    $r = vc_modul_sperrhinweis_setzen($modul, 'Wird nicht gespeichert', str_repeat('x', 200), $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, 'Wird nicht gespeichert', 'Hinweis fuer Aktivierung', str_repeat('x', 200), $register);
     pruefe($r['ok'] === false, 'Fehlgeschlagenes Protokoll wurde als gespeichert gemeldet');
     pruefe($r['fehler'] === ['Der Sperr-Hinweis konnte nicht gespeichert werden.'], 'Rueckmeldung bei Protokollfehler ist falsch');
     pruefe(test_zeile($pdo, $modul) === $vorher, 'Sperr-Hinweis wurde trotz Protokollfehler veraendert (Rollback fehlt)');
@@ -286,7 +286,7 @@ $ergebnisse[] = test_fall('Protokollschreibung schlaegt fehl: Rueckmeldung, Roll
 
 $ergebnisse[] = test_fall('Genau 255 Zeichen (Umlaute) werden gespeichert', function () use ($pdo, $modul, $register): void {
     $text = str_repeat('ö', 255);
-    $r = vc_modul_sperrhinweis_setzen($modul, $text, 'Testkonto', $register);
+    $r = vc_modul_sperrhinweis_setzen($modul, $text, 'Hinweis fuer Aktivierung', 'Testkonto', $register);
     pruefe($r['ok'] === true, 'Speichern von 255 Zeichen fehlgeschlagen: ' . implode(' ', $r['fehler']));
     $s = $pdo->prepare('SELECT CHAR_LENGTH(sperrhinweis) FROM kern_module_freischaltung WHERE modul = ?');
     $s->execute([$modul]);
