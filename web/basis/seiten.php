@@ -10,6 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/vorlage.php';
 require_once __DIR__ . '/../kern/aktuelles.php';
 require_once __DIR__ . '/../kern/seitentexte.php';
+require_once __DIR__ . '/../kern/mannschaften.php';
 
 /* Datum JJJJ-MM-TT als TT.MM.JJJJ. Unlesbare Werte werden maskiert unveraendert ausgegeben. */
 function seite_datum_de(string $iso): string
@@ -114,13 +115,14 @@ function seite_nicht_gefunden_html(): string
 /*
  * Startseite: Begruessung und die drei neuesten veroeffentlichten Aktuelles-Eintraege.
  * $aktuelles: null = Lesefehler (eigener Satz), [] = keine veroeffentlichten Eintraege.
+ * $mannschaften: null = Lesefehler, [] = keine aktiven Mannschaften (neutraler Hinweis). Standard [] fuer alte Aufrufe.
  */
-function seite_start_inhalt_html(?array $aktuelles): string
+function seite_start_inhalt_html(?array $aktuelles, ?array $mannschaften = []): string
 {
     $h = "<p class=\"intro\">Willkommen auf der Homepage Ihres Vereins.</p>\n"
         . "<div class=\"bereiche\">\n"
         . "<section class=\"bereich\"><h2>Termine</h2><p>folgt in Kürze</p></section>\n"
-        . "<section class=\"bereich\"><h2>Mannschaften</h2><p>folgt in Kürze</p></section>\n"
+        . "<section class=\"bereich\"><h2>Mannschaften</h2>\n" . seite_mannschaften_liste_html($mannschaften) . "</section>\n"
         . "<section class=\"bereich\"><h2>Aktuelles</h2>\n";
     if ($aktuelles === null) {
         $h .= "<p>Aktuelles kann derzeit nicht geladen werden.</p>\n";
@@ -135,4 +137,23 @@ function seite_start_inhalt_html(?array $aktuelles): string
         $h .= "</ul>\n";
     }
     return $h . "</section>\n</div>\n";
+}
+
+/*
+ * Mannschaften auf der Startseite (M4-05, Entscheidung E-28): nur Name, in der Reihenfolge der Liste.
+ * $mannschaften: null = Lesefehler (eigener Satz), [] = keine aktiven Mannschaften (neutraler Hinweis).
+ */
+function seite_mannschaften_liste_html(?array $mannschaften): string
+{
+    if ($mannschaften === null) {
+        return "<p>Die Mannschaften k\u{00f6}nnen derzeit nicht geladen werden.</p>\n";
+    }
+    if ($mannschaften === []) {
+        return "<p>Derzeit sind keine Mannschaften ver\u{00f6}ffentlicht.</p>\n";
+    }
+    $h = "<ul class=\"mannschaften-liste\">\n";
+    foreach ($mannschaften as $m) {
+        $h .= '<li>' . vc_e((string) $m['name']) . "</li>\n";
+    }
+    return $h . "</ul>\n";
 }
