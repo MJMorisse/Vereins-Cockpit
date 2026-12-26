@@ -225,7 +225,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-27 Setup-Assistent: Speichern, Logo, Vorschau (M4-03)
 - Datum: 25.12.2026
 - Frage: Wie speichert der Setup-Assistent, und wie wirkt er auf die öffentliche Seite?
-- Entscheidung: Jeder Schritt speichert über den Schreibweg seines Besitzers. Es gibt kein Abschluss-Flag und keinen Abbruch-Zustand. Die öffentliche Seite ändert sich nur durch gespeicherte Werte. Das Logo wird über den bestehenden Upload hochgeladen; erlaubte Formate nach Konzept Abschnitt 9 sind PNG, JPG und WebP, kein SVG. Die Vorschau erfolgt über die bestehende vorschau.php (E-16), nicht über die Datenbank.
+- Entscheidung: Jeder Schritt speichert über den Schreibweg seines Besitzers. Es gibt kein Abschluss-Flag und keinen Abbruch-Zustand. Die öffentliche Seite ändert sich nur durch gespeicherte Werte. Das Logo wird über den bestehenden Upload hochgeladen; erlaubte Formate nach Konzept Abschnitt 9 sind PNG, JPG und WebP, kein SVG. Die Vorschau erfolgt über die bestehende web/kern/gestaltung/vorschau.php (E-16), nicht über die Datenbank.
 - Begründung: Ein Abschluss-Flag oder ein Abbruch-Zustand würde einen zweiten Zustand neben den Daten schaffen. Die Daten bleiben bei ihren Besitzern (Konzept Abschnitt 2, Punkt 1).
 - Quelle: Konzept Abschnitt 9 (Logo-Upload, 15.12.2026); E-16.
 - Status: entschieden nach Empfehlung, 25.12.2026
