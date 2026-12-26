@@ -183,6 +183,30 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Verweis: E-20; Konzept Abschnitt 9, Eintrag vom 25.12.2026.
 - Status: entschieden nach Empfehlung, 25.12.2026
 
+### E-22 Schrift auf öffentlichen Seiten (M3-06)
+- Datum: 25.12.2026
+- Frage: Welche Schrift gilt auf den öffentlichen Seiten, und welcher Standardwert gilt?
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Standardwert ist der bisherige Stapel (Arial, Helvetica, sans-serif), damit das Aussehen unverändert bleibt. Designwerte dürfen nur Schriften aus der festen Liste wählen. Der Altwert `systemsans` fällt auf den Standard zurück (CssVariablen); er wird nicht mehr als eigener Stapel ausgegeben. Seit M3-06 ist `systemsans` nicht mehr wählbar (weder in `DesignWerte::SCHRIFTEN` noch in der Auswahl der Adminseite); gespeicherte Altwerte bleiben gültig und werden als Standard (Arial-Stapel) ausgegeben. Beim Lesen (dw_lesen) wird der Altwert systemsans auf arial abgebildet, damit Formular, Vorschau und Ausgabe uebereinstimmen (Korrektur PR #130). Der Stand-Vergleich beim Speichern (DesignSpeicher::vollstaendig) bildet den Datenbankwert ebenfalls auf arial ab, sonst meldet das Speichern einen falschen Konflikt.
+- Begründung: Das Aussehen bleibt beim Standardwert unverändert; Abweichungen nur durch bewusste Auswahl aus der Liste.
+- Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
+### E-23 Sekundärfarbe (M3-06)
+- Datum: 25.12.2026
+- Frage: Wie wirkt die Sekundärfarbe auf den öffentlichen Seiten?
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie hat auf den öffentlichen Seiten derzeit keine sichtbare Wirkung, weil keine Regel sie verwendet.
+- Begründung: Keine sichtbare Wirkung, weil keine Regel die Variable verwendet.
+- Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
+### E-24 Logo-Ausrichtung (M3-06)
+- Datum: 25.12.2026
+- Frage: Wie wirkt die Logo-Ausrichtung auf den öffentlichen Seiten, und welcher Standard gilt?
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Logo-Ausrichtung wirkt auf den Kopfbereich (links, Mitte, rechts). Standard ist links wie bisher.
+- Begründung: Der Standardwert entspricht dem bisherigen Aussehen.
+- Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
@@ -224,3 +248,4 @@ Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben
 - Begründung: Ausdrücklicher Auftrag des Projektinhabers; die Abhängigkeit zwischen M3-02, M3-03 und M3-04 bleibt sichtbar.
 - Status: entschieden durch Projektinhaber 25.12.2026
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026; Konzept Abschnitt 9, Eintrag vom 25.12.2026 (Ausnahme Branch-Basis, Stapel M3).
+

@@ -144,11 +144,15 @@ final class DesignSpeicher
         }
 
         $pruefung = DesignWerte::pruefe($eingabe);
+        // Schriften nur gegen DesignWerte::SCHRIFTEN (E-22). Altwerte wie systemsans werden hier abgelehnt.
+        foreach (self::schriftFehler($pruefung['werte']) as $schluessel) {
+            $pruefung['fehler'][$schluessel] = 'Wert ist nicht zulässig.';
+        }
         if ($pruefung['fehler'] !== []) {
             return self::ergebnis(false, false, [], self::fehlertexte($pruefung['fehler']));
         }
         $gesehenPruefung = DesignWerte::pruefe($gesehen);
-        if ($gesehenPruefung['fehler'] !== []) {
+        if ($gesehenPruefung['fehler'] !== [] || self::schriftFehler($gesehenPruefung['werte']) !== []) {
             return self::ergebnis(false, false, [], [self::STAND_MELDUNG]);
         }
 
@@ -166,8 +170,10 @@ final class DesignSpeicher
 
             $stmt = $this->pdo->prepare('SELECT schluessel, wert FROM vc_design_werte WHERE verein_id = ? FOR UPDATE');
             $stmt->execute([$vereinId]);
-            $db = self::vollstaendig($stmt->fetchAll(PDO::FETCH_ASSOC));
+            $zeilen = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $stmt->closeCursor();
+            $db = self::vollstaendig($zeilen);   // angezeigte Werte (Altwerte abgebildet), fuer den Stand-Schutz
+            $dbRoh = self::rohWerte($zeilen);    // Rohwerte, fuer das Protokoll (Konzept 5.4)
 
             if (self::konflikte($db, $gesehenVoll, $vomBenutzer) !== []) {
                 $this->pdo->rollBack();
@@ -189,7 +195,7 @@ final class DesignSpeicher
                     continue;
                 }
                 $upsert->execute([$vereinId, $schluessel, $wert]);
-                $protokoll->execute([$vereinId, $schluessel, $alt, $wert, $benutzer]);
+                $protokoll->execute([$vereinId, $schluessel, $dbRoh[$schluessel], $wert, $benutzer]);
                 $geaendert[] = $schluessel;
             }
 
@@ -214,7 +220,55 @@ final class DesignSpeicher
         foreach ($zeilen as $zeile) {
             $gespeichert[(string) $zeile['schluessel']] = (string) $zeile['wert'];
         }
+        $gespeichert = self::altwerteAbbilden($gespeichert);
         return DesignWerte::vervollstaendigen(DesignWerte::pruefe($gespeichert)['werte']);
+    }
+
+    /**
+     * Rohe Datenbankwerte ohne Abbildung (Konzept 5.4). Nur fuer das Protokoll, damit dort der gespeicherte Wert steht
+     * (z. B. systemsans). Fehlende Schluessel = Standardwerte.
+     * @param list<array<string, mixed>> $zeilen
+     * @return array<string, string>
+     */
+    private static function rohWerte(array $zeilen): array
+    {
+        $roh = [];
+        foreach ($zeilen as $zeile) {
+            $roh[(string) $zeile['schluessel']] = (string) $zeile['wert'];
+        }
+        return array_merge(DesignWerte::STANDARD, array_intersect_key($roh, DesignWerte::STANDARD));
+    }
+
+    /**
+     * Schluessel der Schriftfelder, deren Wert nicht in DesignWerte::SCHRIFTEN steht (E-22, Korrektur PR #130).
+     * @param array<string, string> $werte
+     * @return list<string>
+     */
+    private static function schriftFehler(array $werte): array
+    {
+        $fehler = [];
+        foreach (['schrift_ueberschrift', 'schrift_fliesstext'] as $schluessel) {
+            if (isset($werte[$schluessel]) && !array_key_exists($werte[$schluessel], DesignWerte::SCHRIFTEN)) {
+                $fehler[] = $schluessel;
+            }
+        }
+        return $fehler;
+    }
+
+    /**
+     * Altwert systemsans auf arial abbilden (E-22, Korrektur PR #130). Der Datenbankwert wird damit so behandelt
+     * wie der angezeigte Wert, sonst meldet der Stand-Vergleich einen falschen Konflikt.
+     * @param array<string, string> $werte
+     * @return array<string, string>
+     */
+    private static function altwerteAbbilden(array $werte): array
+    {
+        foreach (['schrift_ueberschrift', 'schrift_fliesstext'] as $schluessel) {
+            if (($werte[$schluessel] ?? null) === 'systemsans') {
+                $werte[$schluessel] = 'arial';
+            }
+        }
+        return $werte;
     }
 
     /**

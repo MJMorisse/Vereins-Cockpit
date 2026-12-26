@@ -108,6 +108,15 @@ foreach (DesignWerte::ABSTAENDE as $schluessel => $css) {
         str_contains(vc_designvorschau_html(['abstand' => $schluessel]), '--vc-abstand: ' . $css . ';'));
 }
 
+// 5a. Altwert systemsans (E-22): kein Listenwert mehr, wird auf den Arial-Stapel abgebildet.
+pruefe('Altwert systemsans ist kein Listenwert', !array_key_exists('systemsans', DesignWerte::SCHRIFTEN));
+pruefe('Altwert systemsans wird als Arial-Stapel ausgegeben (Fliesstext)',
+    str_contains(vc_designvorschau_html(['schrift_fliesstext' => 'systemsans']), '--vc-schrift-fliesstext: Arial, Helvetica, sans-serif;'));
+pruefe('Altwert systemsans wird als Arial-Stapel ausgegeben (Ueberschrift)',
+    str_contains(vc_designvorschau_html(['schrift_ueberschrift' => 'systemsans']), '--vc-schrift-ueberschrift: Arial, Helvetica, sans-serif;'));
+pruefe('Altwert systemsans wird nicht als eigener Stapel ausgegeben',
+    !str_contains(vc_designvorschau_html(['schrift_fliesstext' => 'systemsans']), 'system-ui'));
+
 // 6. Werte ausserhalb der Listen und freie Eingaben werden abgelehnt.
 pruefe('Schrift als URL wird abgelehnt', wird_abgelehnt(['schrift_ueberschrift' => 'https://fonts.example.org/x.css']));
 pruefe('Unbekannte Logo-Position wird abgelehnt', wird_abgelehnt(['logo_position' => 'oben']));

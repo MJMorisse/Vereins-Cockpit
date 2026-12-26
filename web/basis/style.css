@@ -9,17 +9,22 @@
   --farbe-hintergrund: var(--vc-farbe-hintergrund, #ffffff);
   --farbe-text: var(--vc-farbe-text, #1a1a1a);
   --farbe-akzent: var(--vc-farbe-primaer, #1f4e79);
+  /* Sekundaerfarbe (E-23): ohne Verwendung in den Regeln, daher ohne sichtbare Wirkung. */
+  --farbe-sekundaer: var(--vc-farbe-sekundaer, #6b7785);
   --farbe-kopf-hintergrund: #f2f2f2;
   --farbe-box-hintergrund: #f7f7f7;
   --farbe-rahmen: #6b6b6b;
   --farbe-fokus: #b35c00;
   --farbe-fuss-hintergrund: #1a1a1a;
   --farbe-fuss-text: #ffffff;
-  --schrift-basis: Arial, Helvetica, sans-serif;
+  --schrift-basis: var(--vc-schrift-fliesstext, Arial, Helvetica, sans-serif);
+  --schrift-ueberschrift: var(--vc-schrift-ueberschrift, Arial, Helvetica, sans-serif);
   --schrift-groesse: 1rem;
   --schrift-zeilenhoehe: 1.6;
   --abstand: var(--vc-abstand, 1rem);
   --breite-inhalt: 1080px;
+  /* Logo-Ausrichtung im Kopfbereich (E-24): flex-start = links (Standard). */
+  --logo-ausrichtung: var(--vc-logo-ausrichtung, flex-start);
 }
 
 * {
@@ -63,6 +68,7 @@ select:focus {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: var(--logo-ausrichtung);
   gap: var(--abstand);
   padding: var(--abstand) 1.5rem;
   background: var(--farbe-kopf-hintergrund);
@@ -131,12 +137,14 @@ select:focus {
 
 h1 {
   color: var(--farbe-akzent);
+  font-family: var(--schrift-ueberschrift);
   font-size: 1.75rem;
   margin-top: 0;
 }
 
 h2 {
   color: var(--farbe-akzent);
+  font-family: var(--schrift-ueberschrift);
   font-size: 1.25rem;
 }
 

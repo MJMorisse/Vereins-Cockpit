@@ -23,18 +23,24 @@ final class DesignWerte
         'farbe_akzent' => '#e0a100',
         'farbe_text' => '#1a1a1a',
         'farbe_hintergrund' => '#ffffff',
-        'schrift_ueberschrift' => 'systemsans',
-        'schrift_fliesstext' => 'systemsans',
+        // Schriften: 'arial' entspricht dem Stapel in web/basis/style.css (E-22, 25.12.2026).
+        'schrift_ueberschrift' => 'arial',
+        'schrift_fliesstext' => 'arial',
         'logo_position' => 'links',
         'abstand' => 'normal',
     ];
 
     /** Schriftauswahl: Schlüssel => CSS-Schriftstapel. Keine Webfonts, keine externen Quellen. */
     public const SCHRIFTEN = [
-        'systemsans' => 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
         'serif' => 'Georgia, "Times New Roman", serif',
         'arial' => 'Arial, Helvetica, sans-serif',
     ];
+
+    /**
+     * Altwerte fuer Schriften (E-22, 25.12.2026). Nur fuer die Gueltigkeit in pruefe(), nicht fuer Auswahl und Listen.
+     * Gespeicherte Altwerte bleiben gueltig; CssVariablen gibt sie als Standard aus.
+     */
+    private const ALTWERTE_SCHRIFTEN = ['systemsans'];
 
     /** Logo-Ausrichtung im Kopfbereich: Schlüssel => CSS-Wert. */
     public const LOGO_POSITIONEN = [
@@ -105,7 +111,7 @@ final class DesignWerte
             }
 
             $zulaessig = match ($name) {
-                'schrift_ueberschrift', 'schrift_fliesstext' => array_key_exists($wert, self::SCHRIFTEN),
+                'schrift_ueberschrift', 'schrift_fliesstext' => array_key_exists($wert, self::SCHRIFTEN) || in_array($wert, self::ALTWERTE_SCHRIFTEN, true),
                 'logo_position' => array_key_exists($wert, self::LOGO_POSITIONEN),
                 'abstand' => array_key_exists($wert, self::ABSTAENDE),
                 default => false,
