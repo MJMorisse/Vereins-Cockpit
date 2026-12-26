@@ -211,6 +211,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 25.12.2026
 - Frage: Wird die Freischaltung je Modul protokolliert?
 - Entscheidung: Ja. Das Änderungsprotokoll wird eingeführt. Jede Änderung einer Modul-Freischaltung hält Zeitpunkt, Admin (Benutzer), Modul sowie alten und neuen Wert fest, in derselben Transaktion wie die Änderung. Konzept Abschnitt 4 wird angepasst: Der Hinweis „kein Änderungsprotokoll“ für die Modul-Freischaltung entfällt.
+- Tabelle: kern_module_protokoll (Migration 0017, db/migrations/0017_kern_module_protokoll.sql; Entwurf auf umsetzung/m4-02-module, PR #133).
 - Begründung: Abschnitt 5, Punkt 4 des Konzepts verlangt, dass nachvollziehbar ist, wer wann was geändert hat. Die Freischaltung wirkt auf Navigation und Adminbereich.
 - Quelle: Konzept Abschnitt 4 (Zeile Freischaltung je Modul), Abschnitt 5, Punkt 4.
 - Status: entschieden nach Empfehlung, 25.12.2026
