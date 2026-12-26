@@ -13,6 +13,7 @@ declare(strict_types=1);
  * Dies ist die einzige Stelle mit SQL auf die Mannschafts-Tabellen. Adminseiten nutzen nur diese Funktionen.
  */
 require_once __DIR__ . '/personen.php';
+require_once __DIR__ . '/seitentexte.php';
 
 const KERN_MANNSCHAFTEN_MELDUNG_DUBLETTE = 'Eine Mannschaft mit diesem Namen gibt es schon.';
 const KERN_MANNSCHAFTEN_MELDUNG_SPEICHERN = 'Die Mannschaft konnte nicht gespeichert werden.';
@@ -401,6 +402,28 @@ function kern_mannschaften_protokoll_letzte(int $limit = 10): ?array
         return $stmt->fetchAll();
     } catch (Throwable $e) {
         error_log('VC Kern Mannschaften Protokoll Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/*
+ * Oeffentlich (M4-05, Entscheidung E-28): aktive Mannschaften fuer die oeffentlichen Seiten.
+ * Lesen ueber vc_web (web-db.env, nur SELECT auf kern_mannschaften). Ausgegeben werden nur Name und Aktiv-Flag,
+ * sortiert nach Name. Keine Personen, keine Kontaktdaten, keine Trainingszeiten, keine Zuordnungstabelle.
+ * Rueckgabe: Liste von ['name', 'aktiv'] ([] = keine aktiven Mannschaften) oder null (Lesefehler).
+ * $verbindung: nur fuer Tests (Attrappe statt Datenbank).
+ */
+function kern_mannschaften_liste_oeffentlich(?callable $verbindung = null): ?array
+{
+    try {
+        $pdo = kern_inhalte_pdo('web-db.env', $verbindung);
+        $zeilen = $pdo->query('SELECT name, aktiv FROM kern_mannschaften WHERE aktiv = 1 ORDER BY name, id')->fetchAll();
+        return array_map(static fn (array $z): array => [
+            'name' => (string) $z['name'],
+            'aktiv' => (int) $z['aktiv'] === 1,
+        ], $zeilen);
+    } catch (Throwable $e) {
+        error_log('VC Kern Mannschaften Oeffentlich: Lesefehler (Details nicht protokolliert).');
         return null;
     }
 }
