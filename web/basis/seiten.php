@@ -115,9 +115,10 @@ function seite_nicht_gefunden_html(): string
 /*
  * Startseite: Begruessung und die drei neuesten veroeffentlichten Aktuelles-Eintraege.
  * $aktuelles: null = Lesefehler (eigener Satz), [] = keine veroeffentlichten Eintraege.
- * $mannschaften: null = Lesefehler, [] = keine aktiven Mannschaften (neutraler Hinweis). Standard [] fuer alte Aufrufe.
+ * $mannschaften: null = Lesefehler oder nicht uebergeben (eigener Satz, keine Aussage ueber fehlende Mannschaften),
+ * [] = keine aktiven Mannschaften (neutraler Hinweis). Kein Standard [], damit ein fehlender Wert nicht wie ein leerer Bestand aussieht.
  */
-function seite_start_inhalt_html(?array $aktuelles, ?array $mannschaften = []): string
+function seite_start_inhalt_html(?array $aktuelles, ?array $mannschaften = null): string
 {
     $h = "<p class=\"intro\">Willkommen auf der Homepage Ihres Vereins.</p>\n"
         . "<div class=\"bereiche\">\n"
