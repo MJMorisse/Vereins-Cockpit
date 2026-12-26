@@ -82,11 +82,14 @@ pruefe('Validierung: Name mit spitzen Klammern', stammdaten_pruefen(['name' => '
 pruefe('Validierung: E-Mail ungueltig', str_contains(implode(' ', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'kaputt', 'kontakt_telefon' => '1'])), 'kontakt_email'));
 pruefe('Validierung: E-Mail ohne Domain ungueltig', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'a@', 'kontakt_telefon' => '1']) !== []);
 pruefe('Validierung: E-Mail leer ist nach Kern-Regel erlaubt', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '1']) === []);
-pruefe('Validierung: Telefon leer', in_array(STAMMDATEN_MELDUNG_TELEFON_LEER, stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '  ']), true));
+pruefe('Kontakt: nur E-Mail genuegt', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => 'info@example.de', 'kontakt_telefon' => '']) === []);
+pruefe('Kontakt: nur Telefon genuegt', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '0123 456']) === []);
+pruefe('Kontakt: ohne E-Mail und Telefon Fehler', in_array(STAMMDATEN_MELDUNG_KONTAKT_FEHLT, stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '  ']), true));
+pruefe('Kontakt: Name fehlt und Kontakt fehlt: beides gemeldet', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => '', 'kontakt_telefon' => ''])) >= 2);
 pruefe('Validierung: Telefon mit Buchstaben', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => 'abc']) !== []);
 pruefe('Validierung: Telefon mit Sonderzeichen', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '+49 (0) 123/456-7']) === []);
 pruefe('Validierung: Telefon zu lang', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => str_repeat('1', 31)]) !== []);
-pruefe('Validierung: mehrere Fehler werden gesammelt', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => 'x', 'kontakt_telefon' => ''])) >= 3);
+pruefe('Validierung: mehrere Fehler werden gesammelt', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => 'x', 'kontakt_telefon' => ''])) >= 2);
 
 // Werte aus POST: fehlend oder kein Text wird zu ''
 $werte = stammdaten_werte_aus_post(['name' => ['x'], 'kontakt_email' => 'a@b.de']);
