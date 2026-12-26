@@ -293,6 +293,26 @@ $ergebnisse[] = test_fall('Genau 255 Zeichen (Umlaute) werden gespeichert', func
     pruefe((int) $s->fetchColumn() === 255, 'Spalte speichert nicht 255 Zeichen');
 });
 
+$ergebnisse[] = test_fall('Stand-Konflikt: veralteter gesehener Hinweis wird abgelehnt, nichts geschrieben', function () use ($pdo, $modul, $register): void {
+    // Hinweis auf den Ausgangswert setzen, Seite oeffnen: der gesehene Stand ist der Ausgangswert.
+    $ausgang = (string) (test_zeile($pdo, $modul)['sperrhinweis'] ?? '');
+    $vorbereitung = vc_modul_sperrhinweis_setzen($modul, 'Konflikt Ausgang', $ausgang, 'Testkonto', $register);
+    pruefe($vorbereitung['ok'] === true, 'Vorbereitung fehlgeschlagen: ' . implode(' ', $vorbereitung['fehler']));
+    $gesehen = 'Konflikt Ausgang';
+    // Ein anderer Benutzer speichert zuerst einen neuen Text (mit dem richtigen gesehenen Stand).
+    $anderer = vc_modul_sperrhinweis_setzen($modul, 'Anderer Stand', $gesehen, 'Anderer Testnutzer', $register);
+    pruefe($anderer['ok'] === true, 'Anderer Benutzer konnte nicht speichern: ' . implode(' ', $anderer['fehler']));
+    $vorher = test_zeile($pdo, $modul);
+    $anzahl = count(test_protokoll($pdo, $modul));
+    // Veralteter Stand: der Benutzer hat noch "Konflikt Ausgang" gesehen und will "Mein Text" speichern.
+    $r = vc_modul_sperrhinweis_setzen($modul, 'Mein Text', $gesehen, 'Testkonto', $register);
+    pruefe($r['ok'] === false, 'Veralteter Stand wurde gespeichert');
+    pruefe($r['fehler'] === ['Der Stand wurde inzwischen geändert.'], 'Konfliktmeldung ist nicht die vorgesehene Meldung');
+    pruefe(test_zeile($pdo, $modul) === $vorher, 'Bei Konflikt wurde der Sperr-Hinweis veraendert');
+    pruefe(test_zeile($pdo, $modul)['sperrhinweis'] === 'Anderer Stand', 'Der Hinweis des anderen Benutzers wurde ueberschrieben');
+    pruefe(count(test_protokoll($pdo, $modul)) === $anzahl, 'Bei Konflikt wurde eine Protokollzeile geschrieben');
+});
+
 // ---------- Zusammenfassung ----------
 
 $gesamt = count($ergebnisse);
