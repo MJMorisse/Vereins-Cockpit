@@ -207,6 +207,46 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
 
+### E-25 Modul-Freischaltung: Änderungsprotokoll (M4-02)
+- Datum: 25.12.2026
+- Frage: Wird die Freischaltung je Modul protokolliert?
+- Entscheidung: Ja. Das Änderungsprotokoll wird eingeführt. Jede Änderung einer Modul-Freischaltung hält Zeitpunkt, Admin (Benutzer), Modul sowie alten und neuen Wert fest, in derselben Transaktion wie die Änderung. Konzept Abschnitt 4 wird angepasst: Der Hinweis „kein Änderungsprotokoll“ für die Modul-Freischaltung entfällt.
+- Begründung: Abschnitt 5, Punkt 4 des Konzepts verlangt, dass nachvollziehbar ist, wer wann was geändert hat. Die Freischaltung wirkt auf Navigation und Adminbereich.
+- Quelle: Konzept Abschnitt 4 (Zeile Freischaltung je Modul), Abschnitt 5, Punkt 4.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
+### E-26 Tarif-Sperre nicht in M4-02; Rolle Redakteur entfällt (M4-02)
+- Datum: 25.12.2026
+- Frage: Gehört die Tarif-Sperre zu M4-02, und wer hat Zugriff auf die Modulfreischaltung?
+- Entscheidung: Die Tarif-Sperre gehört nicht zu M4-02. Stattdessen gibt es einen manuellen Sperr-Hinweis am Modul. Die Tarif-Logik bleibt bei M6 (Verkauf und Automatisierung) als Querverweis. Die Rolle Redakteur wird gestrichen; nur der Admin hat Zugriff. Nicht angemeldete Nutzer erhalten 403.
+- Begründung: Die Tarif-Logik gehört zum Verkauf (M6). M4-02 braucht nur den manuellen Hinweis am Modul.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
+### E-27 Setup-Assistent: Speichern, Logo, Vorschau (M4-03)
+- Datum: 25.12.2026
+- Frage: Wie speichert der Setup-Assistent, und wie wirkt er auf die öffentliche Seite?
+- Entscheidung: Jeder Schritt speichert über den Schreibweg seines Besitzers. Es gibt kein Abschluss-Flag und keinen Abbruch-Zustand. Die öffentliche Seite ändert sich nur durch gespeicherte Werte. Das Logo wird über den bestehenden Upload hochgeladen; erlaubte Formate nach Konzept Abschnitt 9 sind PNG, JPG und WebP, kein SVG. Die Vorschau erfolgt über die bestehende vorschau.php (E-16), nicht über die Datenbank.
+- Begründung: Ein Abschluss-Flag oder ein Abbruch-Zustand würde einen zweiten Zustand neben den Daten schaffen. Die Daten bleiben bei ihren Besitzern (Konzept Abschnitt 2, Punkt 1).
+- Quelle: Konzept Abschnitt 9 (Logo-Upload, 15.12.2026); E-16.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
+### E-28 Mannschaften auf den öffentlichen Seiten (M4-05)
+- Datum: 25.12.2026
+- Frage: Welche Angaben zu Mannschaften sind öffentlich, und wie werden sie gelesen?
+- Entscheidung: Öffentlich sind nur Mannschaftsname, Reihenfolge und Aktiv-Flag. Keine Personen und keine Kontaktdaten. Lesen nur über `web/kern/mannschaften.php`. Die Lese-Verbindung `vc_web` bekommt SELECT nur auf `kern_mannschaften`, nicht auf die Zuordnungstabelle `kern_mannschaften_personen`. Trainingszeiten gehören nicht zu M4-05.
+- Begründung: Der Schreibweg und der Lesezugriff bleiben beim Besitzer Kern (Konzept Abschnitt 4). Personen und Kontaktdaten sind nur für angemeldete Administratoren sichtbar (Freigabe vom 23.12.2026).
+- Quelle: Konzept Abschnitt 4 (Zeilen Mannschaft und Zuordnung Person zu Mannschaft); Abschnitt 9, Sichtregel Personen-Kontaktdaten.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
+### E-29 Restpunkt Protokollanzeige Seitentexte (M4-01)
+- Datum: 25.12.2026
+- Frage: Bleibt der Restpunkt „Protokollanzeige für Seitentexte“ in M4-01 offen?
+- Entscheidung: Der Restpunkt entfällt. Das Dashboard deckt die Seitentexte ab.
+- Vorab-Prüfung: Im Stand `staging` (Datei `web/admin/dashboard_lib.php`) liest `vc_dashboard_daten()` die Seitentexte-Protokolle über `kern_seitentexte_protokoll_letzte()` und zeigt sie im Bereich „Seitentexte“ an (Feld, Zeitpunkt, Benutzer). Ein eigener Punkt ist daher nicht nötig.
+- Voraussetzung: Das SELECT-Recht für `vc_admin` auf `kern_seitentexte_protokoll` muss vergeben sein (Betreiber, `deploy/rechte/2026-12-23_dashboard_protokoll_lesen.sql`). Diesen Stand auf der Datenbank prüft der Agent nicht.
+- Akzeptanzkriterien: Die Vorschlags-Akzeptanzkriterien von M4-02, M4-03 und M4-05 gelten in der Fassung nach E-25 bis E-29.
+- Status: entschieden nach Empfehlung, 25.12.2026
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
