@@ -171,6 +171,32 @@ pruefe('Adminseite nutzt die Kern-Schnittstelle', str_contains($seite, 'designwe
 pruefe('Adminseite prueft Anmeldung und CSRF', str_contains($seite, 'vc_admin_angemeldet()') && str_contains($seite, 'vc_admin_csrf_pruefen('));
 pruefe('Adminseite hat keinen direkten SQL-Zugriff und keine Tabellennamen (Kontrastanzeige und Warnungen sind erlaubt, E-17)', stripos($seite, 'vc_design_werte') === false && stripos($seite, 'kern_design_werte_protokoll') === false && preg_match('/(\bmysqli\b|\bPDO\b|->query\(|->prepare\(|->exec\(|mysql_query)/i', $seite) === 0);
 
+// 22. Altwert systemsans als Eingabe wird abgelehnt, nichts wird geschrieben (E-22, Korrektur PR #130).
+$altEingabe = $standard;
+$altEingabe['schrift_fliesstext'] = 'systemsans';
+$e = $speicher->speichere(1, $altEingabe, $standard, 'Test');
+pruefe('systemsans als Eingabe (Fliesstext) wird abgelehnt, nichts geschrieben', $e['ok'] === false && $e['konflikt'] === false && $e['fehler'] !== [] && $e['geaendert'] === []);
+$altEingabe['schrift_ueberschrift'] = 'systemsans';
+$e = $speicher->speichere(1, $altEingabe, $standard, 'Test');
+pruefe('systemsans als Eingabe (Ueberschrift) wird abgelehnt', $e['ok'] === false && $e['fehler'] !== []);
+
+// 23. Altwert systemsans als gesehener Stand wird abgewiesen.
+$altGesehen = $standard;
+$altGesehen['schrift_fliesstext'] = 'systemsans';
+$e = $speicher->speichere(1, $standard, $altGesehen, 'Test');
+pruefe('systemsans als gesehener Stand wird abgewiesen', $e['ok'] === false && $e['fehler'] === [DesignSpeicher::STAND_MELDUNG]);
+
+// 24. Schriftpruefung in speichere(): nur Werte aus DesignWerte::SCHRIFTEN.
+$schriftFehler = new ReflectionMethod(DesignSpeicher::class, 'schriftFehler');
+pruefe('schriftFehler meldet nur systemsans', $schriftFehler->invoke(null, ['schrift_fliesstext' => 'systemsans', 'schrift_ueberschrift' => 'serif']) === ['schrift_fliesstext']);
+pruefe('schriftFehler: erlaubte Schriften ergeben keine Meldung', $schriftFehler->invoke(null, ['schrift_fliesstext' => 'serif', 'schrift_ueberschrift' => 'arial']) === []);
+
+// 25. Protokoll (Konzept 5.4): rohe Datenbankwerte bleiben erhalten, fehlende Schluessel = Standard.
+$rohWerte = new ReflectionMethod(DesignSpeicher::class, 'rohWerte');
+$roh = $rohWerte->invoke(null, [['schluessel' => 'schrift_fliesstext', 'wert' => 'systemsans']]);
+pruefe('rohWerte behaelt systemsans fuer das Protokoll', $roh['schrift_fliesstext'] === 'systemsans');
+pruefe('rohWerte ergaenzt fehlende Schluessel um Standardwerte', $roh['farbe_primaer'] === '#1f4e79' && count($roh) === 9);
+
 if ($fehlgeschlagen !== []) {
     echo 'FEHLGESCHLAGEN (' . count($fehlgeschlagen) . ' von ' . $anzahl . ')' . PHP_EOL;
     foreach ($fehlgeschlagen as $name) {
