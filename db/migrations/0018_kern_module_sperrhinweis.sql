@@ -4,6 +4,6 @@
 -- Aenderungsprotokoll (E-25): alt_text und neu_text in kern_module_protokoll, gefuellt nur bei Textaenderung.
 -- Rechte: deploy/rechte/2026-12-26_modul_protokoll.sql wird nicht geaendert und deckt die neue Spalte
 -- sperrhinweis nicht ab (dort nur INSERT auf kern_module_protokoll). Betreiber prueft SELECT/UPDATE per SHOW GRANTS.
--- Ruecknahme (manuell, nur durch den Betreiber): Spalten entfernen. Diese Migration enthaelt kein DROP.
+-- Rueckname (manuell, nur durch den Betreiber): Spalten wieder entfernen.
 ALTER TABLE kern_module_freischaltung ADD COLUMN sperrhinweis VARCHAR(255) NULL;
 ALTER TABLE kern_module_protokoll ADD COLUMN alt_text VARCHAR(255) NULL, ADD COLUMN neu_text VARCHAR(255) NULL;
