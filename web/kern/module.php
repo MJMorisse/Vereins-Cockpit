@@ -8,6 +8,7 @@ declare(strict_types=1);
  * und Adminbereich (web/admin/index.php) lesen das Register.
  * Freischaltung pro Modul fuer den ganzen Verein: Tabelle kern_module_freischaltung (db/migrations/0013), eine Zeile je Modul.
  * Aenderungsprotokoll je Aenderung (E-25, docs/ENTSCHEIDUNGEN.md): kern_module_protokoll (db/migrations/0017), in derselben Transaktion.
+ * Sperr-Hinweis je Modul (E-26, M4-02): Spalte kern_module_freischaltung.sperrhinweis (db/migrations/0018) ist die einzige Quelle.
  * Fehlende Zeile oder Lesefehler bedeuten: deaktiviert. Rechte pro Konto folgen mit M2-06 und M2-07.
  * Tabellen eines Moduls tragen das Praefix mod_<Kennung>_ und bleiben bei Deaktivierung bestehen.
  * Alle Funktionen ausser vc_modul_freischaltungen_lesen() und vc_modul_freischaltung_setzen() sind rein: keine Datenbank, keine Ausgabe.
@@ -33,6 +34,14 @@ const VC_MODUL_SQL_ANLEGEN = 'INSERT INTO kern_module_freischaltung (modul, akti
 const VC_MODUL_SQL_PROTOKOLL = 'INSERT INTO kern_module_protokoll (modul, alter_wert, neuer_wert, benutzer, zeitpunkt) VALUES (?, ?, ?, ?, NOW())';
 /* Meldung bei abweichendem Zustand. Kein stilles Ueberschreiben. */
 const VC_MODUL_STAND_MELDUNG = 'Der Zustand wurde inzwischen geändert, bitte Seite neu laden.';
+/* Sperr-Hinweis je Modul (E-26, M4-02): hoechstens 255 Zeichen (VARCHAR(255)). Quelle ist allein die Spalte, nicht das Register. */
+const VC_MODUL_SPERRHINWEIS_MAX = 255;
+const VC_MODUL_SQL_SPERRHINWEIS_LESEN = 'SELECT sperrhinweis, aktiv FROM kern_module_freischaltung WHERE modul = ? FOR UPDATE';
+const VC_MODUL_SQL_SPERRHINWEIS_SETZEN = 'UPDATE kern_module_freischaltung SET sperrhinweis = ? WHERE modul = ?';
+const VC_MODUL_SQL_SPERRHINWEIS_ANLEGEN = 'INSERT INTO kern_module_freischaltung (modul, aktiv, sperrhinweis) VALUES (?, 0, ?)';
+/* Protokollzeile bei Textaenderung (E-25): alter_wert/neuer_wert = Freischaltung unveraendert; alt_text/neu_text = Text (NULL = kein Text). */
+const VC_MODUL_SQL_PROTOKOLL_TEXT = 'INSERT INTO kern_module_protokoll (modul, alter_wert, neuer_wert, benutzer, zeitpunkt, alt_text, neu_text) VALUES (?, ?, ?, ?, NOW(), ?, ?)';
+const VC_MODUL_SQL_SPERRHINWEISE_LESEN = 'SELECT modul, sperrhinweis FROM kern_module_freischaltung';
 
 /*
  * Prueft das Register. $kernMenue: VC_MENUE des Kerns (dessen Menue-IDs und Ziele sind reserviert).
@@ -77,11 +86,7 @@ function vc_modul_pruefen(array $register, array $kernMenue): array
             $fehler[] = $bez . ': Name fehlt oder ist laenger als 100 Zeichen.';
         }
 
-        // Sperr-Hinweis (E-26): manuell, optional, nur Text. Hat keine Wirkung auf die Freischaltung.
-        $sperr = $modul['sperrhinweis'] ?? null;
-        if ($sperr !== null && (!is_string($sperr) || mb_strlen($sperr, 'UTF-8') > 200)) {
-            $fehler[] = $bez . ': Sperr-Hinweis ist kein Text oder laenger als 200 Zeichen.';
-        }
+        // Sperr-Hinweis ist kein Registerfeld (M4-02): Quelle ist die Spalte kern_module_freischaltung.sperrhinweis.
         $menue = is_array($modul['menue'] ?? null) ? $modul['menue'] : [];
         foreach ($menue as $m) {
             $mid = is_array($m) ? ($m['id'] ?? null) : null;
@@ -212,15 +217,15 @@ function vc_menue_eintraege(array $kernMenue, array $register, array $freigescha
     return $liste;
 }
 
-/* Uebersicht fuer den Adminbereich (nur lesen): Kennung, Name, aktiv ja/nein. */
-function vc_modul_uebersicht(array $register, array $freigeschaltet): array
+/* Uebersicht fuer den Adminbereich (nur lesen): Kennung, Name, aktiv ja/nein, Sperr-Hinweis (aus der Datenbank, Kennung => Text). */
+function vc_modul_uebersicht(array $register, array $freigeschaltet, array $sperrhinweise = []): array
 {
     $ausgabe = [];
     foreach ($register as $modul) {
         if (!is_array($modul) || !is_string($modul['id'] ?? null)) {
             continue;
         }
-        $sperr = $modul['sperrhinweis'] ?? null;
+        $sperr = $sperrhinweise[$modul['id']] ?? null;
         $ausgabe[] = [
             'id' => $modul['id'],
             'name' => is_string($modul['name'] ?? null) ? $modul['name'] : $modul['id'],
@@ -312,6 +317,105 @@ function vc_modul_freischaltung_setzen(string $modul, bool $aktiv, ?string $ange
     }
     $name = is_string($eintrag['name'] ?? null) ? $eintrag['name'] : $modul;
     return ['ok' => true, 'fehler' => [], 'meldung' => $name . ($aktiv ? ' wurde freigeschaltet.' : ' wurde deaktiviert.')];
+}
+
+/*
+ * Normalisiert den Sperr-Hinweis: Leerraum am Rand entfernt, leer = null (kein Hinweis).
+ * Wirft InvalidArgumentException bei mehr als VC_MODUL_SPERRHINWEIS_MAX Zeichen (M4-02).
+ */
+function vc_modul_sperrhinweis_normalisieren(string $text): ?string
+{
+    $ergebnis = trim($text);
+    if ($ergebnis === '') {
+        return null;
+    }
+    if (mb_strlen($ergebnis, 'UTF-8') > VC_MODUL_SPERRHINWEIS_MAX) {
+        throw new InvalidArgumentException('Der Sperr-Hinweis darf höchstens ' . VC_MODUL_SPERRHINWEIS_MAX . ' Zeichen lang sein.');
+    }
+    return $ergebnis;
+}
+
+/*
+ * Setzt den Sperr-Hinweis eines registrierten Moduls (M4-02, E-26: nur manueller Text, ohne Wirkung auf die Freischaltung).
+ * Quelle ist allein die Spalte kern_module_freischaltung.sperrhinweis. Ohne Zeile wird sie mit aktiv = 0 angelegt
+ * (fehlende Zeile = deaktiviert). Ohne Textaenderung: keine Schreibung und keine Protokollzeile.
+ * Protokoll (E-25) in derselben Transaktion: alt_text/neu_text = Text; alter_wert/neuer_wert = Freischaltung unveraendert
+ * (alter_wert NULL bei neu angelegter Zeile, neuer_wert dann 0).
+ * Rueckgabe wie vc_modul_freischaltung_setzen(). Keine Werte in Meldungen oder im Fehlerprotokoll.
+ */
+function vc_modul_sperrhinweis_setzen(string $modul, string $text, ?string $angemeldet, array $register = VC_MODUL_REGISTER): array
+{
+    if ($angemeldet === null || trim($angemeldet) === '') {
+        return ['ok' => false, 'fehler' => ['Die Anmeldung fehlt: Der Sperr-Hinweis wurde nicht geändert.'], 'meldung' => ''];
+    }
+    $eintrag = vc_modul_finden($register, $modul);
+    if ($eintrag === null) {
+        return ['ok' => false, 'fehler' => ['Das Modul ist nicht registriert.'], 'meldung' => ''];
+    }
+    try {
+        $neu = vc_modul_sperrhinweis_normalisieren($text);
+    } catch (InvalidArgumentException $e) {
+        return ['ok' => false, 'fehler' => ['Der Sperr-Hinweis ist zu lang (höchstens 255 Zeichen). Er wurde nicht geändert.'], 'meldung' => ''];
+    }
+    try {
+        $pdo = kern_benutzer_pdo(null);
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare(VC_MODUL_SQL_SPERRHINWEIS_LESEN);
+            $stmt->execute([$modul]);
+            $zeile = $stmt->fetch();
+            $vorhanden = $zeile !== false;
+            $alt = ($vorhanden && $zeile['sperrhinweis'] !== null) ? (string) $zeile['sperrhinweis'] : null;
+            $aktiv = $vorhanden ? (int) $zeile['aktiv'] : 0;
+            if ($alt === $neu) {
+                $pdo->rollBack();
+                return ['ok' => true, 'fehler' => [], 'meldung' => 'Der Sperr-Hinweis ist unverändert.'];
+            }
+            if ($vorhanden) {
+                $stmt = $pdo->prepare(VC_MODUL_SQL_SPERRHINWEIS_SETZEN);
+                $stmt->execute([$neu, $modul]);
+                $alterWert = $aktiv;
+            } else {
+                $stmt = $pdo->prepare(VC_MODUL_SQL_SPERRHINWEIS_ANLEGEN);
+                $stmt->execute([$modul, $neu]);
+                $alterWert = null;
+            }
+            // Protokoll (E-25): dieselbe Transaktion wie die Aenderung.
+            $stmt = $pdo->prepare(VC_MODUL_SQL_PROTOKOLL_TEXT);
+            $stmt->execute([$modul, $alterWert, $aktiv, $angemeldet, $alt, $neu]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    } catch (Throwable $e) {
+        error_log('VC Kern Modul: Schreibfehler des Sperr-Hinweises (Details nicht protokolliert).');
+        return ['ok' => false, 'fehler' => ['Der Sperr-Hinweis konnte nicht gespeichert werden.'], 'meldung' => ''];
+    }
+    $name = is_string($eintrag['name'] ?? null) ? $eintrag['name'] : $modul;
+    return ['ok' => true, 'fehler' => [], 'meldung' => $name . ($neu === null ? ': Sperr-Hinweis entfernt.' : ': Sperr-Hinweis gespeichert.')];
+}
+
+/*
+ * Liest die Sperr-Hinweise je Modul als [Kennung => ?string] (nur SELECT, Verbindung vc_web wie vc_modul_freischaltungen_lesen).
+ * Rueckgabe null bei Lesefehler. $verbindung: nur fuer Tests (Attrappe).
+ */
+function vc_modul_sperrhinweise_lesen(?callable $verbindung = null): ?array
+{
+    try {
+        $pdo = $verbindung !== null ? $verbindung('web-db.env') : _vc_modul_lese_verbindung();
+        $zeilen = $pdo->query(VC_MODUL_SQL_SPERRHINWEISE_LESEN)->fetchAll();
+    } catch (Throwable $e) {
+        error_log('VC Kern Modul: Lesefehler der Sperr-Hinweise (Details nicht protokolliert).');
+        return null;
+    }
+    $ergebnis = [];
+    foreach ($zeilen as $zeile) {
+        $ergebnis[(string) $zeile['modul']] = $zeile['sperrhinweis'] === null ? null : (string) $zeile['sperrhinweis'];
+    }
+    return $ergebnis;
 }
 
 /*
