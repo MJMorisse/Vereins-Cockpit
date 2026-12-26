@@ -192,6 +192,8 @@ function kern_vereinsdaten_pruefen(array $werte): array
                     $fehler[] = 'kontakt_telefon: hoechstens 30 Zeichen.';
                 } elseif (preg_match('/\A[0-9 +\-\/()]+\z/', $text) !== 1) {
                     $fehler[] = 'kontakt_telefon: nur Ziffern, Leerzeichen, +, -, / sowie ( und ) sind erlaubt.';
+                } elseif ((int) preg_match_all('/[0-9]/', $text) < 6) {
+                    $fehler[] = 'kontakt_telefon: mindestens 6 Ziffern sind erforderlich.';
                 } else {
                     $bereinigt[$schluessel] = $text;
                 }
