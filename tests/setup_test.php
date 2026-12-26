@@ -179,7 +179,9 @@ pruefe('Seite: CSRF wird geprueft', str_contains($seite, 'vc_admin_csrf_pruefen(
 pruefe('Seite: Name ueber Kern-Schnittstelle', str_contains($seite, "stammdaten_post_verarbeiten(\$_POST, \$benutzer, 'kern_vereinsdaten_speichern')"));
 pruefe('Seite: Logo ueber Kern-Schnittstelle', str_contains($seite, 'kern_logo_hochladen('));
 pruefe('Seite: Farben ueber Kern-Schnittstelle', str_contains($seite, 'dw_speichern($eingabe, $gesehen, $benutzer)'));
-pruefe('Seite: kein direkter Vereinsdaten-Schreibaufruf', !str_contains($seite, 'kern_vereinsdaten_speichern('));
+// Zeilen mit // zaehlen nicht: die Kopfzeile von setup.php nennt den Aufruf nur als Hinweis.
+$seiteOhneKommentare = (string) preg_replace('#^\s*//.*$#m', '', $seite);
+pruefe('Seite: kein direkter Vereinsdaten-Schreibaufruf', !str_contains($seiteOhneKommentare, 'kern_vereinsdaten_speichern('));
 pruefe('Seite: Lesefehler blockiert Schreiben', str_contains($seite, 'ADMIN_MELDUNG_SPEICHERN_NICHT_MOEGLICH'));
 pruefe('Seite: kein JavaScript', !str_contains($seite, '<script'));
 pruefe('Seite: kein direktes SQL', preg_match('/\b(SELECT|INSERT|UPDATE|DELETE)\b/', $seite) !== 1);
