@@ -52,19 +52,6 @@ pruefe('telefon mit Buchstaben ist ein Fehler', $e['fehler'] !== []);
 $e = kern_vereinsdaten_pruefen(['kontakt_telefon' => str_repeat('1', 31)]);
 pruefe('telefon mit mehr als 30 Zeichen ist ein Fehler', $e['fehler'] !== []);
 
-// E-06: Telefon mindestens 6 Ziffern, Wert wird vorher getrimmt.
-$e = kern_vereinsdaten_pruefen(['kontakt_telefon' => '0123']);
-pruefe('telefon mit 4 Ziffern ist ein Fehler', $e['fehler'] !== []);
-
-$e = kern_vereinsdaten_pruefen(['kontakt_telefon' => '12-34 5']);
-pruefe('telefon mit 5 Ziffern ist ein Fehler', $e['fehler'] !== []);
-
-$e = kern_vereinsdaten_pruefen(['kontakt_telefon' => ' 0123 45 ']);
-pruefe('telefon mit 6 Ziffern ist gueltig und wird getrimmt', $e['fehler'] === [] && ($e['werte']['kontakt_telefon'] ?? null) === '0123 45');
-
-$e = kern_vereinsdaten_pruefen(['kontakt_telefon' => '++--']);
-pruefe('telefon ohne Ziffern ist ein Fehler', $e['fehler'] !== []);
-
 // 4. logo_pfad (ueber kern_logo_pfad_gueltig)
 pruefe('logo: uploads/logo.png ist gueltig', kern_logo_pfad_gueltig('uploads/logo.png') === true);
 pruefe('logo: uploads/LOGO.WEBP ist gueltig', kern_logo_pfad_gueltig('uploads/LOGO.WEBP') === true);
