@@ -86,6 +86,9 @@ pruefe('Validierung: Telefon leer', in_array(STAMMDATEN_MELDUNG_TELEFON_LEER, st
 pruefe('Validierung: Telefon mit Buchstaben', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => 'abc']) !== []);
 pruefe('Validierung: Telefon mit Sonderzeichen', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '+49 (0) 123/456-7']) === []);
 pruefe('Validierung: Telefon zu lang', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => str_repeat('1', 31)]) !== []);
+// E-06: Telefon mindestens 6 Ziffern (Kern-Regel, durch stammdaten_pruefen() durchgereicht).
+pruefe('Validierung: Telefon mit 5 Ziffern ist ein Fehler (E-06)', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '0123 4']) !== []);
+pruefe('Validierung: Telefon mit 6 Ziffern ist gueltig (E-06)', stammdaten_pruefen(['name' => 'A', 'kontakt_email' => '', 'kontakt_telefon' => '0123 45']) === []);
 pruefe('Validierung: mehrere Fehler werden gesammelt', count(stammdaten_pruefen(['name' => '', 'kontakt_email' => 'x', 'kontakt_telefon' => ''])) >= 3);
 
 // Werte aus POST: fehlend oder kein Text wird zu ''
