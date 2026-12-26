@@ -195,6 +195,15 @@ modul_pruefe('Protokoll: Rollback bei Fehler', str_contains($kernModul, '$pdo->r
 modul_pruefe('Rolle (E-26): Modulabschnitt nur mit Recht (Abschnitt und Schalter)', substr_count($adminIndex, "kern_recht_aktion_erlaubt('modul_schalten'") >= 3);
 modul_pruefe('Rolle (E-26): keine Rolle redakteur in web/kern/rechte.php', !str_contains((string) file_get_contents(__DIR__ . '/../web/kern/rechte.php'), 'redakteur'));
 
+// M4-02 (E-26), Nachtrag: 403 fuer die ganze Seite ohne Recht, fuer GET und POST, vor jeder Verarbeitung.
+$wache = preg_match('/if \(!kern_recht_aktion_erlaubt\(\'modul_schalten\', vc_admin_rolle_aktuell\(\)\)\) \{\s*http_response_code\(403\);\s*exit;\s*\}/', $adminIndex, $treffer, PREG_OFFSET_CAPTURE);
+$posDaten = strpos($adminIndex, '$daten = vc_dashboard_daten()');
+modul_pruefe('E-26 Seite: 403-Pruefung fuer die ganze Seite vorhanden', $wache === 1);
+modul_pruefe('E-26 Seite: 403-Pruefung ohne Methodenbedingung (GET und POST)', $wache === 1 && !str_contains($treffer[0][0], 'REQUEST_METHOD'));
+modul_pruefe('E-26 Seite: 403-Pruefung vor der Verarbeitung (vor Dashboard-Daten)', $wache === 1 && $posDaten !== false && $treffer[0][1] < $posDaten);
+modul_pruefe('E-26 Seite: alte POST-only-Pruefung entfernt',
+    !str_contains($adminIndex, "'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung' && !kern_recht"));
+
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
