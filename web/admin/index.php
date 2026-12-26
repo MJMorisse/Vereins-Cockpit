@@ -9,14 +9,14 @@ $benutzer = vc_admin_angemeldet();
 if ($benutzer === null) {
     vc_admin_weiterleiten('login.php');
 }
-$token = vc_admin_csrf_token();
-$daten = vc_dashboard_daten();
-
-// M2-07: Schaltflaeche Modul-Freischaltung nur mit Recht. Ohne Recht: 403 ohne Inhalt, vor jeder Verarbeitung (Konzept Abschnitt 5, Punkt 9).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung' && !kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
+// M2-07, M4-02 (E-26): Die ganze Seite ist nur mit Recht modul_schalten (Rolle admin) erreichbar. Ohne Recht: 403 ohne Inhalt,
+// fuer GET und POST, vor jeder Verarbeitung (Konzept Abschnitt 5, Punkt 9).
+if (!kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())) {
     http_response_code(403);
     exit;
 }
+$token = vc_admin_csrf_token();
+$daten = vc_dashboard_daten();
 
 // Freischaltung je Modul: nur CSRF-Pruefung und Aufruf der Kern-Funktion. Kein SQL in dieser Datei.
 $modulMeldungen = [];
@@ -121,7 +121,7 @@ foreach ($kacheln as $schluessel => $bezeichnung):
 <p class="platzhalter">folgt mit Modul</p>
 </section>
 
-<?php // E-26: Modulliste nur fuer die Rolle admin. Ohne Recht fehlt der Abschnitt; POST liefert 403 (oben). ?>
+<?php // E-26: Modulliste nur fuer die Rolle admin. Ohne Recht ist die Seite schon oben mit 403 beendet; der Abschnitt bleibt als zweite Sicherung bedingt. ?>
 <?php if (kern_recht_aktion_erlaubt('modul_schalten', vc_admin_rolle_aktuell())): ?>
 <section aria-labelledby="h-module">
 <h2 id="h-module">Module</h2>
