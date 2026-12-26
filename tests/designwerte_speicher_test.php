@@ -125,6 +125,22 @@ pruefe('Ungueltiger gesehener Stand wird abgelehnt', $e['ok'] === false && $e['f
 $e = $speicher->speichere(1, $standard, $standard, 'Test');
 pruefe('Keine Aenderung ist Erfolg ohne Aenderungsliste', $e['ok'] === true && $e['geaendert'] === [] && $e['fehler'] === []);
 
+// 19. Altwert systemsans in der Datenbank wird beim Lesen des Stands wie arial behandelt (E-22, Korrektur PR #130).
+$lesen = new ReflectionMethod(DesignSpeicher::class, 'vollstaendig');
+$dbAlt = $lesen->invoke(null, [
+    ['schluessel' => 'schrift_ueberschrift', 'wert' => 'systemsans'],
+    ['schluessel' => 'schrift_fliesstext', 'wert' => 'systemsans'],
+]);
+pruefe('Altwert systemsans wird beim Lesen des Stands auf arial abgebildet', $dbAlt['schrift_ueberschrift'] === 'arial' && $dbAlt['schrift_fliesstext'] === 'arial');
+
+// 20. Gespeicherter Altwert fuehrt bei einer Schriftaenderung nicht zum Konflikt (Formular zeigt arial).
+$gesehenArial = $standard;
+pruefe('Gespeicherter Altwert systemsans ist bei Schriftaenderung kein Konflikt', DesignSpeicher::konflikte($dbAlt, $gesehenArial, ['schrift_fliesstext']) === []);
+
+// 21. Unveraendertes Formular mit gespeichertem Altwert: Erfolg ohne Konflikt.
+$e = $speicher->speichere(1, $gesehenArial, $gesehenArial, 'Test');
+pruefe('Unveraendertes Formular mit Altwert fuehrt nicht zum Konflikt', $e['ok'] === true && $e['konflikt'] === false && $e['fehler'] === []);
+
 // Statische Pruefungen: Migration 0016.
 $migration = lese('db/migrations/0016_design_werte.sql');
 pruefe('Migration 0016 existiert', $migration !== '');
