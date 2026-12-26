@@ -214,6 +214,14 @@ modul_pruefe('E-26 Seite: 403-Pruefung vor der Verarbeitung (vor Dashboard-Daten
 modul_pruefe('E-26 Seite: alte POST-only-Pruefung entfernt',
     !str_contains($adminIndex, "'POST' && vc_admin_post_text('aktion', 40) === 'modul_freischaltung' && !kern_recht"));
 
+// M4-02 Korrektur: $modulMeldungen wird vor dem Sperr-Block angelegt (sonst fehlen die Meldungen).
+$posMeldungenInit = strpos($adminIndex, '$modulMeldungen = [];');
+$posSperrBlock = strpos($adminIndex, "vc_admin_post_text('aktion', 40) === 'modul_sperrhinweis'");
+modul_pruefe('Quelltext M4-02 Korrektur: $modulMeldungen = [] steht vor dem Sperr-Block',
+    $posMeldungenInit !== false && $posSperrBlock !== false && $posMeldungenInit < $posSperrBlock);
+modul_pruefe('Quelltext M4-02 Korrektur: $modulMeldungen = [] genau einmal (kein Zuruecksetzen nach dem Sperr-Block)',
+    substr_count($adminIndex, '$modulMeldungen = [];') === 1);
+
 echo $anzahl . ' Prüfungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
