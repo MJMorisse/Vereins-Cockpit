@@ -37,7 +37,7 @@ const VC_MODUL_STAND_MELDUNG = 'Der Zustand wurde inzwischen geändert, bitte Se
 /* Sperr-Hinweis je Modul (E-26, M4-02): hoechstens 255 Zeichen (VARCHAR(255)). Quelle ist allein die Spalte, nicht das Register. */
 const VC_MODUL_SPERRHINWEIS_MAX = 255;
 /* Abweichung zwischen gesehenem und gespeichertem Sperr-Hinweis (Stand-Schutz, Konzept 5.5). */
-const VC_MODUL_SPERRHINWEIS_STAND_MELDUNG = 'Der Stand wurde inzwischen geändert.';
+const VC_MODUL_SPERRHINWEIS_STAND_MELDUNG = 'Der Zustand wurde inzwischen geändert, bitte Seite neu laden.';
 const VC_MODUL_SQL_SPERRHINWEIS_LESEN = 'SELECT sperrhinweis, aktiv FROM kern_module_freischaltung WHERE modul = ? FOR UPDATE';
 const VC_MODUL_SQL_SPERRHINWEIS_SETZEN = 'UPDATE kern_module_freischaltung SET sperrhinweis = ? WHERE modul = ?';
 const VC_MODUL_SQL_SPERRHINWEIS_ANLEGEN = 'INSERT INTO kern_module_freischaltung (modul, aktiv, sperrhinweis) VALUES (?, 0, ?)';
