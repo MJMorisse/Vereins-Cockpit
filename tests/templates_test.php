@@ -74,7 +74,7 @@ tpl_pruefe('Overrides: Abweichung wird gespeichert', Templates::overrides('sport
 tpl_pruefe('Overrides: gleiche und abweichende Werte gemischt', Templates::overrides('sport', ['farbe_primaer' => '#1576d6', 'abstand' => 'kompakt']) === ['abstand' => 'kompakt']);
 tpl_pruefe('Overrides: arial bei Schlicht ist Abweichung', Templates::overrides('schlicht', ['schrift_ueberschrift' => 'arial']) === ['schrift_ueberschrift' => 'arial']);
 
-// 8. Vollstaendige Werte: Startwert, ueberschrieben durch Overrides.
+// 8. Vollstaendige Werte: Startwert, ueberschrieben durch die Overrides.
 tpl_pruefe('vollstaendig ohne Overrides = Startwert', Templates::vollstaendig('sport', []) === $sport);
 $mit = Templates::vollstaendig('sport', ['farbe_primaer' => '#ff0000']);
 tpl_pruefe('vollstaendig: Override gewinnt, Rest bleibt Startwert', $mit['farbe_primaer'] === '#ff0000' && $mit['farbe_text'] === '#000000');
@@ -86,7 +86,11 @@ tpl_pruefe('Rundreise: vollstaendig(overrides(vollstaendig)) bleibt gleich', Tem
 
 // 10. Fehler: nicht waehlbares Template und unbekannter Schluessel.
 tpl_pruefe('Template vereinsseite ist (noch) nicht waehlbar', tpl_wirft(static fn () => Templates::startwerte('vereinsseite')));
-tpl_pruefe('Unbekannter Schluessel in overrides wird abgelehnt', tpl_wirft(static fn () => Templates::overrides('sport', ['css' => 'body{}'])));
+tpl_pruefe('Unbekannter Schlüssel in overrides wird abgelehnt', tpl_wirft(static fn () => Templates::overrides('sport', ['css' => 'body{}'])));
+
+// 11. Fehlerbehebung (Test-Agent-Befund): Hex-Vergleich ohne Beachtung der Gross-/Kleinschreibung.
+tpl_pruefe('Overrides: Hex in Grossbuchstaben entspricht dem Startwert -> keine Overrides', Templates::overrides('sport', ['farbe_primaer' => '#1576D6']) === []);
+tpl_pruefe('Overrides: Hex in Grossbuchstaben als Abweichung wird kleingeschrieben gespeichert', Templates::overrides('sport', ['farbe_primaer' => '#FF0000']) === ['farbe_primaer' => '#ff0000']);
 
 echo $tpl_anzahl . ' Pruefungen, ' . count($tpl_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($tpl_fehlgeschlagen as $name) {
