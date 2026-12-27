@@ -248,6 +248,39 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Akzeptanzkriterien: Die Vorschlags-Akzeptanzkriterien von M4-02, M4-03 und M4-05 gelten in der Fassung nach E-25 bis E-29.
 - Status: entschieden nach Empfehlung, 25.12.2026
 
+### E-30 Designs: Basis-Design und Templates
+- Datum: 27.12.2026
+- Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
+- Entscheidung: Es gibt ein Basis-Design „Klar“ (hell, modern, zugleich Rückfall) und zwei weitere fertige Templates: „Nacht“ (dunkel) und „Sport“ (kräftig, kantig). Der Verein wählt ein Template über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Templates dürfen sich auch im Layout unterscheiden (Kartenform, Kopfstil, Mobilmenü). Umschalten ist jederzeit möglich.
+- Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist offen zur Bestätigung durch den Projektinhaber.
+- Begründung: Auftrag des Projektinhabers (Asana M-4-05, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
+- Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
+- Status: offen zur Bestätigung
+
+### E-31 Vorschau und Live-Seite nutzen dieselbe Quelle
+- Datum: 27.12.2026
+- Frage: Woher bezieht die Vorschau ihre Ausgabe, und darf sie von der Live-Seite abweichen?
+- Entscheidung: Vorschau und Live-Seite nutzen dieselbe Quelle: dieselbe CSS-Ausgabe aus den Design-Werten. Abweichungen zwischen Vorschau und Live sind nicht zulässig.
+- Begründung: Auftrag des Projektinhabers (Asana M-4-05). Baut auf E-16 auf (Vorschau aus `CssVariablen::ausgeben()`) und E-20 (Live-Ausgabe).
+- Quelle: Asana 1221848936514073; E-16; E-20.
+- Status: offen zur Bestätigung
+
+### E-32 Kontrastregel gilt für jedes Template
+- Datum: 27.12.2026
+- Frage: Gilt die Kontrastregel auch für Templates, und was geschieht bei einem Verstoß?
+- Entscheidung: Die Kontrastregel (WCAG 2.1 AA, E-17) gilt für jedes Template einschließlich Buttons und Links. Ein Verstoß erzeugt eine Warnung, keine Sperre.
+- Begründung: Auftrag des Projektinhabers (Asana M-4-05). Entspricht E-17 (Warnung statt Sperre).
+- Quelle: Asana 1221848936514073; E-17.
+- Status: offen zur Bestätigung
+
+### E-33 Schriften bleiben bei den Vorgaben aus E-22
+- Datum: 27.12.2026
+- Frage: Dürfen Templates die Schriften ändern oder Webfonts einbinden?
+- Entscheidung: Schriften bleiben bei den Vorgaben aus E-22 (Serif und Arial). Webfonts bleiben ausgeschlossen.
+- Begründung: Auftrag des Projektinhabers (Asana M-4-05). Verweis auf E-22.
+- Quelle: Asana 1221848936514073; E-22.
+- Status: offen zur Bestätigung
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
