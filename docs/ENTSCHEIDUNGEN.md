@@ -199,8 +199,8 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-23 Sekundärfarbe (M3-06)
 - Datum: 25.12.2026
 - Frage: Wie wirkt die Sekundärfarbe auf den öffentlichen Seiten?
-- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie hat auf den öffentlichen Seiten derzeit keine sichtbare Wirkung, weil keine Regel sie verwendet.
-- Begründung: Keine sichtbare Wirkung, weil keine Regel die Variable verwendet.
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Vereinsseite, Schlicht) auf Rahmen, Trennlinien und Akzente.
+- Begründung: Die Templates brauchen die Sekundärfarbe für Rahmen, Trennlinien und Akzente. Die frühere Begründung (keine Regel verwendet die Variable) entfällt. Änderung vom 27.12.2026, Status des Eintrags unverändert.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
 
