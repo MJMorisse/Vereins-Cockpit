@@ -137,9 +137,11 @@ final class DesignSpeicher
     /**
      * Speichert die Eingabe mit Stand-Schutz und Protokoll.
      *
-     * Feld design (optional): fehlt es in der Eingabe, gilt der gesehene Stand. Ohne Vorlage ('') werden die
-     * Werte wie bisher gespeichert. Mit Vorlage werden nur Abweichungen vom Startwert der Vorlage gespeichert
-     * (Overrides). Nicht mehr benoetigte Overrides werden mit einem leeren Wert markiert, weil vc_admin kein DELETE hat.
+     * Feld design (optional): fehlt es in der Eingabe, gilt der gesehene Stand. Gespeichert werden nur Abweichungen
+     * vom Startwert der Vorlage (Overrides). Templatewechsel (E-34): Es wird nur der Schluessel design geschrieben,
+     * dazu die vom Benutzer geaenderten Felder. Bestehende Overrides bleiben unveraendert und werden nicht neu
+     * berechnet. Ohne Templatewechsel werden die Overrides zum Zielzustand abgeglichen; nicht mehr benoetigte
+     * Overrides werden mit einem leeren Wert markiert, weil vc_admin kein DELETE hat.
      *
      * @param array<string, mixed> $eingabe Formularwerte (alle Felder)
      * @param array<string, mixed> $gesehen Werte beim Oeffnen der Seite (alle Felder)
@@ -236,26 +238,51 @@ final class DesignSpeicher
             $geaendert = [];
 
             if ($designNeu !== $dbDesign) {
+                // Templatewechsel (E-34): geschrieben wird design und die vom Benutzer geaenderten Felder.
+                // Bestehende Overrides bleiben unveraendert, andere Schluessel werden nicht angefasst.
                 $upsert->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $designNeu]);
                 $protokoll->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $dbDesign, $designNeu, $benutzer]);
                 $geaendert[] = DesignWerte::DESIGN_SCHLUESSEL;
-            }
 
-            foreach (self::schluessel() as $schluessel) {
-                $rohWert = $dbRoh[$schluessel] ?? null;
-                if ($db[$schluessel] !== $neu[$schluessel]) {
-                    // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
-                    $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
-                    $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
-                    $geaendert[] = $schluessel;
-                }
-                if (isset($overrides[$schluessel])) {
-                    if ($rohWert !== $overrides[$schluessel]) {
-                        $upsert->execute([$vereinId, $schluessel, $overrides[$schluessel]]);
+                $stilFelder = array_values(array_intersect(self::schluessel(), $vomBenutzer));
+                $wechselOverrides = Templates::overrides(
+                    $designNeu === '' ? null : $designNeu,
+                    array_intersect_key($neu, array_flip($stilFelder))
+                );
+                foreach ($stilFelder as $schluessel) {
+                    $rohWert = $dbRoh[$schluessel] ?? null;
+                    if ($db[$schluessel] !== $neu[$schluessel]) {
+                        // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
+                        $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
+                        $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
+                        $geaendert[] = $schluessel;
                     }
-                } elseif ($rohWert !== null && $rohWert !== '') {
-                    // Kein Override mehr: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
-                    $upsert->execute([$vereinId, $schluessel, '']);
+                    if (isset($wechselOverrides[$schluessel])) {
+                        if ($rohWert !== $wechselOverrides[$schluessel]) {
+                            $upsert->execute([$vereinId, $schluessel, $wechselOverrides[$schluessel]]);
+                        }
+                    } elseif ($rohWert !== null && $rohWert !== '') {
+                        // Dieser Wert entspricht jetzt dem Startwert: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
+                        $upsert->execute([$vereinId, $schluessel, '']);
+                    }
+                }
+            } else {
+                foreach (self::schluessel() as $schluessel) {
+                    $rohWert = $dbRoh[$schluessel] ?? null;
+                    if ($db[$schluessel] !== $neu[$schluessel]) {
+                        // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
+                        $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
+                        $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
+                        $geaendert[] = $schluessel;
+                    }
+                    if (isset($overrides[$schluessel])) {
+                        if ($rohWert !== $overrides[$schluessel]) {
+                            $upsert->execute([$vereinId, $schluessel, $overrides[$schluessel]]);
+                        }
+                    } elseif ($rohWert !== null && $rohWert !== '') {
+                        // Kein Override mehr: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
+                        $upsert->execute([$vereinId, $schluessel, '']);
+                    }
                 }
             }
 
