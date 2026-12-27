@@ -5,21 +5,37 @@ declare(strict_types=1);
  * Vorschau der Designwerte (M3-03, Konzept Abschnitt 9, Eintrag vom 25.12.2026).
  * Nur Darstellung: kein Speichern, kein SQL, keine Bilder, keine externen Schriften oder Quellen.
  * Der Stil kommt aus CssVariablen::ausgeben() und damit aus denselben Listen wie der Schreibweg.
+ * M4-10 (E-31): Mit einem Template kommt CSS und Markup aus templates/ (Quelle wie die Live-Ausgabe).
  * Kontrastwarnungen gehoeren zu M3-04 und werden hier nicht angezeigt.
  */
 require_once __DIR__ . '/CssVariablen.php';
+require_once __DIR__ . '/templates/Templates.php';
+require_once __DIR__ . '/templates/vereinsseite.php';
 
 /**
  * Erzeugt HTML mit Stil und einem Seitenausschnitt fuer die gewaehlten Designwerte.
  *
  * @param array<string, mixed> $werte Formularwerte; ungueltige Werte werden abgelehnt.
  * @param string $beispielname Text im Kopf; wird HTML-escaped.
- * @throws InvalidArgumentException bei ungueltigen Werten (siehe CssVariablen::ausgeben)
+ * @param string|null $design Template (Auswahl aus Templates::AUSWAHL) oder null fuer die heutige Darstellung.
+ *                            Fuer 'vereinsseite' wird das Template-Markup ausgegeben (E-31).
+ * @throws InvalidArgumentException bei ungueltigen Werten (siehe CssVariablen::ausgeben) oder unbekanntem Template
  */
-function vc_designvorschau_html(array $werte, string $beispielname = 'Beispielverein'): string
+function vc_designvorschau_html(array $werte, string $beispielname = 'Beispielverein', ?string $design = null): string
 {
     $stil = CssVariablen::ausgeben($werte);
     $name = htmlspecialchars($beispielname, ENT_QUOTES, 'UTF-8');
+
+    if ($design !== null && !in_array($design, Templates::AUSWAHL, true)) {
+        throw new InvalidArgumentException('Unbekanntes Template.');
+    }
+    if ($design === 'vereinsseite') {
+        return '<style id="vc-designvorschau-stil">' . "\n"
+            . $stil . "\n"
+            . vc_template_vereinsseite_css() . "\n"
+            . '</style>' . "\n"
+            . vc_template_vereinsseite_html($beispielname);
+    }
 
     $regeln = [
         '.vc-vorschau { box-sizing: border-box; max-width: 40rem; padding: var(--vc-abstand); background: var(--vc-farbe-hintergrund); color: var(--vc-farbe-text); font-family: var(--vc-schrift-fliesstext); border: 1px solid var(--vc-farbe-sekundaer); }',
