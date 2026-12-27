@@ -125,7 +125,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: M3-02 legt keinen Radius-Schlüssel fest (Schlüssel: Farben, Schriften, Logo-Ausrichtung, Abstand). Ein Radius-Schlüssel würde die Liste in `DesignWerte.php`, die CSS-Ausgabe und die Beschreibung in Konzept Abschnitt 6 Punkt 1 ändern. Das geht über den Auftrag „wie in M3-02 festgelegt“ hinaus.
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 9, Eintrag M3-02.
 - Status: entschieden (Empfehlung): keine Radien in M3
-- Änderung (27.12.2026, Verweis E-30 und M-4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Template „Sport“ kantig).
+- Änderung (27.12.2026, Verweis E-30 und M4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Template „Sport“ kantig).
 - Status der Änderung: offen zur Bestätigung
 
 ### E-15 Farben: Auswahl aus Liste oder Farbwähler
@@ -144,6 +144,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Hinweis: Die Prüfung auf `test.vereinscockpit.app` ist erst nach dem Deploy möglich (Konzept Abschnitt 8).
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 6.1 und 6.5.
 - Status: entschieden (Empfehlung)
+- Änderung (Verweis E-31, 27.12.2026): Vorschau nutzt dieselbe Quelle wie die Live-Seite, pro Template CSS und Markup. Offen zur Bestätigung.
 
 ### E-17 Kontrastregel für Farbkombinationen (M3-04)
 - Datum: 25.12.2026
@@ -152,7 +153,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Empfehlung, nach Auftrag des Projektinhabers vom 25.12.2026 entschieden. Großer Text (3:1) ist in der Funktion hinterlegt, wird in M3-04 aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
 - Umsetzung: `web/kern/gestaltung/kontrast.php` (reine Funktion, ohne Datenbank), Anzeige in `web/admin/designwerte.php`, Tests in `tests/kontrast_test.php`. Keine Migration, keine Rechte.
 - Status: entschieden (Empfehlung): Warnung, Speichern möglich; Standardfarben unverändert
-- Änderung (27.12.2026, Verweis E-30 und M-4-09): Ergänzung, nicht Ersatz. Die Prüfpaare werden um Buttons (Text auf Button-Hintergrund) und Links (Link auf Hintergrund) erweitert. Die Warnung bleibt; keine Sperre.
+- Änderung (27.12.2026, Verweis E-30 und M4-09): Ergänzung, nicht Ersatz. Die Prüfpaare werden um Buttons (Text auf Button-Hintergrund) und Links (Link auf Hintergrund) erweitert. Die Warnung bleibt; keine Sperre.
 - Status der Änderung: offen zur Bestätigung
 
 ### E-18 Logo-Zuordnung zur Kontrastprüfung
