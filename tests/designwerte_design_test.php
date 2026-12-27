@@ -108,6 +108,18 @@ pruefe('speichere: fehlendes design in der Eingabe ist keine Aenderung', $e['ok'
 // 16. Auswirkung nennt die Vorlage als eigenen Bereich.
 pruefe('Auswirkung fuer design nennt Vorlage', DesignSpeicher::auswirkungen(['design']) === ['Vorlage: Die Änderung wirkt sich auf die Darstellung dieses Bereichs aus.']);
 
+// 17. Templatewechsel (E-34), Lesesicht: Override bleibt, ohne Override gilt der Startwert des neuen Templates.
+$vorWechsel = $vollstaendig->invoke(null, zeilen(['design' => 'sport', 'farbe_primaer' => '#123456']));
+pruefe('Vor dem Wechsel: Override auf farbe_primaer gilt', $vorWechsel['farbe_primaer'] === '#123456');
+$nachWechsel = $vollstaendig->invoke(null, zeilen(['design' => 'schlicht', 'farbe_primaer' => '#123456']));
+pruefe('Templatewechsel: Override auf farbe_primaer bleibt', $nachWechsel['farbe_primaer'] === '#123456');
+pruefe('Templatewechsel: ohne Override Startwert des neuen Templates (schrift_ueberschrift)',
+    $nachWechsel['schrift_ueberschrift'] === Templates::startwerte('schlicht')['schrift_ueberschrift']);
+pruefe('Templatewechsel: ohne Override Startwert des neuen Templates (farbe_sekundaer)',
+    $vorWechsel['farbe_sekundaer'] === $sport['farbe_sekundaer']
+    && $nachWechsel['farbe_sekundaer'] === Templates::startwerte('schlicht')['farbe_sekundaer']
+    && $nachWechsel['farbe_sekundaer'] !== $vorWechsel['farbe_sekundaer']);
+
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
