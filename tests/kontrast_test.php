@@ -78,10 +78,16 @@ kontrast_pruefe(
     'DesignWerte und Kontrast liefern denselben Wert',
     abs(DesignWerte::kontrastverhaeltnis('#767676', '#ffffff') - Kontrast::verhaeltnis('#767676', '#ffffff')) < 1e-12
 );
+// Ausreichende Farben: alle vier Paare (Text/Hintergrund, Text/Hauptfarbe, Knopf, Link) bestehen.
 kontrast_pruefe(
     'Ausreichendes Paar: keine Warnung',
-    DesignWerte::pruefe(['farbe_text' => '#1a1a1a', 'farbe_primaer' => '#ffffff'])['warnungen'] === []
+    DesignWerte::pruefe(['farbe_text' => '#000000', 'farbe_hintergrund' => '#ffffff', 'farbe_primaer' => '#1576d6'])['warnungen'] === []
 );
+// Knopf und Link (E-32): weisse Hauptfarbe verletzt beide Paare.
+$hell = DesignWerte::pruefe(['farbe_primaer' => '#ffffff']);
+kontrast_pruefe('Hauptfarbe weiss: Warnung Knopf', isset($hell['warnungen']['knopf/farbe_primaer']));
+kontrast_pruefe('Hauptfarbe weiss: Warnung Link', isset($hell['warnungen']['farbe_primaer/farbe_hintergrund']));
+kontrast_pruefe('Standardwerte: keine Warnung Knopf und Link', !isset($e['warnungen']['knopf/farbe_primaer']) && !isset($e['warnungen']['farbe_primaer/farbe_hintergrund']));
 
 echo $kontrast_anzahl . ' Pruefungen, ' . count($kontrast_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($kontrast_fehlgeschlagen as $name) {
