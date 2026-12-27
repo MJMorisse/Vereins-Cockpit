@@ -59,7 +59,7 @@ tpl_pruefe('Sport: Text auf Hintergrund >= 4,5', Kontrast::verhaeltnis($sport['f
 tpl_pruefe('Sport: Text auf Hauptfarbe >= 4,5', Kontrast::verhaeltnis($sport['farbe_text'], $sport['farbe_primaer']) >= 4.5);
 tpl_pruefe('Sport: Knopf (Hintergrundfarbe auf Hauptfarbe) >= 4,5', Kontrast::verhaeltnis($sport['farbe_hintergrund'], $sport['farbe_primaer']) >= 4.5);
 tpl_pruefe('Sport: Link (Hauptfarbe auf Hintergrund) >= 4,5', Kontrast::verhaeltnis($sport['farbe_primaer'], $sport['farbe_hintergrund']) >= 4.5);
-tpl_pruefe('Sport: keine Kontrastwarnung in der Standardansicht', DesignWerte::pruefe($sport)['warnungen'] === []);
+tpl_pruefe('Sport: keine Kontrastwarnung bei den Paaren von sport', DesignWerte::pruefe($sport, 'sport')['warnungen'] === []);
 
 // 5. Rueckfall: nur die bekannte Warnung Text auf Hauptfarbe (Standardfarben, E-17); Knopf und Link sind frei.
 tpl_pruefe('Rueckfall: nur Warnung farbe_text/farbe_primaer', array_keys(DesignWerte::pruefe($standard)['warnungen']) === ['farbe_text/farbe_primaer']);
