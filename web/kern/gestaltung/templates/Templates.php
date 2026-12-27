@@ -10,6 +10,10 @@ require_once __DIR__ . '/../DesignWerte.php';
  * Ein Template ist ein Satz Startwerte. Gespeichert werden nur Abweichungen (Overrides):
  * Werte, die vom Startwert des Templates abweichen.
  *
+ * Dispatch (M4-10, Teil 2c): Kopf, Fuss und CSS eines Templates kommen aus den Template-Dateien.
+ * Die Dateien werden erst bei Bedarf geladen (DesignSpeicher laedt diese Datei; das Menue darf nicht vorzeitig
+ * eingebunden werden).
+ *
  * Reine Funktionen: keine Datenbank, keine Ausgabe.
  * Offen: Layout-Bausteine fuer Sport und Schlicht, Radien je Template.
  */
@@ -17,6 +21,11 @@ final class Templates
 {
     /** Waehlbare Templates (E-30), Reihenfolge wie in E-30. */
     public const AUSWAHL = ['sport', 'vereinsseite', 'schlicht'];
+
+    /** Dateien mit Markup und CSS je Template. Nur Templates mit Eintrag sind renderbar. */
+    private const DATEIEN = [
+        'vereinsseite' => 'vereinsseite.php',
+    ];
 
     /**
      * Startwerte je Template. Alle Schluessel aus DesignWerte::STANDARD.
@@ -118,5 +127,64 @@ final class Templates
     public static function vollstaendig(?string $design, array $overrides): array
     {
         return array_merge(self::startwerte($design), $overrides);
+    }
+
+    /** True, wenn fuer das Template Markup und CSS vorhanden sind (sonst heutige Darstellung). */
+    public static function renderbar(string $design): bool
+    {
+        return in_array($design, self::AUSWAHL, true) && isset(self::DATEIEN[$design]);
+    }
+
+    /**
+     * CSS-Regeln des Templates (ohne die Variablen, die kommen aus CssVariablen::ausgeben()).
+     *
+     * @throws InvalidArgumentException bei nicht renderbarem Template
+     */
+    public static function cssRegeln(string $design): string
+    {
+        self::laden($design);
+
+        return match ($design) {
+            'vereinsseite' => vc_template_vereinsseite_css(),
+        };
+    }
+
+    /**
+     * Kopfbereich des Templates: Logo, Name und Menue aus VC_MENUE.
+     *
+     * @param array{name: string, logo: bool, email: string, telefon: string} $verein
+     * @throws InvalidArgumentException bei nicht renderbarem Template
+     */
+    public static function kopfHtml(string $design, array $verein, string $aktiv): string
+    {
+        self::laden($design);
+
+        return match ($design) {
+            'vereinsseite' => vc_template_vereinsseite_kopf_html($verein, $aktiv),
+        };
+    }
+
+    /**
+     * Fussbereich des Templates. $mitLogin nur in der Vorschau; oeffentliche Seiten ohne Login-Platzhalter.
+     *
+     * @param array{name: string, logo: bool, email: string, telefon: string} $verein
+     * @throws InvalidArgumentException bei nicht renderbarem Template
+     */
+    public static function fussHtml(string $design, array $verein, bool $mitLogin): string
+    {
+        self::laden($design);
+
+        return match ($design) {
+            'vereinsseite' => vc_template_vereinsseite_fuss_html($verein, $mitLogin),
+        };
+    }
+
+    /** Laedt die Template-Datei. Unbekannte oder nicht renderbare Templates werfen eine Ausnahme. */
+    private static function laden(string $design): void
+    {
+        if (!self::renderbar($design)) {
+            throw new InvalidArgumentException('Unbekanntes Template.');
+        }
+        require_once __DIR__ . '/' . self::DATEIEN[$design];
     }
 }
