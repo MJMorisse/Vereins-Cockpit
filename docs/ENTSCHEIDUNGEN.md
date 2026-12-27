@@ -269,6 +269,8 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Auftrag des Projektinhabers (M4-09). Erweitert E-16 (Vorschau bisher nur aus `CssVariablen::ausgeben()`, also nur CSS) und baut auf E-20 (Live-Ausgabe) auf.
 - Quelle: Asana 1221848936514073; E-16; E-20.
 - Status: bestaetigt (Merge PR #138)
+- Zusatz, Ausnahme (Platzhalter nur in der Vorschau): Platzhalterinhalte (Muster-Daten wie „Muster SV e. V.“, Beispiel-Spiele, Sponsor 1 bis 3) erscheinen nur in der Vorschau, nicht auf der Live-Seite. Der Inhaltsbereich (Teaser, Kachelreihe, Nachrichten, Zahlenband, Spielliste, Sponsoren, Aufrufbereich) wird in Vorschau und Live aus einer gemeinsamen Funktion gerendert; die Live-Seite zeigt den Inhalt ohne Platzhalter. Begründung der Ausnahme: Die Vorschau zeigt mit Beispielen, wie die Seite mit Inhalten aussieht; Besucher der Live-Seite sehen keine Muster-Daten. Quelle: docs/KONZEPT.md, Abschnitt 9, Eintrag vom 27.12.2026 (E-31).
+- Status der Ausnahme: offen zur Bestätigung (nicht durch den Projektinhaber bestätigt). Der Status des Grundsatzes oben bleibt unverändert.
 
 ### E-32 Kontrastregel gilt für jedes Template
 - Datum: 27.12.2026
