@@ -59,10 +59,15 @@ final class DesignWerte
     /** Mindestkontrast für Fliesstext nach WCAG 2.1 AA (Konzept, Abschnitt 6.1). */
     public const KONTRAST_SCHWELLE = Kontrast::MINDEST_TEXT;
 
-    /** Zu prüfende Textfarben-Paare: [Textfarbe, Hintergrundfarbe]. */
+    /**
+     * Zu prüfende Farbpaare: Warnschlüssel => [Vordergrund, Hintergrund] (Schlüssel aus STANDARD).
+     * Knopf: Text in Hintergrundfarbe auf Hauptfarbe (wie in vorschau.php). Link: Hauptfarbe auf Hintergrund (E-32).
+     */
     private const KONTRAST_PAARE = [
-        ['farbe_text', 'farbe_hintergrund'],
-        ['farbe_text', 'farbe_primaer'],
+        'farbe_text/farbe_hintergrund' => ['farbe_text', 'farbe_hintergrund'],
+        'farbe_text/farbe_primaer' => ['farbe_text', 'farbe_primaer'],
+        'knopf/farbe_primaer' => ['farbe_hintergrund', 'farbe_primaer'],
+        'farbe_primaer/farbe_hintergrund' => ['farbe_primaer', 'farbe_hintergrund'],
     ];
 
     private const FARBSCHLUESSEL = [
@@ -171,10 +176,10 @@ final class DesignWerte
     {
         $warnungen = [];
 
-        foreach (self::KONTRAST_PAARE as [$text, $hintergrund]) {
-            $bewertung = Kontrast::bewerte($werte[$text], $werte[$hintergrund]);
+        foreach (self::KONTRAST_PAARE as $name => [$vordergrund, $hintergrund]) {
+            $bewertung = Kontrast::bewerte($werte[$vordergrund], $werte[$hintergrund]);
             if (!$bewertung['ausreichend']) {
-                $warnungen[$text . '/' . $hintergrund] = sprintf(
+                $warnungen[$name] = sprintf(
                     'Kontrast %s:1 liegt unter %s:1 (WCAG AA, Fliesstext).',
                     Kontrast::formatiere($bewertung['verhaeltnis']),
                     number_format($bewertung['mindestwert'], 1, ',', '')
