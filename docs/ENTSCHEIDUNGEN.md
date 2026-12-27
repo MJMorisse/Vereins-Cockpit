@@ -1,6 +1,6 @@
 # Entscheidungs-Sammelliste
 
-Stand: 25.12.2026
+Stand: 27.12.2026
 
 Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammelt bestätigt. Sie ergänzt Abschnitt 9 des Konzepts (docs/KONZEPT.md) und ersetzt ihn nicht. Eine Entscheidung gilt erst, wenn sie im Konzept steht (Abschnitt 8).
 
@@ -13,7 +13,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Diese Datei enthält keine Passwörter, keine Hashes, keine Zugangsdaten und keine personenbezogenen Daten.
 - Stand 25.12.2026: Der Projektinhaber hat alle Empfehlungen angenommen. Konzept-Einträge gelten mit dem nächsten Live-Promote auf main.
 
-## Entscheidungen (Stand 25.12.2026)
+## Entscheidungen (Stand 27.12.2026)
 
 ### E-01 Kontaktregel für Personen
 - Datum: 25.12.2026 (bestätigt die Regel vom 21.12.2026)
@@ -125,6 +125,8 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: M3-02 legt keinen Radius-Schlüssel fest (Schlüssel: Farben, Schriften, Logo-Ausrichtung, Abstand). Ein Radius-Schlüssel würde die Liste in `DesignWerte.php`, die CSS-Ausgabe und die Beschreibung in Konzept Abschnitt 6.1 ändern. Das geht über den Auftrag „wie in M3-02 festgelegt“ hinaus.
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 9, Eintrag M3-02.
 - Status: entschieden (Empfehlung): keine Radien in M3
+- Änderung (27.12.2026, Verweis E-30 und M-4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Basis-Design „Klar“ leicht gerundet, Template „Sport“ kantig).
+- Status der Änderung: entschieden durch Projektinhaber (Asana M-4-09), 27.12.2026
 
 ### E-15 Farben: Auswahl aus Liste oder Farbwähler
 - Datum: 25.12.2026
@@ -150,6 +152,8 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Empfehlung, nach Auftrag des Projektinhabers vom 25.12.2026 entschieden. Großer Text (3:1) ist in der Funktion hinterlegt, wird in M3-04 aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
 - Umsetzung: `web/kern/gestaltung/kontrast.php` (reine Funktion, ohne Datenbank), Anzeige in `web/admin/designwerte.php`, Tests in `tests/kontrast_test.php`. Keine Migration, keine Rechte.
 - Status: entschieden (Empfehlung): Warnung, Speichern möglich; Standardfarben unverändert
+- Änderung (27.12.2026, Verweis E-30 und M-4-09): Ergänzung, nicht Ersatz. Die Prüfpaare werden um Buttons (Text auf Button-Hintergrund) und Links (Link auf Hintergrund) erweitert. Die Warnung bleibt; keine Sperre.
+- Status der Änderung: entschieden durch Projektinhaber (Asana M-4-09), 27.12.2026
 
 ### E-18 Logo-Zuordnung zur Kontrastprüfung
 - Datum: 25.12.2026
@@ -253,7 +257,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
 - Entscheidung: Es gibt ein Basis-Design „Klar“ (hell, modern, zugleich Rückfall) und zwei weitere fertige Templates: „Nacht“ (dunkel) und „Sport“ (kräftig, kantig). Der Verein wählt ein Template über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Templates dürfen sich auch im Layout unterscheiden (Kartenform, Kopfstil, Mobilmenü). Umschalten ist jederzeit möglich.
 - Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist offen zur Bestätigung durch den Projektinhaber.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-05, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
+- Begründung: Auftrag des Projektinhabers (Asana M-4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
 - Status: offen zur Bestätigung
 
@@ -261,7 +265,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 27.12.2026
 - Frage: Woher bezieht die Vorschau ihre Ausgabe, und darf sie von der Live-Seite abweichen?
 - Entscheidung: Vorschau und Live-Seite nutzen dieselbe Quelle: dieselbe CSS-Ausgabe aus den Design-Werten. Abweichungen zwischen Vorschau und Live sind nicht zulässig.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-05). Baut auf E-16 auf (Vorschau aus `CssVariablen::ausgeben()`) und E-20 (Live-Ausgabe).
+- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Baut auf E-16 auf (Vorschau aus `CssVariablen::ausgeben()`) und E-20 (Live-Ausgabe).
 - Quelle: Asana 1221848936514073; E-16; E-20.
 - Status: offen zur Bestätigung
 
@@ -269,16 +273,24 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 27.12.2026
 - Frage: Gilt die Kontrastregel auch für Templates, und was geschieht bei einem Verstoß?
 - Entscheidung: Die Kontrastregel (WCAG 2.1 AA, E-17) gilt für jedes Template einschließlich Buttons und Links. Ein Verstoß erzeugt eine Warnung, keine Sperre.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-05). Entspricht E-17 (Warnung statt Sperre).
+- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Entspricht E-17 (Warnung statt Sperre).
 - Quelle: Asana 1221848936514073; E-17.
 - Status: offen zur Bestätigung
 
-### E-33 Schriften bleiben bei den Vorgaben aus E-22
+### E-33 Schriftenliste aus dem Code
 - Datum: 27.12.2026
-- Frage: Dürfen Templates die Schriften ändern oder Webfonts einbinden?
-- Entscheidung: Schriften bleiben bei den Vorgaben aus E-22 (Serif und Arial). Webfonts bleiben ausgeschlossen.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-05). Verweis auf E-22.
-- Quelle: Asana 1221848936514073; E-22.
+- Frage: Welche Schriften dürfen Designs verwenden, und dürfen Templates Webfonts einbinden?
+- Entscheidung: Es gilt die feste Schriftenliste aus dem Code: Arial und Serif. Templates dürfen die Schrift nur aus dieser Liste wählen. Webfonts sind ausgeschlossen. Der Standardwert ist Arial (Stapel Arial, Helvetica, sans-serif), wie in E-22 festgelegt.
+- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Die Liste steht im Code (vgl. `DesignWerte::SCHRIFTEN`). E-22 wird hier nur für den Standardwert zitiert.
+- Quelle: Asana 1221848936514073; Code `DesignWerte::SCHRIFTEN`; E-22.
+- Status: offen zur Bestätigung
+
+### E-34 Speicherform und Umschalten von Templates
+- Datum: 27.12.2026
+- Frage: Was wird für ein Design gespeichert, und was geschieht beim Umschalten des Templates?
+- Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Rückfall ist Klar. Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
+- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
+- Quelle: Asana 1221848936514073; E-30.
 - Status: offen zur Bestätigung
 
 ## Offene Betreiberschritte
