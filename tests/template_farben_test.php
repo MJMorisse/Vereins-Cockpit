@@ -41,6 +41,7 @@ const TFA_AKZENT = 'var(--vc-farbe-akzent)';
 $tfa_rahmen = [
     'sport' => [
         '.vc-sp-karte' => 'border: 1px solid',
+        '.vc-sp-logo' => 'border: 2px dashed',
     ],
     'vereinsseite' => [
         '.vc-vk-karte' => 'border: 1px solid',
