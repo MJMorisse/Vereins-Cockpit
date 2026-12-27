@@ -2,10 +2,12 @@
 declare(strict_types=1);
 
 /*
- * Adminseite Designwerte (M3-02, Konzept Abschnitt 9, Eintrag vom 25.12.2026).
+ * Adminseite Designwerte (M3-02, Konzept Abschnitt 9, Eintrag vom 25.12.2026; M4-10, E-30 bis E-34).
  * Nur nach Anmeldung, mit CSRF-Pruefung. Kein SQL hier: Zugriff nur ueber web/kern/gestaltung/designwerte_schnittstelle.php.
- * Ablauf: "Prüfen" zeigt die geaenderten Felder und die Auswirkung, danach "Speichern".
- * Funktioniert ohne JavaScript. Vorschau (M3-03): nur Darstellung der eingegebenen Werte, ohne Speichern. Kontrast (M3-04): nicht blockierende Hinweise, Regel E-17.
+ * Ablauf: "Pruefen" zeigt die geaenderten Felder, die Auswirkung und die betroffenen oeffentlichen Seiten.
+ * "Speichern" schreibt erst nach der Bestaetigung (Feld bestaetigt=1). Funktioniert ohne JavaScript.
+ * Vorlage (Feld design): keine Vorlage, Sport, Vereinsseite oder Schlicht (E-30, E-34).
+ * Vorschau (M3-03, E-31): nur Darstellung der eingegebenen Werte, ohne Speichern. Kontrast (M3-04): nicht blockierende Hinweise, Regel E-17.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
@@ -23,6 +25,7 @@ function dwa_post(string $schluessel): string
 }
 
 const DWA_BEZEICHNUNG = [
+    'design' => 'Vorlage',
     'farbe_primaer' => 'Hauptfarbe',
     'farbe_sekundaer' => 'Nebenfarbe',
     'farbe_akzent' => 'Akzentfarbe',
@@ -35,6 +38,16 @@ const DWA_BEZEICHNUNG = [
 ];
 
 const DWA_FARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
+
+/* Auswahl Vorlage (E-30): Schluessel => Anzeige. Leer = keine Vorlage, heutige Darstellung. */
+const DWA_VORLAGE_NAMEN = [
+    '' => 'Keine Vorlage (heutige Darstellung)',
+    'sport' => 'Sport',
+    'vereinsseite' => 'Vereinsseite',
+    'schlicht' => 'Schlicht',
+];
+
+const DWA_BESTAETIGUNG_MELDUNG = "Bitte zuerst pr\u{fc}fen und die \u{c4}nderung best\u{e4}tigen. Es wurde nichts gespeichert.";
 
 /* Kontrastpaare fuer die Anzeige neben den Farben (M3-04, Regel E-17). Nur Hinweis, nie blockierend. */
 const DWA_KONTRAST_PAARE = [
@@ -86,7 +99,10 @@ $stufe = 'formular';   // formular | pruefen | gespeichert
 $anzeige = null;      // Werte fuer das Formular (null = aus der Datenbank lesen)
 $stand = null;        // Werte beim Oeffnen (Hidden-Felder)
 $geaendert = [];
+$pruefListe = [];
 $auswirkung = [];
+$anzeigeDesign = '';
+$standDesign = '';
 $kontrastHinweise = [];
 $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
@@ -99,47 +115,78 @@ if ($methode === 'POST') {
         $eingabe[$s] = dwa_post('wert_' . $s);
         $gesehenRoh[$s] = dwa_post('gesehen_' . $s);
     }
+    $vorlageSchluessel = DesignWerte::DESIGN_SCHLUESSEL;
+    $designGesehen = dwa_post('gesehen_' . $vorlageSchluessel);
+    $designEingabe = array_key_exists('wert_' . $vorlageSchluessel, $_POST)
+        ? dwa_post('wert_' . $vorlageSchluessel)
+        : $designGesehen;
+    $bestaetigt = dwa_post('bestaetigt') === '1';
 
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
     } elseif ($aktion === 'pruefen' || $aktion === 'speichern') {
         $anzeige = $eingabe;
+        $anzeigeDesign = $designEingabe;
         $stand = $gesehenRoh;
+        $standDesign = $designGesehen;
         $pruefung = DesignWerte::pruefe($eingabe);
         $kontrastHinweise = $pruefung['fehler'] === [] ? $pruefung['warnungen'] : [];
         $gesehenPruefung = DesignWerte::pruefe($gesehenRoh);
-        if ($pruefung['fehler'] !== []) {
+        $designFehler = DesignWerte::pruefeDesign($designEingabe);
+        if ($pruefung['fehler'] !== [] || $designFehler !== null) {
             foreach ($pruefung['fehler'] as $s => $text) {
                 $meldungen[] = (DWA_BEZEICHNUNG[$s] ?? $s) . ': ' . $text;
             }
-        } elseif ($gesehenPruefung['fehler'] !== []) {
+            if ($designFehler !== null) {
+                $meldungen[] = DWA_BEZEICHNUNG[$vorlageSchluessel] . ': ' . $designFehler;
+            }
+        } elseif ($gesehenPruefung['fehler'] !== [] || DesignWerte::pruefeDesign($designGesehen) !== null) {
             $meldungen[] = DesignSpeicher::STAND_MELDUNG;
-        } elseif ($aktion === 'pruefen') {
+        } else {
             $neu = DesignWerte::vervollstaendigen($pruefung['werte']);
             $alt = DesignWerte::vervollstaendigen($gesehenPruefung['werte']);
             $geaendert = array_column(DesignSpeicher::aenderungen($alt, $neu), 'schluessel');
-            if ($geaendert === []) {
-                $hinweis = 'Es gibt keine Änderung.';
-            } else {
-                $auswirkung = DesignSpeicher::auswirkungen($geaendert);
-                $stufe = 'pruefen';
+            if ($designEingabe !== $designGesehen) {
+                array_unshift($geaendert, $vorlageSchluessel);
             }
-        } else {
-            $ergebnis = dw_speichern($eingabe, $gesehenRoh, $benutzerName);
-            if ($ergebnis['ok']) {
-                $hinweis = $ergebnis['geaendert'] === []
-                    ? 'Es gab keine Änderung.'
-                    : 'Die Designwerte wurden gespeichert.';
-                $stufe = 'gespeichert';
-                $anzeige = null;
-                $stand = null;
-            } elseif ($ergebnis['konflikt']) {
-                // Stand-Schutz: nichts geschrieben. Formular mit den aktuellen Werten neu laden.
-                $meldungen = $ergebnis['fehler'];
-                $anzeige = null;
-                $stand = null;
+            if ($aktion === 'pruefen') {
+                if ($geaendert === []) {
+                    $hinweis = "Es gibt keine \u{c4}nderung.";
+                } else {
+                    foreach ($geaendert as $s) {
+                        if ($s === $vorlageSchluessel) {
+                            $pruefListe[] = [DWA_BEZEICHNUNG[$s], DWA_VORLAGE_NAMEN[$designGesehen], DWA_VORLAGE_NAMEN[$designEingabe]];
+                        } else {
+                            $pruefListe[] = [DWA_BEZEICHNUNG[$s], (string) $alt[$s], (string) $neu[$s]];
+                        }
+                    }
+                    $auswirkung = DesignSpeicher::auswirkungen($geaendert);
+                    $stufe = 'pruefen';
+                }
+            } elseif (!$bestaetigt) {
+                // Speichern ohne vorherige Pruefung und Bestaetigung: nichts schreiben.
+                $meldungen[] = DWA_BESTAETIGUNG_MELDUNG;
             } else {
-                $meldungen = $ergebnis['fehler'];
+                $ergebnis = dw_speichern(
+                    $eingabe + [$vorlageSchluessel => $designEingabe],
+                    $gesehenRoh + [$vorlageSchluessel => $designGesehen],
+                    $benutzerName
+                );
+                if ($ergebnis['ok']) {
+                    $hinweis = $ergebnis['geaendert'] === []
+                        ? "Es gab keine \u{c4}nderung."
+                        : 'Die Designwerte wurden gespeichert.';
+                    $stufe = 'gespeichert';
+                    $anzeige = null;
+                    $stand = null;
+                } elseif ($ergebnis['konflikt']) {
+                    // Stand-Schutz: nichts geschrieben. Formular mit den aktuellen Werten neu laden.
+                    $meldungen = $ergebnis['fehler'];
+                    $anzeige = null;
+                    $stand = null;
+                } else {
+                    $meldungen = $ergebnis['fehler'];
+                }
             }
         }
     } else {
@@ -151,11 +198,14 @@ if ($methode === 'POST') {
 $lesefehler = false;
 if ($anzeige === null) {
     $aktuell = dw_lesen();
-    if ($aktuell === null) {
+    $vorlage = dw_lesen_vorlage();
+    if ($aktuell === null || $vorlage === null) {
         $lesefehler = true;
     } else {
         $anzeige = $aktuell;
         $stand = $aktuell;
+        $anzeigeDesign = $vorlage;
+        $standDesign = $vorlage;
     }
 }
 
@@ -211,10 +261,10 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 
 <?php elseif ($stufe === 'pruefen'): ?>
 <h2>Pr&uuml;fen vor dem Speichern</h2>
-<p>Folgende Felder wurden ge&auml;ndert:</p>
+<p>Folgende Felder werden ge&auml;ndert:</p>
 <ul>
-<?php foreach ($geaendert as $s): ?>
-<li><?= dwa_h(DWA_BEZEICHNUNG[$s]) ?>: <?= dwa_h($stand[$s]) ?> &rarr; <?= dwa_h($anzeige[$s]) ?></li>
+<?php foreach ($pruefListe as $zeile): ?>
+<li><?= dwa_h($zeile[0]) ?>: <?= dwa_h($zeile[1]) ?> &rarr; <?= dwa_h($zeile[2]) ?></li>
 <?php endforeach; ?>
 </ul>
 <h3>Auswirkung</h3>
@@ -223,12 +273,23 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <li><?= dwa_h($text) ?></li>
 <?php endforeach; ?>
 </ul>
+<h3>Betroffene &ouml;ffentliche Seiten</h3>
+<p class="hinweis">Kopf und Fu&szlig; sind auf allen Seiten gemeinsam. Die &Auml;nderung betrifft deshalb alle Seiten dieser Liste.</p>
+<ul>
+<?php foreach (DesignWerte::OEFFENTLICHE_SEITEN as $seite): ?>
+<li><?= dwa_h($seite) ?></li>
+<?php endforeach; ?>
+</ul>
 <form method="post" action="designwerte.php">
 <input type="hidden" name="csrf_token" value="<?= dwa_h($token) ?>">
+<input type="hidden" name="bestaetigt" value="1">
+<input type="hidden" name="wert_<?= dwa_h(DesignWerte::DESIGN_SCHLUESSEL) ?>" value="<?= dwa_h($anzeigeDesign) ?>">
+<input type="hidden" name="gesehen_<?= dwa_h(DesignWerte::DESIGN_SCHLUESSEL) ?>" value="<?= dwa_h($standDesign) ?>">
 <?php foreach ($schluessel as $s): ?>
 <input type="hidden" name="wert_<?= dwa_h($s) ?>" value="<?= dwa_h($anzeige[$s]) ?>">
 <input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
 <?php endforeach; ?>
+<p class="hinweis">Mit Speichern best&auml;tigen Sie diese &Auml;nderung.</p>
 <button type="submit" name="aktion" value="speichern">Speichern</button>
 </form>
 <p><a href="designwerte.php">Abbrechen (nichts wird gespeichert)</a></p>
@@ -236,6 +297,19 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <?php else: ?>
 <form method="post" action="designwerte.php">
 <input type="hidden" name="csrf_token" value="<?= dwa_h($token) ?>">
+<fieldset>
+<legend>Vorlage</legend>
+<p>
+<label for="wert_design">Vorlage</label><br>
+<select id="wert_design" name="wert_design">
+<?php foreach (DWA_VORLAGE_NAMEN as $wert => $text): ?>
+<option value="<?= dwa_h((string) $wert) ?>"<?= $anzeigeDesign === (string) $wert ? ' selected' : '' ?>><?= dwa_h($text) ?></option>
+<?php endforeach; ?>
+</select>
+<input type="hidden" name="gesehen_design" value="<?= dwa_h($standDesign) ?>">
+</p>
+<p class="hinweis">Die Vorlage legt Layout und Startwerte fest. Gespeichert werden nur Abweichungen. Beim Wechsel bleiben bestehende Abweichungen erhalten.</p>
+</fieldset>
 <fieldset>
 <legend>Farben</legend>
 <?php foreach (DWA_FARBEN as $s): ?>
@@ -269,7 +343,7 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <section aria-labelledby="dw-vorschau">
 <h2 id="dw-vorschau">Vorschau</h2>
 <p class="hinweis">Die Vorschau zeigt die eingegebenen Werte. Es wird nichts gespeichert.</p>
-<?php try { echo vc_designvorschau_html($anzeige); } catch (InvalidArgumentException $ausnahme) { ?>
+<?php try { echo vc_designvorschau_html($anzeige, 'Beispielverein', $anzeigeDesign === '' ? null : $anzeigeDesign); } catch (InvalidArgumentException $ausnahme) { ?>
 <p role="status">Die Vorschau ist erst verf&uuml;gbar, wenn alle Eingaben g&uuml;ltig sind.</p>
 <?php } ?>
 </section>
