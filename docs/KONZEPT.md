@@ -34,7 +34,7 @@ Die Reihenfolge ist die Entwicklungsreihenfolge.
 12. **Inventarverwaltung**
 13. **Chatbot**
 
-Sponsoren entfallen.
+Sponsoren sind erlaubt: Das Template "Vereinsseite" darf ein Sponsorenfeld als festen Baustein enthalten. Das gilt nur für dieses Template; für andere Templates ist kein Sponsorenfeld Pflicht (Entscheidung des Projektinhabers, Verweis E-30 in `docs/ENTSCHEIDUNGEN.md`).
 
 **Modulschnittstelle (Status: freigegeben 23.12.2026):** Ein Modul wird an einer Stelle registriert (Menüpunkt, Rechte, Tabellen, Einstellungen). Navigation und Adminbereich lesen diese Registrierung. Einzelheiten: Abschnitt 9.
 
