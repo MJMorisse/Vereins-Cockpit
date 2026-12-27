@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../web/kern/gestaltung/kontrast.php';
 require_once __DIR__ . '/../web/kern/gestaltung/DesignWerte.php';
+require_once __DIR__ . '/../web/kern/gestaltung/templates/Templates.php';
 
 $kontrast_fehlgeschlagen = [];
 $kontrast_anzahl = 0;
@@ -88,6 +89,41 @@ $hell = DesignWerte::pruefe(['farbe_primaer' => '#ffffff']);
 kontrast_pruefe('Hauptfarbe weiss: Warnung Knopf', isset($hell['warnungen']['knopf/farbe_primaer']));
 kontrast_pruefe('Hauptfarbe weiss: Warnung Link', isset($hell['warnungen']['farbe_primaer/farbe_hintergrund']));
 kontrast_pruefe('Standardwerte: keine Warnung Knopf und Link', !isset($e['warnungen']['knopf/farbe_primaer']) && !isset($e['warnungen']['farbe_primaer/farbe_hintergrund']));
+
+// 12. Farbpaare je Vorlage (M4-10, Korrektur 1): nur die Paare, die das Template ausgibt.
+$paareSoll = [
+    'sport' => ['farbe_text/farbe_hintergrund', 'knopf/farbe_primaer', 'farbe_primaer/farbe_hintergrund', 'farbe_hintergrund/farbe_text'],
+    'vereinsseite' => ['farbe_text/farbe_hintergrund', 'knopf/farbe_primaer', 'farbe_primaer/farbe_hintergrund', 'farbe_sekundaer/farbe_hintergrund'],
+    'schlicht' => ['farbe_text/farbe_hintergrund', 'farbe_primaer/farbe_hintergrund', 'farbe_sekundaer/farbe_hintergrund'],
+];
+foreach ($paareSoll as $design => $schluessel) {
+    kontrast_pruefe('Farbpaare ' . $design . ' entsprechen den ausgegebenen Paaren', array_keys(DesignWerte::kontrastPaare($design)) === $schluessel);
+}
+kontrast_pruefe('Schlicht prueft nicht Text auf Hauptfarbe', !isset(DesignWerte::kontrastPaare('schlicht')['farbe_text/farbe_primaer']));
+kontrast_pruefe('Schlicht hat keinen Knopf-Paar', !isset(DesignWerte::kontrastPaare('schlicht')['knopf/farbe_primaer']));
+kontrast_pruefe('Sport prueft den Fuss (Hintergrund auf Textfarbe)', isset(DesignWerte::kontrastPaare('sport')['farbe_hintergrund/farbe_text']));
+kontrast_pruefe('Unbekannte Vorlage nutzt die bisherigen Paare', DesignWerte::kontrastPaare('klar') === DesignWerte::kontrastPaare(''));
+
+// 13. Startwerte jedes Templates bestehen die Pruefung ohne Warnung (Text, Knopf, Link, Fuss, Nebenfarbe).
+foreach (['sport', 'vereinsseite', 'schlicht'] as $design) {
+    kontrast_pruefe('Startwerte ' . $design . ' ohne Kontrastwarnung', DesignWerte::pruefe(Templates::startwerte($design), $design)['warnungen'] === []);
+}
+
+// 14. Schlicht: Text auf Hauptfarbe (2,01:1 bei Standardfarben) wird bei Schlicht nicht geprueft, bei Rueckfall weiter.
+$schlichtStandard = Templates::startwerte('schlicht');
+kontrast_pruefe('Schlicht: Text auf Hauptfarbe ohne Warnung', !isset(DesignWerte::pruefe($schlichtStandard, 'schlicht')['warnungen']['farbe_text/farbe_primaer']));
+kontrast_pruefe('Rueckfall: Text auf Hauptfarbe weiter gewarnt', isset(DesignWerte::pruefe(DesignWerte::STANDARD)['warnungen']['farbe_text/farbe_primaer']));
+
+// 15. Sport: Fuss (Hintergrund auf Textfarbe) wird gewarnt, wenn er zu schwach ist (3,5:1).
+$sportHell = array_merge(Templates::startwerte('sport'), ['farbe_text' => '#888888']);
+kontrast_pruefe('Sport: Fuss mit 3,5:1 wird gewarnt', isset(DesignWerte::pruefe($sportHell, 'sport')['warnungen']['farbe_hintergrund/farbe_text']));
+
+// 16. Knopf und Link mit Hauptfarbe: Warnung haengt von Hauptfarbe und Hintergrund ab, nicht nur von Weiss.
+$sportGelb = array_merge(Templates::startwerte('sport'), ['farbe_primaer' => '#ffb000']);
+kontrast_pruefe('Sport: Knopf mit weisser Schrift auf gelber Hauptfarbe (1,8:1) wird gewarnt', isset(DesignWerte::pruefe($sportGelb, 'sport')['warnungen']['knopf/farbe_primaer']));
+kontrast_pruefe('Sport: Link (Hauptfarbe auf Weiss, 1,8:1) wird gewarnt', isset(DesignWerte::pruefe($sportGelb, 'sport')['warnungen']['farbe_primaer/farbe_hintergrund']));
+$sportGelbSchwarz = array_merge($sportGelb, ['farbe_hintergrund' => '#000000']);
+kontrast_pruefe('Sport: Knopf mit schwarzer Schrift auf gelber Hauptfarbe (11,5:1) ohne Warnung', !isset(DesignWerte::pruefe($sportGelbSchwarz, 'sport')['warnungen']['knopf/farbe_primaer']));
 
 echo $kontrast_anzahl . ' Pruefungen, ' . count($kontrast_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($kontrast_fehlgeschlagen as $name) {
