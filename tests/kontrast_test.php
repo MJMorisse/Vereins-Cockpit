@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../web/kern/gestaltung/kontrast.php';
 require_once __DIR__ . '/../web/kern/gestaltung/DesignWerte.php';
+require_once __DIR__ . '/../web/kern/gestaltung/templates/Templates.php';
 
 $kontrast_fehlgeschlagen = [];
 $kontrast_anzahl = 0;
@@ -78,10 +79,91 @@ kontrast_pruefe(
     'DesignWerte und Kontrast liefern denselben Wert',
     abs(DesignWerte::kontrastverhaeltnis('#767676', '#ffffff') - Kontrast::verhaeltnis('#767676', '#ffffff')) < 1e-12
 );
+// Ausreichende Farben: alle vier Paare (Text/Hintergrund, Text/Hauptfarbe, Knopf, Link) bestehen.
 kontrast_pruefe(
     'Ausreichendes Paar: keine Warnung',
-    DesignWerte::pruefe(['farbe_text' => '#1a1a1a', 'farbe_primaer' => '#ffffff'])['warnungen'] === []
+    DesignWerte::pruefe(['farbe_text' => '#000000', 'farbe_hintergrund' => '#ffffff', 'farbe_primaer' => '#1576d6'])['warnungen'] === []
 );
+// Knopf und Link (E-32): weisse Hauptfarbe verletzt beide Paare.
+$hell = DesignWerte::pruefe(['farbe_primaer' => '#ffffff']);
+kontrast_pruefe('Hauptfarbe weiss: Warnung Knopf', isset($hell['warnungen']['knopf/farbe_primaer']));
+kontrast_pruefe('Hauptfarbe weiss: Warnung Link', isset($hell['warnungen']['farbe_primaer/farbe_hintergrund']));
+kontrast_pruefe('Standardwerte: keine Warnung Knopf und Link', !isset($e['warnungen']['knopf/farbe_primaer']) && !isset($e['warnungen']['farbe_primaer/farbe_hintergrund']));
+
+// 12. Farbpaare je Vorlage (M4-10, Korrektur 1): nur die Paare, die das Template ausgibt.
+$paareSoll = [
+    'sport' => ['farbe_text/farbe_hintergrund', 'knopf/farbe_primaer', 'farbe_primaer/farbe_hintergrund', 'farbe_hintergrund/farbe_text'],
+    'vereinsseite' => ['farbe_text/farbe_hintergrund', 'knopf/farbe_primaer', 'farbe_primaer/farbe_hintergrund', 'farbe_sekundaer/farbe_hintergrund'],
+    'schlicht' => ['farbe_text/farbe_hintergrund', 'farbe_primaer/farbe_hintergrund', 'farbe_sekundaer/farbe_hintergrund'],
+];
+foreach ($paareSoll as $design => $schluessel) {
+    kontrast_pruefe('Farbpaare ' . $design . ' entsprechen den ausgegebenen Paaren', array_keys(DesignWerte::kontrastPaare($design)) === $schluessel);
+}
+kontrast_pruefe('Schlicht prueft nicht Text auf Hauptfarbe', !isset(DesignWerte::kontrastPaare('schlicht')['farbe_text/farbe_primaer']));
+kontrast_pruefe('Schlicht hat keinen Knopf-Paar', !isset(DesignWerte::kontrastPaare('schlicht')['knopf/farbe_primaer']));
+kontrast_pruefe('Sport prueft den Fuss (Hintergrund auf Textfarbe)', isset(DesignWerte::kontrastPaare('sport')['farbe_hintergrund/farbe_text']));
+kontrast_pruefe('Unbekannte Vorlage nutzt die bisherigen Paare', DesignWerte::kontrastPaare('klar') === DesignWerte::kontrastPaare(''));
+
+// 13. Startwerte jedes Templates bestehen die Pruefung ohne Warnung (Text, Knopf, Link, Fuss, Nebenfarbe).
+foreach (['sport', 'vereinsseite', 'schlicht'] as $design) {
+    kontrast_pruefe('Startwerte ' . $design . ' ohne Kontrastwarnung', DesignWerte::pruefe(Templates::startwerte($design), $design)['warnungen'] === []);
+}
+
+// 14. Schlicht: Text auf Hauptfarbe (2,01:1 bei Standardfarben) wird bei Schlicht nicht geprueft, bei Rueckfall weiter.
+$schlichtStandard = Templates::startwerte('schlicht');
+kontrast_pruefe('Schlicht: Text auf Hauptfarbe ohne Warnung', !isset(DesignWerte::pruefe($schlichtStandard, 'schlicht')['warnungen']['farbe_text/farbe_primaer']));
+kontrast_pruefe('Rueckfall: Text auf Hauptfarbe weiter gewarnt', isset(DesignWerte::pruefe(DesignWerte::STANDARD)['warnungen']['farbe_text/farbe_primaer']));
+
+// 15. Sport: Fuss (Hintergrund auf Textfarbe) wird gewarnt, wenn er zu schwach ist (3,5:1).
+$sportHell = array_merge(Templates::startwerte('sport'), ['farbe_text' => '#888888']);
+kontrast_pruefe('Sport: Fuss mit 3,5:1 wird gewarnt', isset(DesignWerte::pruefe($sportHell, 'sport')['warnungen']['farbe_hintergrund/farbe_text']));
+
+// 16. Knopf und Link mit Hauptfarbe: Warnung haengt von Hauptfarbe und Hintergrund ab, nicht nur von Weiss.
+$sportGelb = array_merge(Templates::startwerte('sport'), ['farbe_primaer' => '#ffb000']);
+kontrast_pruefe('Sport: Knopf mit weisser Schrift auf gelber Hauptfarbe (1,8:1) wird gewarnt', isset(DesignWerte::pruefe($sportGelb, 'sport')['warnungen']['knopf/farbe_primaer']));
+kontrast_pruefe('Sport: Link (Hauptfarbe auf Weiss, 1,8:1) wird gewarnt', isset(DesignWerte::pruefe($sportGelb, 'sport')['warnungen']['farbe_primaer/farbe_hintergrund']));
+$sportGelbSchwarz = array_merge($sportGelb, ['farbe_hintergrund' => '#000000']);
+kontrast_pruefe('Sport: Knopf mit schwarzer Schrift auf gelber Hauptfarbe (11,5:1) ohne Warnung', !isset(DesignWerte::pruefe($sportGelbSchwarz, 'sport')['warnungen']['knopf/farbe_primaer']));
+
+// 17. Kontrastwarnung je Template (M4-10, Korrektur 1): Warnungen nur fuer die Paare der Vorlage.
+// Quelle der Paare: PAARE_JE_DESIGN in DesignWerte.php. Sport und Schlicht pruefen Text nicht gegen die Hauptfarbe.
+$kontrast_grau = ['farbe_text' => '#777777'];
+$kw = DesignWerte::pruefe($kontrast_grau, '')['warnungen'];
+kontrast_pruefe('Ohne Vorlage: #777777 als Text auf Hauptfarbe gewarnt', isset($kw['farbe_text/farbe_primaer']));
+kontrast_pruefe('Ohne Vorlage: #777777 als Text auf Weiss gewarnt', isset($kw['farbe_text/farbe_hintergrund']));
+$kw = DesignWerte::pruefe($kontrast_grau, 'schlicht')['warnungen'];
+kontrast_pruefe('Schlicht: Paar Text/Hauptfarbe wird nicht geprueft', !isset($kw['farbe_text/farbe_primaer']));
+kontrast_pruefe('Schlicht: #777777 auf Weiss gewarnt', isset($kw['farbe_text/farbe_hintergrund']));
+kontrast_pruefe(
+    'Schlicht: Warnung mit Wert 4,48:1 und Mindestwert 4,5:1',
+    ($kw['farbe_text/farbe_hintergrund'] ?? null) === 'Kontrast 4,48:1 liegt unter 4,5:1 (WCAG AA, Fliesstext).'
+);
+$kw = DesignWerte::pruefe($kontrast_grau, 'sport')['warnungen'];
+kontrast_pruefe('Sport: Paar Text/Hauptfarbe nicht in der Paarliste, keine Warnung', !isset($kw['farbe_text/farbe_primaer']));
+kontrast_pruefe('Sport: #777777 auf Weiss gewarnt', isset($kw['farbe_text/farbe_hintergrund']));
+$kw = DesignWerte::pruefe($kontrast_grau, 'vereinsseite')['warnungen'];
+kontrast_pruefe('Vereinsseite: Paar Text/Hauptfarbe nicht geprueft', !isset($kw['farbe_text/farbe_primaer']));
+kontrast_pruefe('Vereinsseite: #777777 auf Weiss gewarnt', isset($kw['farbe_text/farbe_hintergrund']));
+
+// Nebenfarbe (#9e9e9e auf Weiss, ca. 2,68:1): Vereinsseite und Schlicht pruefen das Paar, Sport nicht.
+$kontrast_nebenfarbe = ['farbe_sekundaer' => '#9e9e9e'];
+$kw = DesignWerte::pruefe($kontrast_nebenfarbe, 'vereinsseite')['warnungen'];
+kontrast_pruefe('Vereinsseite: Nebenfarbe auf Weiss gewarnt', isset($kw['farbe_sekundaer/farbe_hintergrund']));
+$kw = DesignWerte::pruefe($kontrast_nebenfarbe, 'schlicht')['warnungen'];
+kontrast_pruefe('Schlicht: Nebenfarbe auf Weiss gewarnt', isset($kw['farbe_sekundaer/farbe_hintergrund']));
+$kw = DesignWerte::pruefe($kontrast_nebenfarbe, 'sport')['warnungen'];
+kontrast_pruefe('Sport: Nebenfarbe nicht geprueft', !isset($kw['farbe_sekundaer/farbe_hintergrund']));
+$kw = DesignWerte::pruefe(['farbe_sekundaer' => '#767676'], 'vereinsseite')['warnungen'];
+kontrast_pruefe('Vereinsseite: Nebenfarbe #767676 (4,54:1) ohne Warnung', !isset($kw['farbe_sekundaer/farbe_hintergrund']));
+
+// Hauptfarbe Gelb (#ffb000 auf Weiss, ca. 1,83:1): Knopf und Link. Schlicht hat keinen Knopf.
+$kontrast_gelb = ['farbe_primaer' => '#ffb000'];
+$kw = DesignWerte::pruefe($kontrast_gelb, 'vereinsseite')['warnungen'];
+kontrast_pruefe('Vereinsseite: Knopf gewarnt', isset($kw['knopf/farbe_primaer']));
+kontrast_pruefe('Vereinsseite: Link gewarnt', isset($kw['farbe_primaer/farbe_hintergrund']));
+$kw = DesignWerte::pruefe($kontrast_gelb, 'schlicht')['warnungen'];
+kontrast_pruefe('Schlicht: keine Knopf-Warnung (kein Knopf-Paar)', !isset($kw['knopf/farbe_primaer']));
+kontrast_pruefe('Schlicht: Link gewarnt', isset($kw['farbe_primaer/farbe_hintergrund']));
 
 echo $kontrast_anzahl . ' Pruefungen, ' . count($kontrast_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($kontrast_fehlgeschlagen as $name) {

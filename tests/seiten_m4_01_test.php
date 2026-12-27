@@ -48,11 +48,14 @@ $seitenFunktionen = lese($wurzel . '/web/basis/seiten.php');
 pruefe('Kontakt: kein Formular in der Ausgabe', !str_contains($seitenFunktionen, '<form'));
 
 // Vorlage: Menue in fester Reihenfolge, aktive Seite markiert, genau eine h1-Ausgabe, Maskierung ueber vc_e.
+// Seit M4-10 Teil 2c liegt das Menue in web/kern/gestaltung/templates/menue.php (VC_MENUE, vc_menue_html).
 $vorlage = lese($wurzel . '/web/basis/vorlage.php');
+$menue = lese($wurzel . '/web/kern/gestaltung/templates/menue.php');
+pruefe('Vorlage: bindet templates/menue.php ein', str_contains($vorlage, "require_once __DIR__ . '/../kern/gestaltung/templates/menue.php';"));
 $reihe = ['start', 'aktuelles', 'kontakt', 'impressum', 'datenschutz'];
 $lage = [];
 foreach ($reihe as $id) {
-    $lage[] = strpos($vorlage, "['id' => '" . $id . "'");
+    $lage[] = strpos($menue, "['id' => '" . $id . "'");
 }
 $geordnet = true;
 foreach ($lage as $i => $position) {
@@ -60,8 +63,8 @@ foreach ($lage as $i => $position) {
         $geordnet = false;
     }
 }
-pruefe('Vorlage: Menue in fester Reihenfolge', $geordnet);
-pruefe('Vorlage: aktive Seite markiert (aria-current)', str_contains($vorlage, 'aria-current="page"'));
+pruefe('Menue: Reihenfolge in VC_MENUE', $geordnet);
+pruefe('Menue: aktive Seite markiert (aria-current)', str_contains($menue, 'aria-current="page"'));
 pruefe('Vorlage: genau eine h1-Ausgabe', substr_count($vorlage, "'<h1>'") === 1);
 pruefe('Vorlage: Ausgaben maskiert ueber vc_e', str_contains($vorlage, 'function vc_e(') && str_contains($vorlage, 'ENT_QUOTES'));
 

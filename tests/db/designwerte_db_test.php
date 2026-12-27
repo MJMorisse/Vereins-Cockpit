@@ -59,6 +59,18 @@ function dwdb_protokoll_anzahl(PDO $pdo, int $verein): int
     return count(dwdb_protokoll($pdo, $verein));
 }
 
+/* Rohzeilen eines Vereins als Schluessel => Wert (Design-Tests). */
+function dwdb_zeilen(PDO $pdo, int $verein): array
+{
+    $s = $pdo->prepare('SELECT schluessel, wert FROM vc_design_werte WHERE verein_id = ? ORDER BY schluessel');
+    $s->execute([$verein]);
+    $ergebnis = [];
+    foreach ($s->fetchAll() as $zeile) {
+        $ergebnis[(string) $zeile['schluessel']] = (string) $zeile['wert'];
+    }
+    return $ergebnis;
+}
+
 /* Direkter Schreibzugriff ohne Protokoll: simuliert eine dritte Aenderung zwischen Oeffnen und Speichern. */
 function dwdb_fremd_schreiben(PDO $pdo, int $verein, string $schluessel, string $wert): void
 {
@@ -209,6 +221,47 @@ try {
         $v = dwdb_neue_id($eigeneIds);
         dwdb_pruefe($speicher->lade($v) === $standard, 'Standardwerte fehlen fuer unbenutzten Verein.');
     }) && $alleOk;
+    // 8. Vorlage sport mit einer Abweichung: gespeichert werden design und nur die Abweichung (Overrides).
+    $ergebnisse[] = dwdb_fall('Vorlage speichert nur design und die Abweichung', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
+        $v = dwdb_neue_id($eigeneIds);
+        $start = Templates::startwerte('sport');
+        $eingabe = $start;
+        $eingabe['farbe_primaer'] = '#123456';
+        $eingabe['design'] = 'sport';
+        $e = $speicher->speichere($v, $eingabe, $standard + ['design' => ''], 'DB-Test');
+        dwdb_pruefe($e['ok'] === true && $e['fehler'] === [], 'Speichern der Vorlage ist nicht erfolgreich.');
+        dwdb_pruefe(dwdb_zeilen($pdo, $v) === ['design' => 'sport', 'farbe_primaer' => '#123456'], 'Gespeichert wurde mehr als design und die Abweichung.');
+        dwdb_pruefe($speicher->lade($v)['farbe_text'] === $start['farbe_text'], 'Startwert der Vorlage fehlt beim Laden.');
+    }) && $alleOk;
+
+    // 9. Whitelist: unzulaessige Vorlage wird abgelehnt, nichts wird geschrieben.
+    $ergebnisse[] = dwdb_fall('Unzulaessige Vorlage wird abgelehnt, nichts geschrieben', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
+        foreach (['klar', 'Sport', 'sport;'] as $ungueltig) {
+            $v = dwdb_neue_id($eigeneIds);
+            $e = $speicher->speichere($v, $standard + ['design' => $ungueltig], $standard + ['design' => ''], 'DB-Test');
+            dwdb_pruefe($e['ok'] === false && $e['konflikt'] === false && $e['fehler'] === ['design: Wert ist nicht zulässig.'], 'Vorlage "' . $ungueltig . '" wurde nicht abgelehnt.');
+            dwdb_pruefe(dwdb_zeilen($pdo, $v) === [], 'Vorlage "' . $ungueltig . '" wurde trotzdem geschrieben.');
+        }
+    }) && $alleOk;
+
+    // 10. Templatewechsel (E-34): bestehende Overrides bleiben unveraendert.
+    $ergebnisse[] = dwdb_fall('Templatewechsel laesst Overrides unveraendert', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
+        $v = dwdb_neue_id($eigeneIds);
+        $eingabe = Templates::startwerte('sport');
+        $eingabe['farbe_primaer'] = '#123456';
+        $eingabe['design'] = 'sport';
+        $e = $speicher->speichere($v, $eingabe, $standard + ['design' => ''], 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Ausgangszustand konnte nicht gespeichert werden.');
+
+        $gesehen = $speicher->lade($v) + ['design' => $speicher->ladeVorlage($v)];
+        $wechsel = $gesehen;
+        $wechsel['design'] = 'schlicht';
+        $e = $speicher->speichere($v, $wechsel, $gesehen, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true && $e['geaendert'] === ['design'], 'Templatewechsel meldet unerwartete Aenderungen.');
+        dwdb_pruefe(dwdb_zeilen($pdo, $v) === ['design' => 'schlicht', 'farbe_primaer' => '#123456'], 'Overrides haben sich beim Templatewechsel geaendert.');
+        dwdb_pruefe($speicher->lade($v)['schrift_ueberschrift'] === 'serif', 'Startwert der neuen Vorlage wirkt nicht.');
+    }) && $alleOk;
+
 } catch (Throwable $e) {
     $grund = $e instanceof RuntimeException ? $e->getMessage() : 'Datenbankfehler, Code ' . (string) $e->getCode();
     fwrite(STDERR, 'ABBRUCH: ' . get_class($e) . ': ' . $grund . PHP_EOL);

@@ -124,9 +124,10 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Nein, in M3-03 nicht umgesetzt. Empfehlung: Radien erst als eigene Entscheidung aufnehmen.
 - Begründung: M3-02 legt keinen Radius-Schlüssel fest (Schlüssel: Farben, Schriften, Logo-Ausrichtung, Abstand). Ein Radius-Schlüssel würde die Liste in `DesignWerte.php`, die CSS-Ausgabe und die Beschreibung in Konzept Abschnitt 6 Punkt 1 ändern. Das geht über den Auftrag „wie in M3-02 festgelegt“ hinaus.
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 9, Eintrag M3-02.
-- Status: entschieden (Empfehlung): keine Radien in M3
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat); ursprünglich entschieden (Empfehlung): keine Radien in M3
 - Änderung (27.12.2026, Verweis E-30 und M4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Template „Sport“ kantig).
-- Status der Änderung: offen zur Bestätigung
+- Status der Änderung: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-15 Farben: Auswahl aus Liste oder Farbwähler
 - Datum: 25.12.2026
@@ -143,8 +144,9 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Die Vorschau kommt ohne Netz, ohne Bilder und ohne Datenbank aus. Stil und Listen stammen aus einer Quelle, damit Vorschau und gespeicherte Ausgabe nicht auseinanderlaufen. Die CSS-Variablen stehen wie in M3-02 auf `:root`; die Adminseite nutzt keine `--vc-`-Variablen.
 - Hinweis: Die Prüfung auf `test.vereinscockpit.app` ist erst nach dem Deploy möglich (Konzept Abschnitt 8).
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 6.1 und 6.5.
-- Status: entschieden (Empfehlung)
-- Änderung (Verweis E-31, 27.12.2026): Vorschau nutzt dieselbe Quelle wie die Live-Seite, pro Template CSS und Markup. Der bisherige Text (nur CssVariablen::ausgeben()) wird durch E-31 ersetzt. Offen zur Bestätigung.
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat); ursprünglich entschieden (Empfehlung)
+- Änderung (Verweis E-31, 27.12.2026): Vorschau nutzt dieselbe Quelle wie die Live-Seite, pro Template CSS und Markup. Der bisherige Text (nur CssVariablen::ausgeben()) wird durch E-31 ersetzt. Status der Änderung: bestaetigt durch Projektinhaber, 27.12.2026 (Chat).
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-17 Kontrastregel für Farbkombinationen (M3-04)
 - Datum: 25.12.2026
@@ -152,9 +154,12 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: WCAG 2.1 AA. Text mindestens 4,5:1, großer Text mindestens 3:1. Unterschreitung ist eine Warnung, kein Fehler: Speichern bleibt möglich, der Hinweis nennt den gemessenen Wert und den Mindestwert. Geprüft werden Textfarbe gegen Hintergrundfarbe und Textfarbe gegen Hauptfarbe (Konzept 6 Punkt 1). Standardfarben, die die Prüfung nicht bestehen (Standard: Text auf Hauptfarbe 2,01:1), werden als Warnung angezeigt und nicht geändert.
 - Begründung: Empfehlung, nach Auftrag des Projektinhabers vom 25.12.2026 entschieden. Großer Text (3:1) ist in der Funktion hinterlegt, wird in M3-04 aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
 - Umsetzung: `web/kern/gestaltung/kontrast.php` (reine Funktion, ohne Datenbank), Anzeige in `web/admin/designwerte.php`, Tests in `tests/kontrast_test.php`. Keine Migration, keine Rechte.
-- Status: entschieden (Empfehlung): Warnung, Speichern möglich; Standardfarben unverändert
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat) für die Grundregel (WCAG 2.1 AA, Warnung statt Sperre, Standardfarben unverändert); ursprünglich entschieden (Empfehlung). Die Regel pro Template ist nicht bestätigt und steht offen zur Bestätigung (siehe unten).
 - Änderung (27.12.2026, Verweis E-30 und M4-09): Ergänzung, nicht Ersatz. Die Prüfpaare werden um Buttons (Text auf Button-Hintergrund) und Links (Link auf Hintergrund) erweitert. Die Warnung bleibt; keine Sperre.
-- Status der Änderung: offen zur Bestätigung
+- Status der Änderung: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
+- Regel pro Template (Ausformulierung, Auftrag des Projektinhabers vom 27.12.2026): Die Kontrastprüfung gilt für jedes Template für die Farbpaare, die dieses Template tatsächlich rendert: Text auf Hintergrund, Text auf Hauptfarbe, Text auf Button-Hintergrund und Link auf Hintergrund. Maßgeblich ist die Ausgabe des gewählten Templates, nicht eine feste Liste. Ein Paar, das ein Template nicht rendert, wird für dieses Template nicht geprüft; ein Paar, das es rendert, wird geprüft, auch wenn es in anderen Templates fehlt. Ohne Template (leer oder ungültig = heutige Darstellung) gelten die Paare der heutigen Darstellung. Ein Verstoß bleibt eine Warnung, keine Sperre (E-32).
+- Status der Regel: offen zur Bestätigung durch den Projektinhaber.
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026. Ausgenommen: Regel pro Template (Status oben, offen zur Bestätigung).
 
 ### E-18 Logo-Zuordnung zur Kontrastprüfung
 - Datum: 25.12.2026
@@ -183,7 +188,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-21 Umfang der öffentlichen Wirkung M3-05: vier Werte, Rest als M3-06
 - Datum: 25.12.2026
 - Frage: Welche Designwerte wirken in M3-05 auf den öffentlichen Seiten, und was gehört zu einer eigenen Aufgabe?
-- Entscheidung: Vier Werte wirken: Akzentfarbe (Designwert `primaer`, `--vc-farbe-primaer`), Textfarbe (`--vc-farbe-text`), Hintergrundfarbe (`--vc-farbe-hintergrund`) und Abstand (`--vc-abstand`). Schrift, Sekundärfarbe und Logo-Ausrichtung bleiben in M3-05 ohne Wirkung auf den öffentlichen Seiten. Der Rest wird als eigene Aufgabe M3-06 „Schrift, Sekundärfarbe und Logo auf öffentlichen Seiten“ vorgeschlagen (nur Notiz, nicht in Asana angelegt).
+- Entscheidung: Vier Werte wirken: Hauptfarbe (Designwert `primaer`, `--vc-farbe-primaer`), Textfarbe (`--vc-farbe-text`), Hintergrundfarbe (`--vc-farbe-hintergrund`) und Abstand (`--vc-abstand`). Schrift, Sekundärfarbe und Logo-Ausrichtung bleiben in M3-05 ohne Wirkung auf den öffentlichen Seiten. Der Rest wird als eigene Aufgabe M3-06 „Schrift, Sekundärfarbe und Logo auf öffentlichen Seiten“ vorgeschlagen (nur Notiz, nicht in Asana angelegt).
 - Begründung: Die Schrift würde den Standard verändern (Standard `systemsans` ist ein anderer Stapel als der Arial-Stapel in `web/basis/style.css`) und braucht eine eigene Entscheidung.
 - Verweis: E-20; Konzept Abschnitt 9, Eintrag vom 25.12.2026.
 - Status: entschieden nach Empfehlung, 25.12.2026
@@ -199,10 +204,11 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-23 Sekundärfarbe (M3-06)
 - Datum: 25.12.2026
 - Frage: Wie wirkt die Sekundärfarbe auf den öffentlichen Seiten?
-- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie hat auf den öffentlichen Seiten derzeit keine sichtbare Wirkung, weil keine Regel sie verwendet.
-- Begründung: Keine sichtbare Wirkung, weil keine Regel die Variable verwendet.
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Vereinsseite, Schlicht) so: Rahmen und Trennlinien: Sekundärfarbe, Akzente: Akzentfarbe. Akzente sind Leisten, Hinweise und Akzentflächen.
+- Begründung: Die Templates brauchen die Sekundärfarbe für Rahmen und Trennlinien; Akzente nutzen die Akzentfarbe. Die frühere Begründung (keine Regel verwendet die Variable) entfällt. Änderung vom 27.12.2026, Status des Eintrags unverändert.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
+- Vermerk: bestaetigt durch Projektinhaber, 27.12.2026 (Chat). Gilt für die Zuordnung: Rahmen und Trennlinien: Sekundärfarbe; Akzente: Akzentfarbe.
 
 ### E-24 Logo-Ausrichtung (M3-06)
 - Datum: 25.12.2026
@@ -256,11 +262,12 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-30 Designs: Templates
 - Datum: 27.12.2026
 - Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
-- Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist „Schlicht“.
-- Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist offen zur Bestätigung durch den Projektinhaber.
+- Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist die heutige Darstellung, wenn kein design gesetzt oder ungültig ist (leer oder ungültig = heutige Darstellung; bestaetigt, Projektinhaber im Chat). „Schlicht“ ist ein wählbares Template mit Serif-Überschriften, kein Rückfall. (Änderung laut Freigabe des Projektinhabers vom 27.12.2026, Punkt 1 „Rückfall und Schrift“, Variante c).
+- Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist mit E-14 (Änderung vom 27.12.2026) bestaetigt durch Projektinhaber, 27.12.2026 (Chat).
 - Begründung: Auftrag des Projektinhabers (M4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
-- Status: offen zur Bestätigung
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-31 Vorschau und Live-Seite nutzen dieselbe Quelle
 - Datum: 27.12.2026
@@ -268,7 +275,10 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Vorschau und Live-Seite nutzen pro Template dieselbe Quelle: dasselbe CSS und dasselbe HTML-Markup des Templates. Der Vorschau-Mechanismus (E-16) gibt daher das Template-Markup aus, nicht nur die CSS-Variablen. Abweichungen zwischen Vorschau und Live sind nicht zulässig.
 - Begründung: Auftrag des Projektinhabers (M4-09). Erweitert E-16 (Vorschau bisher nur aus `CssVariablen::ausgeben()`, also nur CSS) und baut auf E-20 (Live-Ausgabe) auf.
 - Quelle: Asana 1221848936514073; E-16; E-20.
-- Status: offen zur Bestätigung
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
+- Zusatz, Ausnahme (Platzhalter nur in der Vorschau): Platzhalterinhalte (Muster-Daten wie „Muster SV e. V.“, Beispiel-Spiele, Sponsor 1 bis 3) erscheinen nur in der Vorschau, nicht auf der Live-Seite. Das Login-Feld im Fußbereich (Footer) erscheint ebenfalls nur in der Vorschau, bis es eine Anmeldung gibt. Begrenzung: Die Live-Seite zeigt nur Kopf, Menü, Fuß und Seiteninhalt; Inhaltsblöcke (Teaser, Kachelreihe, Nachrichten, Zahlenband, Spielliste, Sponsoren, Aufrufbereich) erscheinen nur in der Vorschau. Ziel für später (kein Stand): Vorschau und Live rendern den Inhaltsbereich aus einer gemeinsamen Funktion. Die Ausnahme ist akzeptiert (Festlegung für die letzte Textrunde). Begründung der Ausnahme: Die Vorschau zeigt mit Beispielen, wie die Seite mit Inhalten aussieht; Besucher der Live-Seite sehen keine Muster-Daten. Quelle: docs/KONZEPT.md, Abschnitt 9, Eintrag vom 27.12.2026 (E-31).
+- Status der Ausnahme: bestaetigt (Projektinhaber im Chat). Der Status des Grundsatzes oben bleibt unverändert (bestaetigt durch Projektinhaber, 27.12.2026 (Chat)).
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-32 Kontrastregel gilt für jedes Template
 - Datum: 27.12.2026
@@ -276,7 +286,8 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Die Kontrastregel (WCAG 2.1 AA, E-17) gilt für jedes Template einschließlich Buttons und Links. Ein Verstoß erzeugt eine Warnung, keine Sperre.
 - Begründung: Auftrag des Projektinhabers (M4-09). Entspricht E-17 (Warnung statt Sperre).
 - Quelle: Asana 1221848936514073; E-17.
-- Status: offen zur Bestätigung
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-33 Schriftenliste aus dem Code
 - Datum: 27.12.2026
@@ -284,15 +295,17 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Es gilt die feste Schriftenliste aus dem Code: Arial und Serif. Templates dürfen die Schrift nur aus dieser Liste wählen. Webfonts sind ausgeschlossen. Der Standardwert ist Arial (Stapel Arial, Helvetica, sans-serif), wie in E-22 festgelegt.
 - Begründung: Auftrag des Projektinhabers (M4-09). Die Liste steht im Code (vgl. `DesignWerte::SCHRIFTEN`). E-22 wird hier nur für den Standardwert zitiert.
 - Quelle: Asana 1221848936514073; Code `DesignWerte::SCHRIFTEN`; E-22.
-- Status: offen zur Bestätigung
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-34 Speicherform und Umschalten von Templates
 - Datum: 27.12.2026
 - Frage: Was wird für ein Design gespeichert, und was geschieht beim Umschalten des Templates?
-- Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Beim Wechsel zeigt die Admin-Seite vorher an, welche öffentlichen Seiten sich ändern (Layout und Design), und verlangt eine Bestätigung. Grundfarben und Overrides bleiben erhalten. Rückfall ist Schlicht. Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
+- Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Beim Wechsel zeigt die Admin-Seite vorher an, welche öffentlichen Seiten sich ändern (Layout und Design), und verlangt eine Bestätigung. Grundfarben-Regel (Variante a, bestaetigt, Projektinhaber im Chat): Overrides und Vereinswerte bleiben erhalten; Felder ohne Override folgen dem neuen Template. Rückfall ist die heutige Darstellung, wenn kein design gesetzt oder ungültig ist (leer oder ungültig = heutige Darstellung; bestaetigt, Projektinhaber im Chat; Änderung laut Freigabe des Projektinhabers vom 27.12.2026, Punkt 1 „Rückfall und Schrift“, Variante c). Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
 - Begründung: Auftrag des Projektinhabers (M4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
 - Quelle: Asana 1221848936514073; E-30.
-- Status: offen zur Bestätigung
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ## Offene Betreiberschritte
 

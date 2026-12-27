@@ -42,6 +42,26 @@ final class DesignWerte
      */
     private const ALTWERTE_SCHRIFTEN = ['systemsans'];
 
+    /** Schlüssel für die Vorlage (Template). Gespeichert wird er in vc_design_werte wie die anderen Schlüssel. */
+    public const DESIGN_SCHLUESSEL = 'design';
+
+    /** Whitelist der Vorlagen (E-30). Leerer Wert = keine Vorlage, heutige Darstellung. */
+    public const DESIGNE = ['sport', 'vereinsseite', 'schlicht'];
+
+    /**
+     * Prüft den Wert des Feldes design. Gibt null zurück, wenn der Wert zulässig ist, sonst die Fehlermeldung.
+     */
+    public static function pruefeDesign(string $wert): ?string
+    {
+        if ($wert === '' || in_array($wert, self::DESIGNE, true)) {
+            return null;
+        }
+        return 'Wert ist nicht zulässig.';
+    }
+
+    /** Oeffentliche Seiten, die eine Designaenderung betrifft (Texte wie VC_MENUE in web/basis/vorlage.php). */
+    public const OEFFENTLICHE_SEITEN = ['Startseite', 'Aktuelles', 'Kontakt', 'Impressum', 'Datenschutz'];
+
     /** Logo-Ausrichtung im Kopfbereich: Schlüssel => CSS-Wert. */
     public const LOGO_POSITIONEN = [
         'links' => 'flex-start',
@@ -59,10 +79,39 @@ final class DesignWerte
     /** Mindestkontrast für Fliesstext nach WCAG 2.1 AA (Konzept, Abschnitt 6.1). */
     public const KONTRAST_SCHWELLE = Kontrast::MINDEST_TEXT;
 
-    /** Zu prüfende Textfarben-Paare: [Textfarbe, Hintergrundfarbe]. */
-    private const KONTRAST_PAARE = [
-        ['farbe_text', 'farbe_hintergrund'],
-        ['farbe_text', 'farbe_primaer'],
+    /**
+     * Zu pruefende Farbpaare je Vorlage (M4-10, Korrektur 1; Entscheidung des Projektinhabers vom 27.12.2026, Punkt 1).
+     * Eine Warnung gilt nur fuer Paare, die das Template tatsaechlich ausgibt. Warnschluessel => [Vordergrund, Hintergrund].
+     * '' = keine Vorlage (heutige Darstellung). Quelle der Paare: CSS-Regeln in templates/sport.php, vereinsseite.php, schlicht.php.
+     * Akzentfarbe kommt in keinem Template als Text- oder Knopffarbe vor und ist deshalb nicht enthalten.
+     */
+    private const PAARE_JE_DESIGN = [
+        '' => [
+            'farbe_text/farbe_hintergrund' => ['farbe_text', 'farbe_hintergrund'],
+            'farbe_text/farbe_primaer' => ['farbe_text', 'farbe_primaer'],
+            'knopf/farbe_primaer' => ['farbe_hintergrund', 'farbe_primaer'],
+            'farbe_primaer/farbe_hintergrund' => ['farbe_primaer', 'farbe_hintergrund'],
+        ],
+        // Sport: Fliesstext, Kopf und Knopf (Hintergrund auf Hauptfarbe), Ueberschriften, Fussbereich (Hintergrund auf Textfarbe).
+        'sport' => [
+            'farbe_text/farbe_hintergrund' => ['farbe_text', 'farbe_hintergrund'],
+            'knopf/farbe_primaer' => ['farbe_hintergrund', 'farbe_primaer'],
+            'farbe_primaer/farbe_hintergrund' => ['farbe_primaer', 'farbe_hintergrund'],
+            'farbe_hintergrund/farbe_text' => ['farbe_hintergrund', 'farbe_text'],
+        ],
+        // Vereinsseite: Fliesstext, Knopf und Kacheln/Zahlenband (Hintergrund auf Hauptfarbe), Ueberschriften und Name, Sponsorenfeld (Nebenfarbe).
+        'vereinsseite' => [
+            'farbe_text/farbe_hintergrund' => ['farbe_text', 'farbe_hintergrund'],
+            'knopf/farbe_primaer' => ['farbe_hintergrund', 'farbe_primaer'],
+            'farbe_primaer/farbe_hintergrund' => ['farbe_primaer', 'farbe_hintergrund'],
+            'farbe_sekundaer/farbe_hintergrund' => ['farbe_sekundaer', 'farbe_hintergrund'],
+        ],
+        // Schlicht: Fliesstext, Ueberschriften und Link im Menue (Hauptfarbe auf Hintergrund), Fussbereich (Nebenfarbe).
+        'schlicht' => [
+            'farbe_text/farbe_hintergrund' => ['farbe_text', 'farbe_hintergrund'],
+            'farbe_primaer/farbe_hintergrund' => ['farbe_primaer', 'farbe_hintergrund'],
+            'farbe_sekundaer/farbe_hintergrund' => ['farbe_sekundaer', 'farbe_hintergrund'],
+        ],
     ];
 
     private const FARBSCHLUESSEL = [
@@ -82,9 +131,10 @@ final class DesignWerte
      * Die Kontrastprüfung läuft auf den um Standardwerte ergänzten Farben.
      *
      * @param array<array-key, mixed> $eingabe
+     * @param string $design Vorlage ('' = keine Vorlage): bestimmt die geprueften Farbpaare.
      * @return array{werte: array<string, string>, fehler: array<string, string>, warnungen: array<string, string>}
      */
-    public static function pruefe(array $eingabe): array
+    public static function pruefe(array $eingabe, string $design = ''): array
     {
         $werte = [];
         $fehler = [];
@@ -127,7 +177,7 @@ final class DesignWerte
         return [
             'werte' => $werte,
             'fehler' => $fehler,
-            'warnungen' => self::kontrastWarnungen(self::vervollstaendigen($werte)),
+            'warnungen' => self::kontrastWarnungen(self::vervollstaendigen($werte), self::kontrastPaare($design)),
         ];
     }
 
@@ -164,17 +214,27 @@ final class DesignWerte
     }
 
     /**
+     * Farbpaare der Vorlage (M4-10, Korrektur 1). Unbekannte oder leere Vorlage = bisherige Paare ('').
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function kontrastPaare(string $design): array
+    {
+        return self::PAARE_JE_DESIGN[$design] ?? self::PAARE_JE_DESIGN[''];
+    }
+
+    /**
      * @param array<string, string> $werte vollständige Werte
      * @return array<string, string> Warnung je Paar, nur bei Unterschreitung der Schwelle
      */
-    private static function kontrastWarnungen(array $werte): array
+    private static function kontrastWarnungen(array $werte, array $paare): array
     {
         $warnungen = [];
 
-        foreach (self::KONTRAST_PAARE as [$text, $hintergrund]) {
-            $bewertung = Kontrast::bewerte($werte[$text], $werte[$hintergrund]);
+        foreach ($paare as $name => [$vordergrund, $hintergrund]) {
+            $bewertung = Kontrast::bewerte($werte[$vordergrund], $werte[$hintergrund]);
             if (!$bewertung['ausreichend']) {
-                $warnungen[$text . '/' . $hintergrund] = sprintf(
+                $warnungen[$name] = sprintf(
                     'Kontrast %s:1 liegt unter %s:1 (WCAG AA, Fliesstext).',
                     Kontrast::formatiere($bewertung['verhaeltnis']),
                     number_format($bewertung['mindestwert'], 1, ',', '')

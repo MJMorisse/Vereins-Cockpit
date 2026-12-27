@@ -48,6 +48,19 @@ function dw_altwerte_abbilden(array $werte): array
 }
 
 /*
+ * Vorlage (design) des Vereins: '' = keine Vorlage. Rueckgabe null bei Lesefehler.
+ */
+function dw_lesen_vorlage(): ?string
+{
+    try {
+        return (new DesignSpeicher(dw_verbindung()))->ladeVorlage(DW_VEREIN_ID);
+    } catch (Throwable $e) {
+        error_log('VC Kern Designwerte Vorlage Lesen: Lesefehler (Details nicht protokolliert).');
+        return null;
+    }
+}
+
+/*
  * Aktuelle Werte (fehlende Schluessel = Standard). Rueckgabe null bei Lesefehler.
  * @return array<string, string>|null
  */
@@ -96,6 +109,21 @@ function dw_lesen_oeffentlich(): array
     } catch (Throwable $e) {
         error_log('VC Kern Designwerte Lesen oeffentlich: Lesefehler (Details nicht protokolliert).');
         return DesignWerte::STANDARD;
+    }
+}
+
+/*
+ * Vorlage (design) fuer die oeffentlichen Seiten (M4-10, E-31). Nur Lesen ueber vc_web, wie dw_lesen_oeffentlich().
+ * '' = keine Vorlage. Rueckgabe null bei Lesefehler: die Seite zeigt dann die heutige Darstellung.
+ * dw_lesen_vorlage() nutzt vc_admin und bleibt der Adminseite vorbehalten.
+ */
+function dw_lesen_vorlage_oeffentlich(): ?string
+{
+    try {
+        return (new DesignSpeicher(dw_verbindung_oeffentlich()))->ladeVorlage(DW_VEREIN_ID);
+    } catch (Throwable $e) {
+        error_log('VC Kern Designwerte Vorlage oeffentlich: Lesefehler (Details nicht protokolliert).');
+        return null;
     }
 }
 

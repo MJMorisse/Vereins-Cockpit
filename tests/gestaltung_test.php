@@ -104,7 +104,7 @@ pruefe('Kontrast ist reihenfolgeunabhaengig', abs(DesignWerte::kontrastverhaeltn
 pruefe('Kontrast Gleiche Farben ist 1:1', abs(DesignWerte::kontrastverhaeltnis('#1f4e79', '#1f4e79') - 1.0) < 0.0001);
 
 // 14. Ausreichender Kontrast: keine Warnung, kein Fehler.
-$e = DesignWerte::pruefe(['farbe_text' => '#000000', 'farbe_hintergrund' => '#ffffff', 'farbe_primaer' => '#f0f0f0']);
+$e = DesignWerte::pruefe(['farbe_text' => '#000000', 'farbe_hintergrund' => '#ffffff', 'farbe_primaer' => '#1576d6']);
 pruefe('Ausreichender Kontrast: keine Fehler', $e['fehler'] === []);
 pruefe('Ausreichender Kontrast: keine Warnungen', $e['warnungen'] === []);
 pruefe('Rueckgabe enthaelt Schluessel warnungen', array_key_exists('warnungen', $e));
