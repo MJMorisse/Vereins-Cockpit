@@ -11,12 +11,12 @@ require_once __DIR__ . '/../DesignWerte.php';
  * Werte, die vom Startwert des Templates abweichen.
  *
  * Reine Funktionen: keine Datenbank, keine Ausgabe.
- * Offen: Template "Vereinsseite" (Startwerte und Layout nicht festgelegt), Layout-Bausteine, Radien.
+ * Offen: Layout-Bausteine fuer Sport und Schlicht, Radien je Template.
  */
 final class Templates
 {
-    /** Waehlbare Templates (E-30). "Vereinsseite" fehlt, bis Startwerte und Layout festgelegt sind. */
-    public const AUSWAHL = ['sport', 'schlicht'];
+    /** Waehlbare Templates (E-30), Reihenfolge wie in E-30. */
+    public const AUSWAHL = ['sport', 'vereinsseite', 'schlicht'];
 
     /**
      * Startwerte je Template. Alle Schluessel aus DesignWerte::STANDARD.
@@ -25,10 +25,23 @@ final class Templates
      * Link = Hauptfarbe auf Hintergrund, Akzent fuer Rahmen und Hinweise. Die Werte bestehen in der
      * Standardansicht die Kontrastpruefung (WCAG 2.1 AA, 4,5:1) ohne Warnung.
      *
+     * Vereinsseite (M4-10, 2a): Startwerte wie Sport (Arial, Farben wie Sport). Layout im Template-Markup (templates/vereinsseite.php).
+     *
      * Schlicht (E-30): Standardwerte mit Serif-Ueberschriften.
      */
     private const STARTWERTE = [
         'sport' => [
+            'farbe_primaer' => '#1576d6',
+            'farbe_sekundaer' => '#4d5a66',
+            'farbe_akzent' => '#ffb000',
+            'farbe_text' => '#000000',
+            'farbe_hintergrund' => '#ffffff',
+            'schrift_ueberschrift' => 'arial',
+            'schrift_fliesstext' => 'arial',
+            'logo_position' => 'links',
+            'abstand' => 'normal',
+        ],
+        'vereinsseite' => [
             'farbe_primaer' => '#1576d6',
             'farbe_sekundaer' => '#4d5a66',
             'farbe_akzent' => '#ffb000',
