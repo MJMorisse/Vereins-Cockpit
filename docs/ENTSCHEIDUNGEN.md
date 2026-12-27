@@ -289,7 +289,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-34 Speicherform und Umschalten von Templates
 - Datum: 27.12.2026
 - Frage: Was wird für ein Design gespeichert, und was geschieht beim Umschalten des Templates?
-- Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Rückfall ist Schlicht. Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
+- Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Beim Wechsel zeigt die Admin-Seite vorher an, welche öffentlichen Seiten sich ändern (Layout und Design), und verlangt eine Bestätigung. Grundfarben und Overrides bleiben erhalten. Rückfall ist Schlicht. Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
 - Begründung: Auftrag des Projektinhabers (M4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
 - Quelle: Asana 1221848936514073; E-30.
 - Status: offen zur Bestätigung
