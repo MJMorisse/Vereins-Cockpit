@@ -110,6 +110,8 @@ const ERLAUBTE_EINSTIEGE = [
     'admin/protokoll.php',
     // M3-02 (Designwerte): nur nach Anmeldung erreichbar (Konzept 5.8). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php), wie stammdaten.php.
     'admin/designwerte.php',
+    // Setup-Assistent (M4-03): nur nach Anmeldung erreichbar (Konzept 5.8, generelle Regel vom 21.12.2026). Die Seite prueft die Anmeldung selbst (vc_admin_angemeldet, Weiterleitung auf login.php) und das Recht 'setup.php'.
+    'admin/setup.php',
     // Befristet bis zum Aufraeumen, siehe Kommentar oben und Kopf der Datei.
     'basis/seiten.php',
     'basis/vorlage.php',
