@@ -57,6 +57,20 @@ final class DesignSpeicher
     }
 
     /**
+     * Vorlage des Vereins: '' = keine Vorlage. Ungueltige gespeicherte Werte gelten als keine Vorlage.
+     */
+    public function ladeVorlage(int $vereinId): string
+    {
+        $this->pruefeVereinId($vereinId);
+
+        $stmt = $this->pdo->prepare('SELECT wert FROM vc_design_werte WHERE verein_id = :verein AND schluessel = :schluessel');
+        $stmt->execute(['verein' => $vereinId, 'schluessel' => DesignWerte::DESIGN_SCHLUESSEL]);
+        $wert = $stmt->fetchColumn();
+
+        return self::designAus([DesignWerte::DESIGN_SCHLUESSEL => is_string($wert) ? $wert : '']);
+    }
+
+    /**
      * Reine Logik: geaenderte Felder mit altem und neuem Wert.
      * @param array<string, string> $alt
      * @param array<string, string> $neu
