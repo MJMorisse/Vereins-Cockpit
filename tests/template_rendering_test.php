@@ -143,6 +143,35 @@ trt_pruefe('Admin: Klar wird abgelehnt (E-30)', DesignWerte::pruefeDesign('klar'
 trt_pruefe('Admin: Nacht wird abgelehnt (E-30)', DesignWerte::pruefeDesign('nacht') !== null);
 trt_pruefe('Admin: Liste betroffener Seiten ist nicht leer', dw_betroffene_seiten() !== []);
 
+// 8. Platzhalter-Ausnahme (M4-10, Korrektur 2): Platzhalterinhalt steht nur in der Vorschau, nie auf der Live-Seite.
+// Platzhaltertexte stammen woertlich aus den Template-Dateien (templates/sport.php, vereinsseite.php, schlicht.php).
+$trt_live_marken = ['Platzhaltertext', 'Muster SV e. V.', 'Sponsor 1', 'Nachricht 1', 'Spiel 1', 'Gegner A', 'Benutzername'];
+$trt_vorschau_marken = [
+    'sport' => ['Platzhaltertext', 'Willkommen beim Muster SV e. V.', 'Spiel 1', 'Gegner A', 'Jetzt mitmachen', 'Benutzername'],
+    'vereinsseite' => ['Platzhaltertext', 'Willkommen beim Muster SV e. V.', 'Sponsor 1', 'Nachricht 1', 'Gegner A', 'Benutzername'],
+    'schlicht' => ['Platzhaltertext', 'Willkommen beim Muster SV e. V.', 'Mitteilung', 'Benutzername'],
+];
+foreach (Templates::AUSWAHL as $design) {
+    $live = vc_seite_html('start', 'Startseite', TRT_VEREIN, TRT_SEITENINHALT, Templates::startwerte($design), $design);
+    $vorschau = vc_designvorschau_html(Templates::startwerte($design), 'Muster SV e. V.', $design);
+
+    $live_ohne_platzhalter = true;
+    foreach ($trt_live_marken as $marke) {
+        if (str_contains($live, $marke)) {
+            $live_ohne_platzhalter = false;
+        }
+    }
+    trt_pruefe($design . ': Live-Seite ohne Platzhaltertexte', $live_ohne_platzhalter);
+
+    $vorschau_mit_platzhalter = true;
+    foreach ($trt_vorschau_marken[$design] as $marke) {
+        if (!str_contains($vorschau, $marke)) {
+            $vorschau_mit_platzhalter = false;
+        }
+    }
+    trt_pruefe($design . ': Vorschau mit Platzhaltertexten aus der Template-Datei', $vorschau_mit_platzhalter);
+}
+
 echo $trt_anzahl . ' Pruefungen, ' . count($trt_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($trt_fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
