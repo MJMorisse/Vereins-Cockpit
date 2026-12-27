@@ -173,7 +173,8 @@ final class DesignSpeicher
         // Das Feld design ist kein Stil-Schluessel: vor der Pruefung der Stilwerte herausnehmen.
         unset($eingabe[DesignWerte::DESIGN_SCHLUESSEL], $gesehen[DesignWerte::DESIGN_SCHLUESSEL]);
 
-        $pruefung = DesignWerte::pruefe($eingabe);
+        $designFuerPruefung = is_string($designEingabe) && DesignWerte::pruefeDesign($designEingabe) === null ? $designEingabe : '';
+        $pruefung = DesignWerte::pruefe($eingabe, $designFuerPruefung);
         // Schriften nur gegen DesignWerte::SCHRIFTEN (E-22). Altwerte wie systemsans werden hier abgelehnt.
         foreach (self::schriftFehler($pruefung['werte']) as $schluessel) {
             $pruefung['fehler'][$schluessel] = 'Wert ist nicht zulässig.';
