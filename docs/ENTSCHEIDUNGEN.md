@@ -125,7 +125,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: M3-02 legt keinen Radius-Schlüssel fest (Schlüssel: Farben, Schriften, Logo-Ausrichtung, Abstand). Ein Radius-Schlüssel würde die Liste in `DesignWerte.php`, die CSS-Ausgabe und die Beschreibung in Konzept Abschnitt 6.1 ändern. Das geht über den Auftrag „wie in M3-02 festgelegt“ hinaus.
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 9, Eintrag M3-02.
 - Status: entschieden (Empfehlung): keine Radien in M3
-- Änderung (27.12.2026, Verweis E-30 und M-4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Basis-Design „Klar“ leicht gerundet, Template „Sport“ kantig).
+- Änderung (27.12.2026, Verweis E-30 und M-4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Template „Sport“ kantig).
 - Status der Änderung: offen zur Bestätigung
 
 ### E-15 Farben: Auswahl aus Liste oder Farbwähler
@@ -252,10 +252,10 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Akzeptanzkriterien: Die Vorschlags-Akzeptanzkriterien von M4-02, M4-03 und M4-05 gelten in der Fassung nach E-25 bis E-29.
 - Status: entschieden nach Empfehlung, 25.12.2026
 
-### E-30 Designs: Basis-Design und Templates
+### E-30 Designs: Templates
 - Datum: 27.12.2026
 - Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
-- Entscheidung: Es gibt ein Basis-Design „Klar“ (hell, modern, zugleich Rückfall) und zwei weitere fertige Templates: „Nacht“ (dunkel) und „Sport“ (kräftig, kantig). Der Verein wählt ein Template über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Templates dürfen sich auch im Layout unterscheiden (Kartenform, Kopfstil, Mobilmenü). Die Template-Layouts dürfen dabei das HTML-Markup verändern (z. B. Kopfstil, Mobilmenü), nicht nur das CSS. Umschalten ist jederzeit möglich.
+- Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist „Schlicht“.
 - Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist offen zur Bestätigung durch den Projektinhaber.
 - Begründung: Auftrag des Projektinhabers (Asana M-4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
@@ -288,7 +288,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-34 Speicherform und Umschalten von Templates
 - Datum: 27.12.2026
 - Frage: Was wird für ein Design gespeichert, und was geschieht beim Umschalten des Templates?
-- Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Rückfall ist Klar. Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
+- Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Rückfall ist Schlicht. Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
 - Begründung: Auftrag des Projektinhabers (Asana M-4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
 - Quelle: Asana 1221848936514073; E-30.
 - Status: offen zur Bestätigung
