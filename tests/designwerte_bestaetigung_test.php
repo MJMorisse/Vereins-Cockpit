@@ -59,12 +59,38 @@ foreach (['', 'sport', 'vereinsseite', 'schlicht'] as $zulaessig) {
 }
 pruefe('Zulaessige Vorlagen werden je einmal geschrieben', count($aufrufe) === 4);
 
-// 4. Liste betroffener Seiten ist vollstaendig (alle fuenf aus OEFFENTLICHE_SEITEN).
+// 4. Liste betroffener Seiten: gegen die Root-Seiten im Repo (web/*.php), nicht gegen die eigene Konstante.
+$seitenDatei = [
+    'index.php' => 'Startseite',
+    'aktuelles.php' => 'Aktuelles',
+    'kontakt.php' => 'Kontakt',
+    'impressum.php' => 'Impressum',
+    'datenschutz.php' => 'Datenschutz',
+];
+$webOrdner = __DIR__ . '/../web';
+$rootSeiten = [];
+foreach (glob($webOrdner . '/*.php') ?: [] as $pfad) {
+    $name = basename($pfad);
+    if ($name === 'logo_anzeigen.php') {
+        continue; // Bildausgabe, keine Seite
+    }
+    $rootSeiten[] = $name;
+}
+sort($rootSeiten);
+$erwarteteDateien = array_keys($seitenDatei);
+sort($erwarteteDateien);
+pruefe('Root-Seiten im Repo sind genau index, aktuelles, kontakt, impressum, datenschutz', $rootSeiten === $erwarteteDateien);
+
 $seiten = dw_betroffene_seiten();
+$sortiert = $seiten;
+sort($sortiert);
+$erwarteteBezeichnungen = array_values($seitenDatei);
+sort($erwarteteBezeichnungen);
 pruefe('Liste hat genau fuenf Seiten', count($seiten) === 5);
-pruefe('Liste entspricht OEFFENTLICHE_SEITEN', $seiten === DesignWerte::OEFFENTLICHE_SEITEN);
-foreach (['Startseite', 'Aktuelles', 'Kontakt', 'Impressum', 'Datenschutz'] as $seite) {
-    pruefe('Seite ' . $seite . ' steht in der Liste', in_array($seite, $seiten, true));
+pruefe('Liste betroffener Seiten entspricht den Root-Seiten im Repo', $sortiert === $erwarteteBezeichnungen);
+foreach ($seitenDatei as $datei => $bezeichnung) {
+    pruefe('Root-Seite ' . $datei . ' existiert', is_file($webOrdner . '/' . $datei));
+    pruefe('Seite ' . $bezeichnung . ' steht in der Liste', in_array($bezeichnung, $seiten, true));
 }
 
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
