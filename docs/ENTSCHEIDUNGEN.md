@@ -144,7 +144,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Hinweis: Die Prüfung auf `test.vereinscockpit.app` ist erst nach dem Deploy möglich (Konzept Abschnitt 8).
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 6.1 und 6.5.
 - Status: entschieden (Empfehlung)
-- Änderung (Verweis E-31, 27.12.2026): Vorschau nutzt dieselbe Quelle wie die Live-Seite, pro Template CSS und Markup. Offen zur Bestätigung.
+- Änderung (Verweis E-31, 27.12.2026): Vorschau nutzt dieselbe Quelle wie die Live-Seite, pro Template CSS und Markup. Der bisherige Text (nur CssVariablen::ausgeben()) wird durch E-31 ersetzt. Offen zur Bestätigung.
 
 ### E-17 Kontrastregel für Farbkombinationen (M3-04)
 - Datum: 25.12.2026
