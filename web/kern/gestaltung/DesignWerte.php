@@ -59,6 +59,9 @@ final class DesignWerte
         return 'Wert ist nicht zulässig.';
     }
 
+    /** Oeffentliche Seiten, die eine Designaenderung betrifft (Texte wie VC_MENUE in web/basis/vorlage.php). */
+    public const OEFFENTLICHE_SEITEN = ['Startseite', 'Aktuelles', 'Kontakt', 'Impressum', 'Datenschutz'];
+
     /** Logo-Ausrichtung im Kopfbereich: Schlüssel => CSS-Wert. */
     public const LOGO_POSITIONEN = [
         'links' => 'flex-start',
