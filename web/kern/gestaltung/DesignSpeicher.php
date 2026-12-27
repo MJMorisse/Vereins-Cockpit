@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/DesignWerte.php';
+require_once __DIR__ . '/templates/Templates.php';
 
 /**
  * Speicherweg der Designwerte pro Verein (Konzept Abschnitt 4, Zeile Designwerte; Abschnitt 5, Punkte 3, 4 und 5;
@@ -28,6 +29,7 @@ final class DesignSpeicher
         'schrift_' => 'Schriften',
         'logo_position' => 'Logo-Ausrichtung',
         'abstand' => 'Abstände',
+        'design' => 'Vorlage',
     ];
 
     public function __construct(private PDO $pdo)
@@ -121,6 +123,10 @@ final class DesignSpeicher
     /**
      * Speichert die Eingabe mit Stand-Schutz und Protokoll.
      *
+     * Feld design (optional): fehlt es in der Eingabe, gilt der gesehene Stand. Ohne Vorlage ('') werden die
+     * Werte wie bisher gespeichert. Mit Vorlage werden nur Abweichungen vom Startwert der Vorlage gespeichert
+     * (Overrides). Nicht mehr benoetigte Overrides werden mit einem leeren Wert markiert, weil vc_admin kein DELETE hat.
+     *
      * @param array<string, mixed> $eingabe Formularwerte (alle Felder)
      * @param array<string, mixed> $gesehen Werte beim Oeffnen der Seite (alle Felder)
      * @return array{ok: bool, konflikt: bool, geaendert: list<string>, fehler: list<string>, warnungen: array<string, string>}
@@ -143,24 +149,44 @@ final class DesignSpeicher
             }
         }
 
+        $designEingabe = array_key_exists(DesignWerte::DESIGN_SCHLUESSEL, $eingabe)
+            ? $eingabe[DesignWerte::DESIGN_SCHLUESSEL]
+            : ($gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '');
+        $designGesehen = $gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '';
+
+        // Das Feld design ist kein Stil-Schluessel: vor der Pruefung der Stilwerte herausnehmen.
+        unset($eingabe[DesignWerte::DESIGN_SCHLUESSEL], $gesehen[DesignWerte::DESIGN_SCHLUESSEL]);
+
         $pruefung = DesignWerte::pruefe($eingabe);
         // Schriften nur gegen DesignWerte::SCHRIFTEN (E-22). Altwerte wie systemsans werden hier abgelehnt.
         foreach (self::schriftFehler($pruefung['werte']) as $schluessel) {
             $pruefung['fehler'][$schluessel] = 'Wert ist nicht zulässig.';
         }
+        if (!is_string($designEingabe) || DesignWerte::pruefeDesign($designEingabe) !== null) {
+            $pruefung['fehler'][DesignWerte::DESIGN_SCHLUESSEL] = 'Wert ist nicht zulässig.';
+        }
         if ($pruefung['fehler'] !== []) {
             return self::ergebnis(false, false, [], self::fehlertexte($pruefung['fehler']));
         }
         $gesehenPruefung = DesignWerte::pruefe($gesehen);
-        if ($gesehenPruefung['fehler'] !== [] || self::schriftFehler($gesehenPruefung['werte']) !== []) {
+        if (
+            $gesehenPruefung['fehler'] !== []
+            || self::schriftFehler($gesehenPruefung['werte']) !== []
+            || !is_string($designGesehen)
+            || DesignWerte::pruefeDesign($designGesehen) !== null
+        ) {
             return self::ergebnis(false, false, [], [self::STAND_MELDUNG]);
         }
 
         $neu = DesignWerte::vervollstaendigen($pruefung['werte']);
         $gesehenVoll = DesignWerte::vervollstaendigen($gesehenPruefung['werte']);
         $warnungen = $pruefung['warnungen'];
+        $designNeu = $designEingabe;
 
         $vomBenutzer = array_column(self::aenderungen($gesehenVoll, $neu), 'schluessel');
+        if ($designNeu !== $designGesehen) {
+            $vomBenutzer[] = DesignWerte::DESIGN_SCHLUESSEL;
+        }
         if ($vomBenutzer === []) {
             return self::ergebnis(true, false, [], [], $warnungen);
         }
@@ -172,13 +198,19 @@ final class DesignSpeicher
             $stmt->execute([$vereinId]);
             $zeilen = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $stmt->closeCursor();
-            $db = self::vollstaendig($zeilen);   // angezeigte Werte (Altwerte abgebildet), fuer den Stand-Schutz
-            $dbRoh = self::rohWerte($zeilen);    // Rohwerte, fuer das Protokoll (Konzept 5.4)
+            $db = self::vollstaendig($zeilen);                // angezeigte Stilwerte, fuer den Stand-Schutz
+            $dbRoh = self::rohZeilen($zeilen);                // Rohwerte der Zeilen (inkl. design), fuer Protokoll und Marker
+            $dbDesign = self::designAus($dbRoh);              // gueltige Vorlage aus der Datenbank
 
-            if (self::konflikte($db, $gesehenVoll, $vomBenutzer) !== []) {
+            $dbMitDesign = $db + [DesignWerte::DESIGN_SCHLUESSEL => $dbDesign];
+            $gesehenMitDesign = $gesehenVoll + [DesignWerte::DESIGN_SCHLUESSEL => $designGesehen];
+            if (self::konflikte($dbMitDesign, $gesehenMitDesign, $vomBenutzer) !== []) {
                 $this->pdo->rollBack();
                 return self::ergebnis(false, true, [], [self::KONFLIKT_MELDUNG]);
             }
+
+            // Zielzustand: Overrides relativ zum Startwert der Vorlage (ohne Vorlage: relativ zu DesignWerte::STANDARD).
+            $overrides = Templates::overrides($designNeu === '' ? null : $designNeu, $neu);
 
             $upsert = $this->pdo->prepare(
                 'INSERT INTO vc_design_werte (verein_id, schluessel, wert) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE wert = VALUES(wert)'
@@ -188,15 +220,29 @@ final class DesignSpeicher
             );
 
             $geaendert = [];
-            foreach ($vomBenutzer as $schluessel) {
-                $alt = $db[$schluessel];
-                $wert = $neu[$schluessel];
-                if ($alt === $wert) {
-                    continue;
+
+            if ($designNeu !== $dbDesign) {
+                $upsert->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $designNeu]);
+                $protokoll->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $dbDesign, $designNeu, $benutzer]);
+                $geaendert[] = DesignWerte::DESIGN_SCHLUESSEL;
+            }
+
+            foreach (self::schluessel() as $schluessel) {
+                $rohWert = $dbRoh[$schluessel] ?? null;
+                if ($db[$schluessel] !== $neu[$schluessel]) {
+                    // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
+                    $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
+                    $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
+                    $geaendert[] = $schluessel;
                 }
-                $upsert->execute([$vereinId, $schluessel, $wert]);
-                $protokoll->execute([$vereinId, $schluessel, $dbRoh[$schluessel], $wert, $benutzer]);
-                $geaendert[] = $schluessel;
+                if (isset($overrides[$schluessel])) {
+                    if ($rohWert !== $overrides[$schluessel]) {
+                        $upsert->execute([$vereinId, $schluessel, $overrides[$schluessel]]);
+                    }
+                } elseif ($rohWert !== null && $rohWert !== '') {
+                    // Kein Override mehr: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
+                    $upsert->execute([$vereinId, $schluessel, '']);
+                }
             }
 
             $this->pdo->commit();
@@ -211,17 +257,45 @@ final class DesignSpeicher
     }
 
     /**
+     * Gespeicherte Stilwerte: Startwert der Vorlage, ueberschrieben durch die Overrides. Leere und ungueltige
+     * Zeilen zaehlen nicht als Override. Fehlende Vorlage = DesignWerte::STANDARD.
+     *
      * @param list<array<string, mixed>> $zeilen
      * @return array<string, string>
      */
     private static function vollstaendig(array $zeilen): array
     {
-        $gespeichert = [];
+        $gespeichert = self::altwerteAbbilden(self::rohZeilen($zeilen));
+        $design = self::designAus($gespeichert);
+        $overrides = DesignWerte::pruefe(array_intersect_key($gespeichert, DesignWerte::STANDARD))['werte'];
+
+        return Templates::vollstaendig($design === '' ? null : $design, $overrides);
+    }
+
+    /**
+     * Rohwerte aller Zeilen (ohne Abbildung), inkl. Schluessel design.
+     *
+     * @param list<array<string, mixed>> $zeilen
+     * @return array<string, string>
+     */
+    private static function rohZeilen(array $zeilen): array
+    {
+        $roh = [];
         foreach ($zeilen as $zeile) {
-            $gespeichert[(string) $zeile['schluessel']] = (string) $zeile['wert'];
+            $roh[(string) $zeile['schluessel']] = (string) $zeile['wert'];
         }
-        $gespeichert = self::altwerteAbbilden($gespeichert);
-        return DesignWerte::vervollstaendigen(DesignWerte::pruefe($gespeichert)['werte']);
+        return $roh;
+    }
+
+    /**
+     * Gueltige Vorlage aus den Rohwerten. Unbekannt oder leer = '' (keine Vorlage).
+     *
+     * @param array<string, string> $roh
+     */
+    private static function designAus(array $roh): string
+    {
+        $design = $roh[DesignWerte::DESIGN_SCHLUESSEL] ?? '';
+        return DesignWerte::pruefeDesign($design) === null ? $design : '';
     }
 
     /**
