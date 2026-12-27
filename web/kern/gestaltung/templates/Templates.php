@@ -10,12 +10,11 @@ require_once __DIR__ . '/../DesignWerte.php';
  * Ein Template ist ein Satz Startwerte. Gespeichert werden nur Abweichungen (Overrides):
  * Werte, die vom Startwert des Templates abweichen.
  *
- * Dispatch (M4-10, Teil 2c): Kopf, Fuss und CSS eines Templates kommen aus den Template-Dateien.
+ * Dispatch (M4-10, Teil 2c/2d): Kopf, Fuss, Vorschauinhalt und CSS eines Templates kommen aus den Template-Dateien.
  * Die Dateien werden erst bei Bedarf geladen (DesignSpeicher laedt diese Datei; das Menue darf nicht vorzeitig
  * eingebunden werden).
  *
  * Reine Funktionen: keine Datenbank, keine Ausgabe.
- * Offen: Layout-Bausteine fuer Sport und Schlicht, Radien je Template.
  */
 final class Templates
 {
@@ -24,7 +23,9 @@ final class Templates
 
     /** Dateien mit Markup und CSS je Template. Nur Templates mit Eintrag sind renderbar. */
     private const DATEIEN = [
+        'sport' => 'sport.php',
         'vereinsseite' => 'vereinsseite.php',
+        'schlicht' => 'schlicht.php',
     ];
 
     /**
@@ -145,7 +146,9 @@ final class Templates
         self::laden($design);
 
         return match ($design) {
+            'sport' => vc_template_sport_css(),
             'vereinsseite' => vc_template_vereinsseite_css(),
+            'schlicht' => vc_template_schlicht_css(),
         };
     }
 
@@ -160,7 +163,9 @@ final class Templates
         self::laden($design);
 
         return match ($design) {
+            'sport' => vc_template_sport_kopf_html($verein, $aktiv),
             'vereinsseite' => vc_template_vereinsseite_kopf_html($verein, $aktiv),
+            'schlicht' => vc_template_schlicht_kopf_html($verein, $aktiv),
         };
     }
 
@@ -175,8 +180,41 @@ final class Templates
         self::laden($design);
 
         return match ($design) {
+            'sport' => vc_template_sport_fuss_html($verein, $mitLogin),
             'vereinsseite' => vc_template_vereinsseite_fuss_html($verein, $mitLogin),
+            'schlicht' => vc_template_schlicht_fuss_html($verein, $mitLogin),
         };
+    }
+
+    /**
+     * Platzhalterinhalt der Vorschau (nur Vorschau; oeffentliche Seiten zeigen den Seiteninhalt).
+     *
+     * @throws InvalidArgumentException bei nicht renderbarem Template
+     */
+    public static function inhaltVorschauHtml(string $design, string $verein): string
+    {
+        self::laden($design);
+
+        return match ($design) {
+            'sport' => vc_template_sport_inhalt_html($verein),
+            'vereinsseite' => vc_template_vereinsseite_inhalt_html($verein),
+            'schlicht' => vc_template_schlicht_inhalt_html($verein),
+        };
+    }
+
+    /**
+     * Vollstaendiges Markup der Vorschau: Kopf, Platzhalterinhalt, Fuss mit Login-Platzhalter.
+     * Dieselben Funktionen wie fuer die Live-Seite, damit Vorschau und Live gleich aufgebaut sind (M4-10, Teil 2d).
+     *
+     * @throws InvalidArgumentException bei nicht renderbarem Template
+     */
+    public static function vorschauHtml(string $design, string $verein): string
+    {
+        $angaben = ['name' => $verein, 'logo' => false, 'email' => '', 'telefon' => ''];
+
+        return self::kopfHtml($design, $angaben, 'start') . "\n"
+            . self::inhaltVorschauHtml($design, $verein) . "\n"
+            . self::fussHtml($design, $angaben, true);
     }
 
     /** Laedt die Template-Datei. Unbekannte oder nicht renderbare Templates werfen eine Ausnahme. */
