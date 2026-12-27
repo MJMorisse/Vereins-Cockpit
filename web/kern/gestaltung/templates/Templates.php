@@ -32,7 +32,7 @@ final class Templates
      * Startwerte je Template. Alle Schluessel aus DesignWerte::STANDARD.
      *
      * Sport (Entscheidung des Projektinhabers, 27.12.2026, Punkt 3): Knopf = Hauptfarbe mit weissem Text,
-     * Link = Hauptfarbe auf Hintergrund, Akzent fuer Rahmen und Hinweise. Die Werte bestehen in der
+     * Link = Hauptfarbe auf Hintergrund, Akzent fuer Leisten, Hinweise und Akzentflaechen. Rahmen und Trennlinien nutzen die Sekundaerfarbe. Die Werte bestehen in der
      * Standardansicht die Kontrastpruefung (WCAG 2.1 AA, 4,5:1) ohne Warnung.
      *
      * Vereinsseite (M4-10, 2a): Startwerte wie Sport (Arial, Farben wie Sport). Layout im Template-Markup (templates/vereinsseite.php).
