@@ -260,7 +260,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist offen zur Bestätigung durch den Projektinhaber.
 - Begründung: Auftrag des Projektinhabers (M4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
-- Status: offen zur Bestätigung
+- Status: bestaetigt (Merge PR #138)
 
 ### E-31 Vorschau und Live-Seite nutzen dieselbe Quelle
 - Datum: 27.12.2026
@@ -268,7 +268,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Vorschau und Live-Seite nutzen pro Template dieselbe Quelle: dasselbe CSS und dasselbe HTML-Markup des Templates. Der Vorschau-Mechanismus (E-16) gibt daher das Template-Markup aus, nicht nur die CSS-Variablen. Abweichungen zwischen Vorschau und Live sind nicht zulässig.
 - Begründung: Auftrag des Projektinhabers (M4-09). Erweitert E-16 (Vorschau bisher nur aus `CssVariablen::ausgeben()`, also nur CSS) und baut auf E-20 (Live-Ausgabe) auf.
 - Quelle: Asana 1221848936514073; E-16; E-20.
-- Status: offen zur Bestätigung
+- Status: bestaetigt (Merge PR #138)
 
 ### E-32 Kontrastregel gilt für jedes Template
 - Datum: 27.12.2026
@@ -276,7 +276,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Die Kontrastregel (WCAG 2.1 AA, E-17) gilt für jedes Template einschließlich Buttons und Links. Ein Verstoß erzeugt eine Warnung, keine Sperre.
 - Begründung: Auftrag des Projektinhabers (M4-09). Entspricht E-17 (Warnung statt Sperre).
 - Quelle: Asana 1221848936514073; E-17.
-- Status: offen zur Bestätigung
+- Status: bestaetigt (Merge PR #138)
 
 ### E-33 Schriftenliste aus dem Code
 - Datum: 27.12.2026
@@ -284,7 +284,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Es gilt die feste Schriftenliste aus dem Code: Arial und Serif. Templates dürfen die Schrift nur aus dieser Liste wählen. Webfonts sind ausgeschlossen. Der Standardwert ist Arial (Stapel Arial, Helvetica, sans-serif), wie in E-22 festgelegt.
 - Begründung: Auftrag des Projektinhabers (M4-09). Die Liste steht im Code (vgl. `DesignWerte::SCHRIFTEN`). E-22 wird hier nur für den Standardwert zitiert.
 - Quelle: Asana 1221848936514073; Code `DesignWerte::SCHRIFTEN`; E-22.
-- Status: offen zur Bestätigung
+- Status: bestaetigt (Merge PR #138)
 
 ### E-34 Speicherform und Umschalten von Templates
 - Datum: 27.12.2026
@@ -292,7 +292,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Beim Wechsel zeigt die Admin-Seite vorher an, welche öffentlichen Seiten sich ändern (Layout und Design), und verlangt eine Bestätigung. Grundfarben und Overrides bleiben erhalten. Rückfall ist die heutige Darstellung, wenn kein design gesetzt ist (Änderung laut Freigabe des Projektinhabers vom 27.12.2026, Punkt 1 „Rückfall und Schrift“, Variante c). Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
 - Begründung: Auftrag des Projektinhabers (M4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
 - Quelle: Asana 1221848936514073; E-30.
-- Status: offen zur Bestätigung
+- Status: bestaetigt (Merge PR #138)
 
 ## Offene Betreiberschritte
 
