@@ -122,7 +122,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 25.12.2026
 - Frage: Sollen Radien (Eckenrundung) in M3-03 als Auswahlfeld kommen?
 - Entscheidung: Nein, in M3-03 nicht umgesetzt. Empfehlung: Radien erst als eigene Entscheidung aufnehmen.
-- Begründung: M3-02 legt keinen Radius-Schlüssel fest (Schlüssel: Farben, Schriften, Logo-Ausrichtung, Abstand). Ein Radius-Schlüssel würde die Liste in `DesignWerte.php`, die CSS-Ausgabe und die Beschreibung in Konzept Abschnitt 6.1 ändern. Das geht über den Auftrag „wie in M3-02 festgelegt“ hinaus.
+- Begründung: M3-02 legt keinen Radius-Schlüssel fest (Schlüssel: Farben, Schriften, Logo-Ausrichtung, Abstand). Ein Radius-Schlüssel würde die Liste in `DesignWerte.php`, die CSS-Ausgabe und die Beschreibung in Konzept Abschnitt 6 Punkt 1 ändern. Das geht über den Auftrag „wie in M3-02 festgelegt“ hinaus.
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 9, Eintrag M3-02.
 - Status: entschieden (Empfehlung): keine Radien in M3
 - Änderung (27.12.2026, Verweis E-30 und M-4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Template „Sport“ kantig).
@@ -148,7 +148,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-17 Kontrastregel für Farbkombinationen (M3-04)
 - Datum: 25.12.2026
 - Frage: Welcher Mindestkontrast gilt für Farbkombinationen, und was geschieht bei Unterschreitung?
-- Entscheidung: WCAG 2.1 AA. Text mindestens 4,5:1, großer Text mindestens 3:1. Unterschreitung ist eine Warnung, kein Fehler: Speichern bleibt möglich, der Hinweis nennt den gemessenen Wert und den Mindestwert. Geprüft werden Textfarbe gegen Hintergrundfarbe und Textfarbe gegen Hauptfarbe (Konzept 6.1). Standardfarben, die die Prüfung nicht bestehen (Standard: Text auf Hauptfarbe 2,01:1), werden als Warnung angezeigt und nicht geändert.
+- Entscheidung: WCAG 2.1 AA. Text mindestens 4,5:1, großer Text mindestens 3:1. Unterschreitung ist eine Warnung, kein Fehler: Speichern bleibt möglich, der Hinweis nennt den gemessenen Wert und den Mindestwert. Geprüft werden Textfarbe gegen Hintergrundfarbe und Textfarbe gegen Hauptfarbe (Konzept 6 Punkt 1). Standardfarben, die die Prüfung nicht bestehen (Standard: Text auf Hauptfarbe 2,01:1), werden als Warnung angezeigt und nicht geändert.
 - Begründung: Empfehlung, nach Auftrag des Projektinhabers vom 25.12.2026 entschieden. Großer Text (3:1) ist in der Funktion hinterlegt, wird in M3-04 aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
 - Umsetzung: `web/kern/gestaltung/kontrast.php` (reine Funktion, ohne Datenbank), Anzeige in `web/admin/designwerte.php`, Tests in `tests/kontrast_test.php`. Keine Migration, keine Rechte.
 - Status: entschieden (Empfehlung): Warnung, Speichern möglich; Standardfarben unverändert
@@ -257,15 +257,15 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
 - Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist „Schlicht“.
 - Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist offen zur Bestätigung durch den Projektinhaber.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
+- Begründung: Auftrag des Projektinhabers (M4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
 - Status: offen zur Bestätigung
 
 ### E-31 Vorschau und Live-Seite nutzen dieselbe Quelle
 - Datum: 27.12.2026
 - Frage: Woher bezieht die Vorschau ihre Ausgabe, und darf sie von der Live-Seite abweichen?
-- Entscheidung: Vorschau und Live-Seite nutzen dieselbe Quelle: dieselbe CSS-Ausgabe aus den Design-Werten. Abweichungen zwischen Vorschau und Live sind nicht zulässig.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Baut auf E-16 auf (Vorschau aus `CssVariablen::ausgeben()`) und E-20 (Live-Ausgabe).
+- Entscheidung: Vorschau und Live-Seite nutzen pro Template dieselbe Quelle: dasselbe CSS und dasselbe HTML-Markup des Templates. Der Vorschau-Mechanismus (E-16) gibt daher das Template-Markup aus, nicht nur die CSS-Variablen. Abweichungen zwischen Vorschau und Live sind nicht zulässig.
+- Begründung: Auftrag des Projektinhabers (M4-09). Erweitert E-16 (Vorschau bisher nur aus `CssVariablen::ausgeben()`, also nur CSS) und baut auf E-20 (Live-Ausgabe) auf.
 - Quelle: Asana 1221848936514073; E-16; E-20.
 - Status: offen zur Bestätigung
 
@@ -273,7 +273,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 27.12.2026
 - Frage: Gilt die Kontrastregel auch für Templates, und was geschieht bei einem Verstoß?
 - Entscheidung: Die Kontrastregel (WCAG 2.1 AA, E-17) gilt für jedes Template einschließlich Buttons und Links. Ein Verstoß erzeugt eine Warnung, keine Sperre.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Entspricht E-17 (Warnung statt Sperre).
+- Begründung: Auftrag des Projektinhabers (M4-09). Entspricht E-17 (Warnung statt Sperre).
 - Quelle: Asana 1221848936514073; E-17.
 - Status: offen zur Bestätigung
 
@@ -281,7 +281,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 27.12.2026
 - Frage: Welche Schriften dürfen Designs verwenden, und dürfen Templates Webfonts einbinden?
 - Entscheidung: Es gilt die feste Schriftenliste aus dem Code: Arial und Serif. Templates dürfen die Schrift nur aus dieser Liste wählen. Webfonts sind ausgeschlossen. Der Standardwert ist Arial (Stapel Arial, Helvetica, sans-serif), wie in E-22 festgelegt.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Die Liste steht im Code (vgl. `DesignWerte::SCHRIFTEN`). E-22 wird hier nur für den Standardwert zitiert.
+- Begründung: Auftrag des Projektinhabers (M4-09). Die Liste steht im Code (vgl. `DesignWerte::SCHRIFTEN`). E-22 wird hier nur für den Standardwert zitiert.
 - Quelle: Asana 1221848936514073; Code `DesignWerte::SCHRIFTEN`; E-22.
 - Status: offen zur Bestätigung
 
@@ -289,7 +289,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 27.12.2026
 - Frage: Was wird für ein Design gespeichert, und was geschieht beim Umschalten des Templates?
 - Entscheidung: Gespeichert werden nur Abweichungen vom Template (Overrides). Umschalten ändert nur das Template; Abweichungen bleiben erhalten. Rückfall ist Schlicht. Layout-Varianten (Kartenform, Kopfstil, Mobilmenü) sind Teil des Templates und werden nicht als Abweichung gespeichert.
-- Begründung: Auftrag des Projektinhabers (Asana M-4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
+- Begründung: Auftrag des Projektinhabers (M4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
 - Quelle: Asana 1221848936514073; E-30.
 - Status: offen zur Bestätigung
 
