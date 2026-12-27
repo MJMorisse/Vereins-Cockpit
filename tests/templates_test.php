@@ -37,7 +37,7 @@ $schlicht = Templates::startwerte('schlicht');
 // 1. Rueckfall: kein design gesetzt = heutige Darstellung (Freigabe 27.12.2026, Punkt 1).
 tpl_pruefe('Rueckfall ohne design ist DesignWerte::STANDARD', Templates::startwerte(null) === $standard);
 tpl_pruefe('Rueckfall ist nicht Schlicht', Templates::startwerte(null)['schrift_ueberschrift'] === 'arial');
-tpl_pruefe('Auswahl ist genau sport und schlicht', Templates::AUSWAHL === ['sport', 'schlicht']);
+tpl_pruefe('Auswahl ist genau sport, vereinsseite, schlicht', Templates::AUSWAHL === ['sport', 'vereinsseite', 'schlicht']);
 
 // 2. Schlicht: nur die Ueberschrift weicht ab (Serif).
 $abweichend = [];
@@ -85,7 +85,9 @@ $voll = Templates::vollstaendig('schlicht', ['farbe_akzent' => '#123456']);
 tpl_pruefe('Rundreise: vollstaendig(overrides(vollstaendig)) bleibt gleich', Templates::vollstaendig('schlicht', Templates::overrides('schlicht', $voll)) === $voll);
 
 // 10. Fehler: nicht waehlbares Template und unbekannter Schluessel.
-tpl_pruefe('Template vereinsseite ist (noch) nicht waehlbar', tpl_wirft(static fn () => Templates::startwerte('vereinsseite')));
+tpl_pruefe('Template vereinsseite ist waehlbar', !tpl_wirft(static fn () => Templates::startwerte('vereinsseite')));
+tpl_pruefe('Vereinsseite: Startwerte wie Sport (Arial, Farben wie Sport)', Templates::startwerte('vereinsseite') === $sport);
+tpl_pruefe('Unbekanntes Template wird abgelehnt', tpl_wirft(static fn () => Templates::startwerte('kachel')));
 tpl_pruefe('Unbekannter Schlüssel in overrides wird abgelehnt', tpl_wirft(static fn () => Templates::overrides('sport', ['css' => 'body{}'])));
 
 // 11. Fehlerbehebung (Test-Agent-Befund): Hex-Vergleich ohne Beachtung der Gross-/Kleinschreibung.
