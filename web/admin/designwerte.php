@@ -49,22 +49,17 @@ const DWA_VORLAGE_NAMEN = [
 
 const DWA_BESTAETIGUNG_MELDUNG = "Bitte zuerst pr\u{fc}fen und die \u{c4}nderung best\u{e4}tigen. Es wurde nichts gespeichert.";
 
-/* Kontrastpaare fuer die Anzeige neben den Farben (M3-04, Regel E-17). Nur Hinweis, nie blockierend. */
-const DWA_KONTRAST_PAARE = [
-    ['farbe_text', 'farbe_hintergrund', 'Textfarbe auf Hintergrundfarbe'],
-    ['farbe_text', 'farbe_primaer', 'Textfarbe auf Hauptfarbe'],
-];
-
-/* Kontrastanzeige: Werte und Mindestwert. Ohne gueltige Farben nur ein Hinweis. */
-function dwa_kontrast_html(array $werte): string
+/* Kontrastanzeige je Vorlage (M3-04, Regel E-17; M4-10, Korrektur 1): nur die Paare, die die Vorlage ausgibt. Nur Hinweis, nie blockierend. */
+function dwa_kontrast_html(array $werte, string $design): string
 {
-    $pruefung = DesignWerte::pruefe($werte);
+    $pruefung = DesignWerte::pruefe($werte, $design);
     if ($pruefung['fehler'] !== []) {
         return '<p class="hinweis">Der Kontrast wird angezeigt, sobald alle Farben g&uuml;ltig sind.</p>';
     }
     $voll = DesignWerte::vervollstaendigen($pruefung['werte']);
     $html = '<ul class="kontrast">';
-    foreach (DWA_KONTRAST_PAARE as [$text, $hintergrund, $bezeichnung]) {
+    foreach (DesignWerte::kontrastPaare($design) as [$text, $hintergrund]) {
+        $bezeichnung = DWA_BEZEICHNUNG[$text] . ' auf ' . DWA_BEZEICHNUNG[$hintergrund];
         $bewertung = Kontrast::bewerte($voll[$text], $voll[$hintergrund]);
         $zahl = dwa_h(Kontrast::formatiere($bewertung['verhaeltnis']));
         $mindest = dwa_h(number_format($bewertung['mindestwert'], 1, ',', ''));
@@ -129,7 +124,8 @@ if ($methode === 'POST') {
         $anzeigeDesign = $designEingabe;
         $stand = $gesehenRoh;
         $standDesign = $designGesehen;
-        $pruefung = DesignWerte::pruefe($eingabe);
+        $designGueltig = DesignWerte::pruefeDesign($designEingabe) === null ? $designEingabe : '';
+        $pruefung = DesignWerte::pruefe($eingabe, $designGueltig);
         $kontrastHinweise = $pruefung['fehler'] === [] ? $pruefung['warnungen'] : [];
         $gesehenPruefung = DesignWerte::pruefe($gesehenRoh);
         $designFehler = DesignWerte::pruefeDesign($designEingabe);
@@ -319,7 +315,7 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
 </p>
 <?php endforeach; ?>
-<?= dwa_kontrast_html($anzeige) ?>
+<?= dwa_kontrast_html($anzeige, $anzeigeDesign) ?>
 </fieldset>
 <fieldset>
 <legend>Schriften, Logo und Abstand</legend>
