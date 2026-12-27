@@ -127,6 +127,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Status: bestaetigt (Merge PR #138); ursprünglich entschieden (Empfehlung): keine Radien in M3
 - Änderung (27.12.2026, Verweis E-30 und M4-09): Der Eintrag bleibt als Entscheidung erhalten. Zusatz: gilt für Templates in M4 nicht mehr pauschal, Radien sind je Template festgelegt. Begründung: Templates sind bewusst unterschiedlich (Template „Sport“ kantig).
 - Status der Änderung: bestaetigt (Merge PR #138)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-15 Farben: Auswahl aus Liste oder Farbwähler
 - Datum: 25.12.2026
@@ -145,6 +146,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026 (M3-03); Konzept Abschnitt 6.1 und 6.5.
 - Status: bestaetigt (Merge PR #138); ursprünglich entschieden (Empfehlung)
 - Änderung (Verweis E-31, 27.12.2026): Vorschau nutzt dieselbe Quelle wie die Live-Seite, pro Template CSS und Markup. Der bisherige Text (nur CssVariablen::ausgeben()) wird durch E-31 ersetzt. Status der Änderung: bestaetigt (Merge PR #138).
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-17 Kontrastregel für Farbkombinationen (M3-04)
 - Datum: 25.12.2026
@@ -157,6 +159,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Status der Änderung: bestaetigt (Merge PR #138)
 - Regel pro Template (Ausformulierung, Auftrag des Projektinhabers vom 27.12.2026): Die Kontrastprüfung gilt für jedes Template für die Farbpaare, die dieses Template tatsächlich rendert: Text auf Hintergrund, Text auf Hauptfarbe, Text auf Button-Hintergrund und Link auf Hintergrund. Maßgeblich ist die Ausgabe des gewählten Templates, nicht eine feste Liste. Ein Paar, das ein Template nicht rendert, wird für dieses Template nicht geprüft; ein Paar, das es rendert, wird geprüft, auch wenn es in anderen Templates fehlt. Ohne Template (leer oder ungültig = heutige Darstellung) gelten die Paare der heutigen Darstellung. Ein Verstoß bleibt eine Warnung, keine Sperre (E-32).
 - Status der Regel: offen zur Bestätigung durch den Projektinhaber.
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026. Ausgenommen: Regel pro Template (Status oben, offen zur Bestätigung).
 
 ### E-18 Logo-Zuordnung zur Kontrastprüfung
 - Datum: 25.12.2026
@@ -263,6 +266,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Auftrag des Projektinhabers (M4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
 - Status: bestaetigt (Merge PR #138)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-31 Vorschau und Live-Seite nutzen dieselbe Quelle
 - Datum: 27.12.2026
@@ -273,6 +277,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Status: bestaetigt (Merge PR #138)
 - Zusatz, Ausnahme (Platzhalter nur in der Vorschau): Platzhalterinhalte (Muster-Daten wie „Muster SV e. V.“, Beispiel-Spiele, Sponsor 1 bis 3) erscheinen nur in der Vorschau, nicht auf der Live-Seite. Das Login-Feld im Fußbereich (Footer) erscheint ebenfalls nur in der Vorschau, bis es eine Anmeldung gibt. Der Inhaltsbereich (Teaser, Kachelreihe, Nachrichten, Zahlenband, Spielliste, Sponsoren, Aufrufbereich) wird in Vorschau und Live aus einer gemeinsamen Funktion gerendert; die Live-Seite zeigt den Inhalt ohne Platzhalter. Begründung der Ausnahme: Die Vorschau zeigt mit Beispielen, wie die Seite mit Inhalten aussieht; Besucher der Live-Seite sehen keine Muster-Daten. Quelle: docs/KONZEPT.md, Abschnitt 9, Eintrag vom 27.12.2026 (E-31).
 - Status der Ausnahme: bestaetigt (Projektinhaber im Chat). Der Status des Grundsatzes oben bleibt unverändert (bestaetigt, Merge PR #138).
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-32 Kontrastregel gilt für jedes Template
 - Datum: 27.12.2026
@@ -281,6 +286,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Auftrag des Projektinhabers (M4-09). Entspricht E-17 (Warnung statt Sperre).
 - Quelle: Asana 1221848936514073; E-17.
 - Status: bestaetigt (Merge PR #138)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-33 Schriftenliste aus dem Code
 - Datum: 27.12.2026
@@ -289,6 +295,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Auftrag des Projektinhabers (M4-09). Die Liste steht im Code (vgl. `DesignWerte::SCHRIFTEN`). E-22 wird hier nur für den Standardwert zitiert.
 - Quelle: Asana 1221848936514073; Code `DesignWerte::SCHRIFTEN`; E-22.
 - Status: bestaetigt (Merge PR #138)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ### E-34 Speicherform und Umschalten von Templates
 - Datum: 27.12.2026
@@ -297,6 +304,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Auftrag des Projektinhabers (M4-09). Ergänzt E-30 (Templates sind Code-Presets, Auswahl über das Feld `design`).
 - Quelle: Asana 1221848936514073; E-30.
 - Status: bestaetigt (Merge PR #138)
+- Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
 ## Offene Betreiberschritte
 
