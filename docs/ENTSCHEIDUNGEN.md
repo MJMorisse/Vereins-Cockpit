@@ -255,7 +255,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-30 Designs: Basis-Design und Templates
 - Datum: 27.12.2026
 - Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
-- Entscheidung: Es gibt ein Basis-Design „Klar“ (hell, modern, zugleich Rückfall) und zwei weitere fertige Templates: „Nacht“ (dunkel) und „Sport“ (kräftig, kantig). Der Verein wählt ein Template über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Templates dürfen sich auch im Layout unterscheiden (Kartenform, Kopfstil, Mobilmenü). Umschalten ist jederzeit möglich.
+- Entscheidung: Es gibt ein Basis-Design „Klar“ (hell, modern, zugleich Rückfall) und zwei weitere fertige Templates: „Nacht“ (dunkel) und „Sport“ (kräftig, kantig). Der Verein wählt ein Template über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Templates dürfen sich auch im Layout unterscheiden (Kartenform, Kopfstil, Mobilmenü). Die Template-Layouts dürfen dabei das HTML-Markup verändern (z. B. Kopfstil, Mobilmenü), nicht nur das CSS. Umschalten ist jederzeit möglich.
 - Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist offen zur Bestätigung durch den Projektinhaber.
 - Begründung: Auftrag des Projektinhabers (Asana M-4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
