@@ -7,6 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../web/basis/vorlage.php';
 require_once __DIR__ . '/../web/kern/gestaltung/vorschau.php';
 require_once __DIR__ . '/../web/kern/gestaltung/templates/Templates.php';
+require_once __DIR__ . '/../web/kern/gestaltung/bestaetigung.php';
 
 $trt_fehlgeschlagen = [];
 $trt_anzahl = 0;
@@ -117,21 +118,30 @@ trt_pruefe('Wechsel: Abweichung Abstand bleibt', $nachWechsel['abstand'] === 'ko
 trt_pruefe('Wechsel: Startwert des neuen Templates fuer den Rest', $nachWechsel['schrift_ueberschrift'] === 'serif');
 trt_pruefe('Wechsel: uebrige Felder gleich Startwert Schlicht', $nachWechsel['farbe_akzent'] === Templates::startwerte('schlicht')['farbe_akzent']);
 
-// 7. Bestaetigung im Admin (Quelltext der Adminseite; keine Datenbank).
-$adminPfad = __DIR__ . '/../web/admin/designwerte.php';
-$admin = (string) file_get_contents($adminPfad);
-trt_pruefe('Admin: Quelltext lesbar', $admin !== '');
-trt_pruefe('Admin: Schreiben nur ueber dw_bestaetigt_speichern (kein direkter dw_speichern-Aufruf)', str_contains($admin, 'dw_bestaetigt_speichern(') && preg_match('/\bdw_speichern\(/', $admin) !== 1);
-trt_pruefe('Admin: Bestaetigung wird an die Funktion uebergeben', str_contains($admin, '$bestaetigt,'));
-trt_pruefe('Admin: Bestaetigungsfeld im Formular', str_contains($admin, 'name="bestaetigt" value="1"'));
-trt_pruefe('Admin: Bestaetigungsmeldung in bestaetigung.php definiert', str_contains((string) file_get_contents(__DIR__ . '/../web/kern/gestaltung/bestaetigung.php'), 'const DW_BESTAETIGUNG_MELDUNG'));
-trt_pruefe('Admin: Liste betroffener oeffentlicher Seiten ueber dw_betroffene_seiten()', str_contains($admin, 'dw_betroffene_seiten()'));
-trt_pruefe('Admin: Konstante OEFFENTLICHE_SEITEN existiert', defined('DesignWerte::OEFFENTLICHE_SEITEN'));
-trt_pruefe('Admin: Pruefen zeigt die Auswirkung', str_contains($admin, 'DesignSpeicher::auswirkungen'));
-trt_pruefe('Admin: Vorlagen-Auswahl enthaelt sport', str_contains($admin, "'sport' => 'Sport'"));
-trt_pruefe('Admin: Vorlagen-Auswahl enthaelt vereinsseite', str_contains($admin, "'vereinsseite' => 'Vereinsseite'"));
-trt_pruefe('Admin: Vorlagen-Auswahl enthaelt schlicht', str_contains($admin, "'schlicht' => 'Schlicht'"));
-trt_pruefe('Admin: kein SQL in der Adminseite', preg_match('/\b(PDO|INSERT|UPDATE|DELETE|SELECT)\b/', $admin) !== 1);
+// 7. Bestaetigung und Vorlagenauswahl (Verhalten der Funktionen, kein Lesen des Quelltextes).
+// Die Adminseite web/admin/designwerte.php braucht HTTP und Sitzung; geprueft werden die Funktionen, die sie aufruft.
+$trt_schreibaufrufe = 0;
+$trt_schreiben = function (array $e, array $g, string $b) use (&$trt_schreibaufrufe): array {
+    $trt_schreibaufrufe++;
+    return ['ok' => true, 'konflikt' => false, 'fehler' => [], 'geaendert' => ['farbe_primaer']];
+};
+$trt_eingabe = DesignWerte::STANDARD + ['design' => 'sport'];
+$trt_stand = DesignWerte::STANDARD + ['design' => ''];
+
+$trt_ohne = dw_bestaetigt_speichern($trt_eingabe, $trt_stand, 'Test', false, $trt_schreiben);
+trt_pruefe('Admin: ohne Bestaetigung wird nichts geschrieben', $trt_schreibaufrufe === 0 && $trt_ohne['ok'] === false);
+
+$trt_mit = dw_bestaetigt_speichern($trt_eingabe, $trt_stand, 'Test', true, $trt_schreiben);
+trt_pruefe('Admin: mit Bestaetigung wird genau einmal geschrieben', $trt_schreibaufrufe === 1 && $trt_mit['ok'] === true);
+
+trt_pruefe('Admin: Vorlagen-Whitelist gleich Templates::AUSWAHL', DesignWerte::DESIGNE === Templates::AUSWAHL);
+foreach (Templates::AUSWAHL as $trt_design) {
+    trt_pruefe($trt_design . ': wird vom Speichern angenommen', DesignWerte::pruefeDesign($trt_design) === null);
+}
+trt_pruefe('Admin: keine Vorlage (heutige Darstellung) wird angenommen', DesignWerte::pruefeDesign('') === null);
+trt_pruefe('Admin: Klar wird abgelehnt (E-30)', DesignWerte::pruefeDesign('klar') !== null);
+trt_pruefe('Admin: Nacht wird abgelehnt (E-30)', DesignWerte::pruefeDesign('nacht') !== null);
+trt_pruefe('Admin: Liste betroffener Seiten ist nicht leer', dw_betroffene_seiten() !== []);
 
 echo $trt_anzahl . ' Pruefungen, ' . count($trt_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($trt_fehlgeschlagen as $name) {
