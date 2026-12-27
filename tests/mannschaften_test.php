@@ -100,6 +100,44 @@ $personenAdmin = (string) file_get_contents(__DIR__ . '/../web/admin/personen.ph
 mannschaften_pruefe('Personenseite zeigt Mannschaften der Person', strpos($personenAdmin, 'kern_mannschaften_von_person($id)') !== false);
 mannschaften_pruefe('Personenseite enthaelt kein SQL zu Mannschaften', strpos($personenAdmin, 'kern_mannschaften_personen') === false && strpos($personenAdmin, 'kern_mannschaften_personen') === false);
 
+// --- Oeffentlicher Lesepfad (M4-05, Entscheidung E-28) ---
+final class VcTestErgebnis
+{
+    public function __construct(private array $zeilen) {}
+    public function fetchAll(): array
+    {
+        return $this->zeilen;
+    }
+}
+
+final class VcTestVerbindung
+{
+    public array $abfragen = [];
+    public function __construct(private array $zeilen) {}
+    public function query(string $sql): VcTestErgebnis
+    {
+        $this->abfragen[] = $sql;
+        return new VcTestErgebnis($this->zeilen);
+    }
+}
+
+mannschaften_pruefe('oeffentliche Liste ist vorhanden', function_exists('kern_mannschaften_liste_oeffentlich'));
+$oeffQuelle = (string) file_get_contents(__DIR__ . '/../web/kern/mannschaften.php');
+$oeffPos = strpos($oeffQuelle, 'function kern_mannschaften_liste_oeffentlich(');
+$oeffKoerper = $oeffPos === false ? '' : substr($oeffQuelle, $oeffPos);
+mannschaften_pruefe('oeffentlich: SQL nur auf kern_mannschaften, nur aktive, sortiert nach Name', strpos($oeffKoerper, 'SELECT name, aktiv FROM kern_mannschaften WHERE aktiv = 1 ORDER BY name, id') !== false);
+mannschaften_pruefe('oeffentlich: liest ueber vc_web (web-db.env)', strpos($oeffKoerper, "kern_inhalte_pdo('web-db.env'") !== false);
+mannschaften_pruefe('oeffentlich: keine Zuordnung, keine Personen-, Kontakt- oder Trainingsdaten im Lesepfad', preg_match('/kern_mannschaften_personen|kern_personen|vorname|nachname|email|telefon|trainings/i', $oeffKoerper) === 0);
+
+$oeffZeilen = new VcTestVerbindung([['name' => 'Alpha', 'aktiv' => '1'], ['name' => 'Beta', 'aktiv' => 1]]);
+$oeffListe = kern_mannschaften_liste_oeffentlich(static fn (string $datei): VcTestVerbindung => $oeffZeilen);
+mannschaften_pruefe('oeffentlich: Liste nur mit Name und Aktiv-Flag', $oeffListe === [['name' => 'Alpha', 'aktiv' => true], ['name' => 'Beta', 'aktiv' => true]]);
+mannschaften_pruefe('oeffentlich: genau eine Abfrage', count($oeffZeilen->abfragen) === 1);
+mannschaften_pruefe('oeffentlich: leere Liste bleibt leer', kern_mannschaften_liste_oeffentlich(static fn (string $datei): VcTestVerbindung => new VcTestVerbindung([])) === []);
+mannschaften_pruefe('oeffentlich: Lesefehler liefert null', kern_mannschaften_liste_oeffentlich(static function (string $datei): VcTestVerbindung {
+    throw new RuntimeException('Test-Lesefehler');
+}) === null);
+
 if ($fehlgeschlagen > 0) {
     echo 'Fehlgeschlagen: ' . $fehlgeschlagen . "\n";
     exit(1);

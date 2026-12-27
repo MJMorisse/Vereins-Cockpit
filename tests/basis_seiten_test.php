@@ -92,6 +92,17 @@ pruefe('Startseite: leere Aktuelles-Liste', str_contains(seite_start_inhalt_html
 // Nicht gefunden
 pruefe('404-Hinweis: Link zur Liste', str_contains(seite_nicht_gefunden_html(), 'aktuelles.php'));
 
+// Mannschaften auf der Startseite (M4-05): nur Name, neutrale Hinweise, Platzhalter entfernt
+$mannschaftenHtml = seite_start_inhalt_html([], [['name' => '<i>Alpha</i>', 'aktiv' => true], ['name' => 'Zweite', 'aktiv' => true]]);
+pruefe('Startseite Mannschaften: Name maskiert', str_contains($mannschaftenHtml, '&lt;i&gt;Alpha&lt;/i&gt;') && !str_contains($mannschaftenHtml, '<i>Alpha</i>'));
+$posAlpha = strpos($mannschaftenHtml, 'Alpha');
+$posZweite = strpos($mannschaftenHtml, 'Zweite');
+pruefe('Startseite Mannschaften: Reihenfolge der Liste', is_int($posAlpha) && is_int($posZweite) && $posAlpha < $posZweite);
+pruefe('Startseite Mannschaften: leere Liste neutraler Hinweis', str_contains(seite_start_inhalt_html([], []), "Derzeit sind keine Mannschaften ver\u{00f6}ffentlicht."));
+pruefe('Startseite Mannschaften: Lesefehler eigener Satz', str_contains(seite_start_inhalt_html([], null), "Die Mannschaften k\u{00f6}nnen derzeit nicht geladen werden."));
+pruefe('Startseite Mannschaften: Platzhalter entfernt', !str_contains(seite_start_inhalt_html([], []), '<h2>Mannschaften</h2><p>folgt in K'));
+pruefe('Startseite Mannschaften: Baustein enthaelt keine Kontaktangaben', preg_match('/mannschaften-liste.*?<\/ul>/s', $mannschaftenHtml, $mm) === 1 && preg_match('/@|telefon|training/i', $mm[0]) === 0);
+
 // Sicherheitsguards im Quelltext
 $kern = (string) file_get_contents(__DIR__ . '/../web/kern/aktuelles.php');
 pruefe('Oeffentlich: nur veroeffentlichte Eintraege (Liste)', str_contains($kern, 'WHERE veroeffentlicht = 1 ORDER BY'));
