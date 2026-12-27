@@ -121,10 +121,11 @@ trt_pruefe('Wechsel: uebrige Felder gleich Startwert Schlicht', $nachWechsel['fa
 $adminPfad = __DIR__ . '/../web/admin/designwerte.php';
 $admin = (string) file_get_contents($adminPfad);
 trt_pruefe('Admin: Quelltext lesbar', $admin !== '');
-trt_pruefe('Admin: Speichern nur nach Bestaetigung (elseif !bestaetigt)', preg_match('/\}\s*elseif \(!\$bestaetigt\)\s*\{/', $admin) === 1);
+trt_pruefe('Admin: Schreiben nur ueber dw_bestaetigt_speichern (kein direkter dw_speichern-Aufruf)', str_contains($admin, 'dw_bestaetigt_speichern(') && preg_match('/\bdw_speichern\(/', $admin) !== 1);
+trt_pruefe('Admin: Bestaetigung wird an die Funktion uebergeben', str_contains($admin, '$bestaetigt,'));
 trt_pruefe('Admin: Bestaetigungsfeld im Formular', str_contains($admin, 'name="bestaetigt" value="1"'));
-trt_pruefe('Admin: Bestaetigungsmeldung definiert', str_contains($admin, 'DWA_BESTAETIGUNG_MELDUNG'));
-trt_pruefe('Admin: Liste betroffener oeffentlicher Seiten', str_contains($admin, 'DesignWerte::OEFFENTLICHE_SEITEN'));
+trt_pruefe('Admin: Bestaetigungsmeldung in bestaetigung.php definiert', str_contains((string) file_get_contents(__DIR__ . '/../web/kern/gestaltung/bestaetigung.php'), 'const DW_BESTAETIGUNG_MELDUNG'));
+trt_pruefe('Admin: Liste betroffener oeffentlicher Seiten ueber dw_betroffene_seiten()', str_contains($admin, 'dw_betroffene_seiten()'));
 trt_pruefe('Admin: Konstante OEFFENTLICHE_SEITEN existiert', defined('DesignWerte::OEFFENTLICHE_SEITEN'));
 trt_pruefe('Admin: Pruefen zeigt die Auswirkung', str_contains($admin, 'DesignSpeicher::auswirkungen'));
 trt_pruefe('Admin: Vorlagen-Auswahl enthaelt sport', str_contains($admin, "'sport' => 'Sport'"));
