@@ -154,7 +154,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Entscheidung: WCAG 2.1 AA. Text mindestens 4,5:1, großer Text mindestens 3:1. Unterschreitung ist eine Warnung, kein Fehler: Speichern bleibt möglich, der Hinweis nennt den gemessenen Wert und den Mindestwert. Geprüft werden Textfarbe gegen Hintergrundfarbe und Textfarbe gegen Hauptfarbe (Konzept 6 Punkt 1). Standardfarben, die die Prüfung nicht bestehen (Standard: Text auf Hauptfarbe 2,01:1), werden als Warnung angezeigt und nicht geändert.
 - Begründung: Empfehlung, nach Auftrag des Projektinhabers vom 25.12.2026 entschieden. Großer Text (3:1) ist in der Funktion hinterlegt, wird in M3-04 aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
 - Umsetzung: `web/kern/gestaltung/kontrast.php` (reine Funktion, ohne Datenbank), Anzeige in `web/admin/designwerte.php`, Tests in `tests/kontrast_test.php`. Keine Migration, keine Rechte.
-- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat); ursprünglich entschieden (Empfehlung): Warnung, Speichern möglich; Standardfarben unverändert
+- Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat) für die Grundregel (WCAG 2.1 AA, Warnung statt Sperre, Standardfarben unverändert); ursprünglich entschieden (Empfehlung). Die Regel pro Template ist nicht bestätigt und steht offen zur Bestätigung (siehe unten).
 - Änderung (27.12.2026, Verweis E-30 und M4-09): Ergänzung, nicht Ersatz. Die Prüfpaare werden um Buttons (Text auf Button-Hintergrund) und Links (Link auf Hintergrund) erweitert. Die Warnung bleibt; keine Sperre.
 - Status der Änderung: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
 - Regel pro Template (Ausformulierung, Auftrag des Projektinhabers vom 27.12.2026): Die Kontrastprüfung gilt für jedes Template für die Farbpaare, die dieses Template tatsächlich rendert: Text auf Hintergrund, Text auf Hauptfarbe, Text auf Button-Hintergrund und Link auf Hintergrund. Maßgeblich ist die Ausgabe des gewählten Templates, nicht eine feste Liste. Ein Paar, das ein Template nicht rendert, wird für dieses Template nicht geprüft; ein Paar, das es rendert, wird geprüft, auch wenn es in anderen Templates fehlt. Ohne Template (leer oder ungültig = heutige Darstellung) gelten die Paare der heutigen Darstellung. Ein Verstoß bleibt eine Warnung, keine Sperre (E-32).
@@ -188,7 +188,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-21 Umfang der öffentlichen Wirkung M3-05: vier Werte, Rest als M3-06
 - Datum: 25.12.2026
 - Frage: Welche Designwerte wirken in M3-05 auf den öffentlichen Seiten, und was gehört zu einer eigenen Aufgabe?
-- Entscheidung: Vier Werte wirken: Akzentfarbe (Designwert `primaer`, `--vc-farbe-primaer`), Textfarbe (`--vc-farbe-text`), Hintergrundfarbe (`--vc-farbe-hintergrund`) und Abstand (`--vc-abstand`). Schrift, Sekundärfarbe und Logo-Ausrichtung bleiben in M3-05 ohne Wirkung auf den öffentlichen Seiten. Der Rest wird als eigene Aufgabe M3-06 „Schrift, Sekundärfarbe und Logo auf öffentlichen Seiten“ vorgeschlagen (nur Notiz, nicht in Asana angelegt).
+- Entscheidung: Vier Werte wirken: Hauptfarbe (Designwert `primaer`, `--vc-farbe-primaer`), Textfarbe (`--vc-farbe-text`), Hintergrundfarbe (`--vc-farbe-hintergrund`) und Abstand (`--vc-abstand`). Schrift, Sekundärfarbe und Logo-Ausrichtung bleiben in M3-05 ohne Wirkung auf den öffentlichen Seiten. Der Rest wird als eigene Aufgabe M3-06 „Schrift, Sekundärfarbe und Logo auf öffentlichen Seiten“ vorgeschlagen (nur Notiz, nicht in Asana angelegt).
 - Begründung: Die Schrift würde den Standard verändern (Standard `systemsans` ist ein anderer Stapel als der Arial-Stapel in `web/basis/style.css`) und braucht eine eigene Entscheidung.
 - Verweis: E-20; Konzept Abschnitt 9, Eintrag vom 25.12.2026.
 - Status: entschieden nach Empfehlung, 25.12.2026
@@ -208,6 +208,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Die Templates brauchen die Sekundärfarbe für Rahmen und Trennlinien; Akzente nutzen die Akzentfarbe. Die frühere Begründung (keine Regel verwendet die Variable) entfällt. Änderung vom 27.12.2026, Status des Eintrags unverändert.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
+- Vermerk: bestaetigt durch Projektinhaber, 27.12.2026 (Chat). Gilt für die Zuordnung: Rahmen und Trennlinien: Sekundärfarbe; Akzente: Akzentfarbe.
 
 ### E-24 Logo-Ausrichtung (M3-06)
 - Datum: 25.12.2026
@@ -275,7 +276,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Auftrag des Projektinhabers (M4-09). Erweitert E-16 (Vorschau bisher nur aus `CssVariablen::ausgeben()`, also nur CSS) und baut auf E-20 (Live-Ausgabe) auf.
 - Quelle: Asana 1221848936514073; E-16; E-20.
 - Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
-- Zusatz, Ausnahme (Platzhalter nur in der Vorschau): Platzhalterinhalte (Muster-Daten wie „Muster SV e. V.“, Beispiel-Spiele, Sponsor 1 bis 3) erscheinen nur in der Vorschau, nicht auf der Live-Seite. Das Login-Feld im Fußbereich (Footer) erscheint ebenfalls nur in der Vorschau, bis es eine Anmeldung gibt. Der Inhaltsbereich (Teaser, Kachelreihe, Nachrichten, Zahlenband, Spielliste, Sponsoren, Aufrufbereich) wird in Vorschau und Live aus einer gemeinsamen Funktion gerendert; die Live-Seite zeigt den Inhalt ohne Platzhalter. Begründung der Ausnahme: Die Vorschau zeigt mit Beispielen, wie die Seite mit Inhalten aussieht; Besucher der Live-Seite sehen keine Muster-Daten. Quelle: docs/KONZEPT.md, Abschnitt 9, Eintrag vom 27.12.2026 (E-31).
+- Zusatz, Ausnahme (Platzhalter nur in der Vorschau): Platzhalterinhalte (Muster-Daten wie „Muster SV e. V.“, Beispiel-Spiele, Sponsor 1 bis 3) erscheinen nur in der Vorschau, nicht auf der Live-Seite. Das Login-Feld im Fußbereich (Footer) erscheint ebenfalls nur in der Vorschau, bis es eine Anmeldung gibt. Begrenzung: Die Live-Seite zeigt nur Kopf, Menü, Fuß und Seiteninhalt; Inhaltsblöcke (Teaser, Kachelreihe, Nachrichten, Zahlenband, Spielliste, Sponsoren, Aufrufbereich) erscheinen nur in der Vorschau. Ziel für später (kein Stand): Vorschau und Live rendern den Inhaltsbereich aus einer gemeinsamen Funktion. Die Ausnahme ist akzeptiert (Festlegung für die letzte Textrunde). Begründung der Ausnahme: Die Vorschau zeigt mit Beispielen, wie die Seite mit Inhalten aussieht; Besucher der Live-Seite sehen keine Muster-Daten. Quelle: docs/KONZEPT.md, Abschnitt 9, Eintrag vom 27.12.2026 (E-31).
 - Status der Ausnahme: bestaetigt (Projektinhaber im Chat). Der Status des Grundsatzes oben bleibt unverändert (bestaetigt durch Projektinhaber, 27.12.2026 (Chat)).
 - Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
 
