@@ -42,6 +42,23 @@ final class DesignWerte
      */
     private const ALTWERTE_SCHRIFTEN = ['systemsans'];
 
+    /** Schlüssel für die Vorlage (Template). Gespeichert wird er in vc_design_werte wie die anderen Schlüssel. */
+    public const DESIGN_SCHLUESSEL = 'design';
+
+    /** Whitelist der Vorlagen (E-30). Leerer Wert = keine Vorlage, heutige Darstellung. */
+    public const DESIGNE = ['sport', 'vereinsseite', 'schlicht'];
+
+    /**
+     * Prüft den Wert des Feldes design. Gibt null zurück, wenn der Wert zulässig ist, sonst die Fehlermeldung.
+     */
+    public static function pruefeDesign(string $wert): ?string
+    {
+        if ($wert === '' || in_array($wert, self::DESIGNE, true)) {
+            return null;
+        }
+        return 'Wert ist nicht zulässig.';
+    }
+
     /** Logo-Ausrichtung im Kopfbereich: Schlüssel => CSS-Wert. */
     public const LOGO_POSITIONEN = [
         'links' => 'flex-start',
