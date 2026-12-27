@@ -72,7 +72,8 @@ final class Templates
 
     /**
      * Abweichungen vom Startwert des Templates (Overrides). Werte, die dem Startwert entsprechen,
-     * bleiben weg. Die Eingabe muss vorher mit DesignWerte::pruefe() geprueft sein.
+     * bleiben weg. Der Vergleich ist case-insensitiv (Hex-Werte werden kleingeschrieben verglichen und
+     * kleingeschrieben gespeichert). Die Eingabe muss vorher mit DesignWerte::pruefe() geprueft sein.
      *
      * @param array<string, string> $werte
      * @return array<string, string>
@@ -86,8 +87,9 @@ final class Templates
             if (!array_key_exists($schluessel, $basis)) {
                 throw new InvalidArgumentException('Unbekannter Schlüssel.');
             }
-            if ($wert !== $basis[$schluessel]) {
-                $ergebnis[$schluessel] = $wert;
+            $klein = strtolower($wert);
+            if ($klein !== strtolower($basis[$schluessel])) {
+                $ergebnis[$schluessel] = $klein;
             }
         }
 
