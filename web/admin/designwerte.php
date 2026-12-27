@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
+require_once __DIR__ . '/../kern/gestaltung/bestaetigung.php';
 require_once __DIR__ . '/../kern/gestaltung/vorschau.php';
 require_once __DIR__ . '/../kern/gestaltung/kontrast.php';
 
@@ -46,8 +47,6 @@ const DWA_VORLAGE_NAMEN = [
     'vereinsseite' => 'Vereinsseite',
     'schlicht' => 'Schlicht',
 ];
-
-const DWA_BESTAETIGUNG_MELDUNG = "Bitte zuerst pr\u{fc}fen und die \u{c4}nderung best\u{e4}tigen. Es wurde nichts gespeichert.";
 
 /* Kontrastanzeige je Vorlage (M3-04, Regel E-17; M4-10, Korrektur 1): nur die Paare, die die Vorlage ausgibt. Nur Hinweis, nie blockierend. */
 function dwa_kontrast_html(array $werte, string $design): string
@@ -159,14 +158,14 @@ if ($methode === 'POST') {
                     $auswirkung = DesignSpeicher::auswirkungen($geaendert);
                     $stufe = 'pruefen';
                 }
-            } elseif (!$bestaetigt) {
-                // Speichern ohne vorherige Pruefung und Bestaetigung: nichts schreiben.
-                $meldungen[] = DWA_BESTAETIGUNG_MELDUNG;
             } else {
-                $ergebnis = dw_speichern(
+                // Speichern nur mit Bestaetigung (bestaetigt=1), Pruefung der Vorlage: web/kern/gestaltung/bestaetigung.php.
+                $ergebnis = dw_bestaetigt_speichern(
                     $eingabe + [$vorlageSchluessel => $designEingabe],
                     $gesehenRoh + [$vorlageSchluessel => $designGesehen],
-                    $benutzerName
+                    $benutzerName,
+                    $bestaetigt,
+                    'dw_speichern'
                 );
                 if ($ergebnis['ok']) {
                     $hinweis = $ergebnis['geaendert'] === []
@@ -272,7 +271,7 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <h3>Betroffene &ouml;ffentliche Seiten</h3>
 <p class="hinweis">Kopf und Fu&szlig; sind auf allen Seiten gemeinsam. Die &Auml;nderung betrifft deshalb alle Seiten dieser Liste.</p>
 <ul>
-<?php foreach (DesignWerte::OEFFENTLICHE_SEITEN as $seite): ?>
+<?php foreach (dw_betroffene_seiten() as $seite): ?>
 <li><?= dwa_h($seite) ?></li>
 <?php endforeach; ?>
 </ul>
