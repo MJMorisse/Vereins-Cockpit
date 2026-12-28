@@ -22,6 +22,8 @@ const SETUP_SCHRITTE = [
 const SETUP_STANDARD_SCHRITT = 'name';
 /** Abfrage im Schritt Farben (E-38): nur die drei Vereinsfarben. Die Seitenfarben leitet die Speicherlogik daraus ab (E-37). */
 const SETUP_FARBFELDER = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
+/** Seitenfarben, die aus den Vereinsfarben abgeleitet werden, sofern sie nicht gespeichert ueberschrieben sind (E-31, E-37). */
+const SETUP_SEITENFARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'];
 const SETUP_FARBBEZEICHNUNGEN = [
     'vereinsfarbe_1' => 'Vereinsfarbe 1 (Primärfarbe)',
     'vereinsfarbe_2' => 'Vereinsfarbe 2 (Sekundärfarbe)',
@@ -43,6 +45,7 @@ const SETUP_MELDUNG_KONTRAST = 'Hinweis zum Kontrast: ';
 const SETUP_MELDUNG_LOGO_HINWEIS = 'Erlaubt sind PNG, JPG und WebP, höchstens 2 MB. SVG ist nicht erlaubt.';
 const SETUP_MELDUNG_STARTSEITE_KEIN_SPEICHERN = 'Dieser Schritt speichert nichts. Die Vorschau zeigt den gespeicherten Stand.';
 const SETUP_MELDUNG_VORSCHAU = 'Die Vorschau kann mit diesen Werten nicht erzeugt werden.';
+const SETUP_MELDUNG_VORSCHAU_LESEN = 'Die Vorschau kann gerade nicht erstellt werden, weil die gespeicherten Werte nicht gelesen werden konnten. Bitte später erneut versuchen.';
 const SETUP_BEISPIELNAME = 'Beispielverein';
 
 /** Schritt aus der Adresse. Unbekannte oder fehlende Angabe ergibt den Standardschritt. */
@@ -199,20 +202,26 @@ function setup_farben_stand_aus_post(array $post): ?array
 
 /**
  * Pruefung vor der Vorschau, ohne Speichern. Fehler blockieren die Vorschau; Kontrastwarnungen nicht (E-17).
- * Die Vorschau leitet Primaer, Sekundaer und Akzent immer aus den Vereinsfarben 1 bis 3 ab (E-37, E-36), sofern gesetzt.
- * Bei leerer Vereinsfarbe 1 gelten die Startwerte der Vorlage. Gespeicherte Ueberschreibungen zeigt die Vorschau
- * im Setup nicht (bewusste Entscheidung, Setup laeuft nur beim ersten Einrichten). Die Speicherlogik bleibt davon unberuehrt.
+ * Wirksamer Wert wie auf der Live-Seite (E-31): Eine Seitenfarbe mit Markierung 'override' bleibt beim gespeicherten Wert
+ * (aus $eingabe, dem Stand). Alle anderen Seitenfarben werden aus den Vereinsfarben 1 bis 3 abgeleitet (E-37, E-36).
+ * Ist Vereinsfarbe 1 leer, gelten die Startwerte der Vorlage. Fehlt eine Markierung, gilt 'abgeleitet'.
+ * Das Feld design (aus dem Formular) gehoert nicht zur Farbpruefung und wird entfernt.
  * @param array<string,string> $eingabe
+ * @param array<string,string> $markierungen Farbschluessel => DesignSpeicher::MARKIERUNG_*
  * @return array{werte: ?array<string,string>, fehler: list<string>, warnungen: list<string>}
  */
-function setup_farben_pruefen(array $eingabe, string $design = ''): array
+function setup_farben_pruefen(array $eingabe, string $design = '', array $markierungen = []): array
 {
-    // Seitenfarben aus der Eingabe (sie stammt aus dem Stand) werden weder geprueft noch uebernommen.
-    // Die Vorschau rechnet sie ausschliesslich aus den Vereinsfarben ab.
-    foreach (['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'] as $schluessel) {
+    unset($eingabe[DesignWerte::DESIGN_SCHLUESSEL]);
+    // Override: der gespeicherte Wert (Stand) bleibt. Abgeleitete Seitenfarben kommen nicht aus der Eingabe.
+    $overrides = [];
+    foreach (SETUP_SEITENFARBEN as $schluessel) {
+        if (($markierungen[$schluessel] ?? '') === DesignSpeicher::MARKIERUNG_OVERRIDE && is_string($eingabe[$schluessel] ?? null)) {
+            $overrides[$schluessel] = $eingabe[$schluessel];
+        }
         unset($eingabe[$schluessel]);
     }
-    $pruefung = DesignWerte::pruefe($eingabe, $design);
+    $pruefung = DesignWerte::pruefe($eingabe + $overrides, $design);
     if ($pruefung['fehler'] !== []) {
         $fehler = [];
         foreach ($pruefung['fehler'] as $schluessel => $text) {
@@ -220,11 +229,13 @@ function setup_farben_pruefen(array $eingabe, string $design = ''): array
         }
         return ['werte' => null, 'fehler' => $fehler, 'warnungen' => []];
     }
-    // Seitenfarben aus den Vereinsfarben (E-37). Vorlage ('' = keine) bestimmt die Startwerte bei leerer Vereinsfarbe 1.
     $werte = DesignWerte::vervollstaendigen($pruefung['werte']);
+    // Abgeleitete Seitenfarben aus den Vereinsfarben (E-37). Vorlage ('' = keine) bestimmt die Startwerte bei leerer Vereinsfarbe 1.
     $abgeleitet = Templates::basis($design === '' ? null : $design, $werte);
-    foreach (['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'] as $schluessel) {
-        $werte[$schluessel] = $abgeleitet[$schluessel];
+    foreach (SETUP_SEITENFARBEN as $schluessel) {
+        $werte[$schluessel] = array_key_exists($schluessel, $overrides)
+            ? $pruefung['werte'][$schluessel]
+            : $abgeleitet[$schluessel];
     }
     return [
         'werte' => $werte,
