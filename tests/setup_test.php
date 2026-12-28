@@ -274,6 +274,15 @@ $html = setup_startseite_html($standard, 'TSG', []);
 pruefe('Startseite: Vorschau mit gespeichertem Stand', str_contains($html, '<h2>Vorschau</h2>') && str_contains($html, 'TSG'));
 pruefe('Startseite: weiterhin kein Formular', !str_contains($html, '<form'));
 
+// --- E-38: Uebernahme nur bei leerer Vereinsfarbe 1; farbe_primaer bleibt unveraendert (reine Logik) ---
+// Die Protokollzeile entsteht in DesignSpeicher::speichere() und braucht die Datenbank (nicht in der Sandbox).
+pruefe('E-38: Uebernahme bei leerer Vereinsfarbe 1 und gespeicherter Primaer', DesignSpeicher::uebernahmeVereinsfarbe1(['vereinsfarbe_1' => '', 'farbe_primaer' => '#AABBCC'], '') === '#aabbcc');
+pruefe('E-38: keine Uebernahme, wenn Vereinsfarbe 1 gespeichert ist', DesignSpeicher::uebernahmeVereinsfarbe1(['vereinsfarbe_1' => '#112233', 'farbe_primaer' => '#aabbcc'], '') === null);
+pruefe('E-38: keine Uebernahme, wenn Vereinsfarbe 1 im Formular gesetzt ist', DesignSpeicher::uebernahmeVereinsfarbe1(['vereinsfarbe_1' => '', 'farbe_primaer' => '#aabbcc'], '#123456') === null);
+pruefe('E-38: keine Uebernahme ohne gespeicherte Primaer', DesignSpeicher::uebernahmeVereinsfarbe1(['vereinsfarbe_1' => '', 'farbe_primaer' => ''], '') === null);
+pruefe('E-38: keine Uebernahme ohne Zeilen', DesignSpeicher::uebernahmeVereinsfarbe1([], '') === null);
+pruefe('E-38: ungueltige Primaer wird nicht uebernommen', DesignSpeicher::uebernahmeVereinsfarbe1(['vereinsfarbe_1' => '', 'farbe_primaer' => 'rot'], '') === null);
+
 // --- Verdrahtung (Quelltext, schwach) ---
 $seite = (string) file_get_contents(__DIR__ . '/../web/admin/setup.php');
 $lib = (string) file_get_contents(__DIR__ . '/../web/admin/setup_lib.php');
@@ -290,6 +299,9 @@ pruefe('Seite: Vorschau liest Markierungen nur lesend (E-31)', str_contains($sei
 $speicher = (string) file_get_contents(__DIR__ . '/../web/kern/gestaltung/DesignSpeicher.php');
 pruefe('Seite: Vorlage wird beim Speichern in Eingabe und Stand uebernommen (E-38)', str_contains($seite, '$gesehen[DesignWerte::DESIGN_SCHLUESSEL] = $vorlage;') && str_contains($seite, 'setup_farben_eingabe($_POST, $gesehen, $vorlage)'));
 pruefe('Speicher: fehlendes design behaelt den gespeicherten Wert', str_contains($speicher, 'if ($designFehlt) {') && str_contains($speicher, '$designNeu = $dbDesign;'));
+pruefe('E-38: Uebernahme laeuft ueber die reine Funktion', str_contains($speicher, 'self::uebernahmeVereinsfarbe1($dbRoh'));
+pruefe('E-38: Vereinsfarbe 1 ist nicht mehr in der Sekundaer-Zuordnung', !str_contains($speicher, "'vereinsfarbe_1' => 'farbe_primaer'"));
+pruefe('E-38: Protokoll-Schleife bleibt bestehen', str_contains($speicher, 'INSERT INTO kern_design_werte_protokoll'));
 // Zeilen mit // zaehlen nicht: die Kopfzeile von setup.php nennt den Aufruf nur als Hinweis.
 $seiteOhneKommentare = (string) preg_replace('#^\s*//.*$#m', '', $seite);
 pruefe('Seite: kein direkter Vereinsdaten-Schreibaufruf', !str_contains($seiteOhneKommentare, 'kern_vereinsdaten_speichern('));
