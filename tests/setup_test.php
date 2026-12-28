@@ -7,7 +7,8 @@ declare(strict_types=1);
 // Logo (Formular und Regeln ueber kern_logo_pruefen), Farben (Eingabe, Stand, Pruefung, Formular, Vorschau),
 // Startseite ohne Formular, und die Verdrahtung (Quelltext, schwach).
 // NICHT geprueft (nur mit echter Datenbank, auf test.vereinscockpit.app): Schreiben ueber die Kern-Schnittstellen,
-// Stand-Konflikte gegen die Tabelle, Lesefehler gegen die echte Datenbank, Protokolleintrag.
+// Stand-Konflikte gegen die Tabelle, Lesefehler gegen die echte Datenbank, Protokolleintrag,
+// design bleibt beim Speichern mit Vorlage (Datenbankebene).
 
 require_once __DIR__ . '/../web/admin/setup_lib.php';
 require_once __DIR__ . '/../web/kern/logo.php';
@@ -128,7 +129,7 @@ $lang = $postStand;
 $lang['stand_' . array_key_first($standard)] = str_repeat('a', 65);
 pruefe('Farben-Stand: zu langer Wert ergibt null', setup_farben_stand_aus_post($lang) === null);
 
-$pruefung = setup_farben_pruefen(setup_farben_eingabe(['vereinsfarbe_1' => '#1A2B3C'], $standard));
+$pruefung = setup_farben_pruefen(['vereinsfarbe_1' => '#1A2B3C']);
 pruefe('Farben-Pruefung: gueltige Farbe ohne Fehler', $pruefung['fehler'] === [] && $pruefung['werte'] !== null);
 pruefe('Farben-Pruefung: Vereinsfarbe 1 wird kleingeschrieben gespeichert', $pruefung['werte']['vereinsfarbe_1'] === '#1a2b3c');
 pruefe('Farben-Pruefung: Vereinsfarbe 1 wird Primaerfarbe (E-37)', $pruefung['werte']['farbe_primaer'] === '#1a2b3c');
@@ -146,6 +147,13 @@ pruefe('Fall 3: leere Farbe 1, Vorlage Sport: Startwerte', Templates::basis('spo
 pruefe('Fall 3: leere Farbe 1, Vorlage Klubhaus: Startwerte', Templates::basis('vereinsseite', $ohneV1)['farbe_primaer'] === '#1576d6' && Templates::basis('vereinsseite', $ohneV1)['farbe_akzent'] === '#ffb000');
 pruefe('Fall 3: leere Farbe 1, Vorlage Schlicht: Startwerte und Text #1a1a1a', Templates::basis('schlicht', $ohneV1)['farbe_primaer'] === '#1f4e79' && Templates::basis('schlicht', $ohneV1)['farbe_text'] === '#1a1a1a');
 pruefe('Fall 3: gesetzte Farbe 1 gewinnt vor der Vorlage', Templates::basis('sport', ['vereinsfarbe_1' => '#112233'])['farbe_primaer'] === '#112233');
+
+// --- Speichern: Vorlage bleibt (E-38, Korrektur PR #144) ---
+pruefe('Speichern: Vorlage sport ist zulaessig', DesignWerte::pruefeDesign('sport') === null);
+$mitVorlage = setup_farben_eingabe(['vereinsfarbe_1' => '#123456'], $standard, 'sport');
+pruefe('Speichern: gesetzte Vorlage geht als design in die Eingabe (Speichern aendert design nicht)', ($mitVorlage[DesignWerte::DESIGN_SCHLUESSEL] ?? null) === 'sport');
+$ohneVorlage = setup_farben_eingabe(['vereinsfarbe_1' => '#123456'], $standard);
+pruefe('Speichern: ohne Vorlage kein design in der Eingabe (gespeicherter Wert bleibt)', !array_key_exists(DesignWerte::DESIGN_SCHLUESSEL, $ohneVorlage));
 
 // --- Farben: Formular ---
 
@@ -197,6 +205,9 @@ pruefe('Seite: CSRF wird geprueft', str_contains($seite, 'vc_admin_csrf_pruefen(
 pruefe('Seite: Name ueber Kern-Schnittstelle', str_contains($seite, "stammdaten_post_verarbeiten(\$_POST, \$benutzer, 'kern_vereinsdaten_speichern')"));
 pruefe('Seite: Logo ueber Kern-Schnittstelle', str_contains($seite, 'kern_logo_hochladen('));
 pruefe('Seite: Farben ueber Kern-Schnittstelle', str_contains($seite, 'dw_speichern($eingabe, $gesehen, $benutzer)'));
+$speicher = (string) file_get_contents(__DIR__ . '/../web/kern/gestaltung/DesignSpeicher.php');
+pruefe('Seite: Vorlage wird beim Speichern in Eingabe und Stand uebernommen (E-38)', str_contains($seite, '$gesehen[DesignWerte::DESIGN_SCHLUESSEL] = $vorlage;') && str_contains($seite, 'setup_farben_eingabe($_POST, $gesehen, $vorlage)'));
+pruefe('Speicher: fehlendes design behaelt den gespeicherten Wert', str_contains($speicher, 'if ($designFehlt) {') && str_contains($speicher, '$designNeu = $dbDesign;'));
 // Zeilen mit // zaehlen nicht: die Kopfzeile von setup.php nennt den Aufruf nur als Hinweis.
 $seiteOhneKommentare = (string) preg_replace('#^\s*//.*$#m', '', $seite);
 pruefe('Seite: kein direkter Vereinsdaten-Schreibaufruf', !str_contains($seiteOhneKommentare, 'kern_vereinsdaten_speichern('));
