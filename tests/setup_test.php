@@ -283,6 +283,35 @@ pruefe('E-38: keine Uebernahme ohne gespeicherte Primaer', DesignSpeicher::ueber
 pruefe('E-38: keine Uebernahme ohne Zeilen', DesignSpeicher::uebernahmeVereinsfarbe1([], '') === null);
 pruefe('E-38: ungueltige Primaer wird nicht uebernommen', DesignSpeicher::uebernahmeVereinsfarbe1(['vereinsfarbe_1' => '', 'farbe_primaer' => 'rot'], '') === null);
 
+// --- E-37, E-38: Vorschau wendet dieselben Uebernahmen an wie das Speichern (Punkt 2, 3) ---
+// Beispiel aus dem Auftrag: Vereinsfarbe 1 leer, Primaer gespeichert, Vereinsfarbe 2 gesetzt.
+$beispielEingabe = setup_farben_eingabe(['leer_vereinsfarbe_1' => '1', 'vereinsfarbe_2' => '#abcdef', 'vereinsfarbe_3' => '#fedcba'], $standard);
+$beispiel = setup_farben_pruefen($beispielEingabe, 'sport', ['farbe_primaer' => DesignSpeicher::MARKIERUNG_OVERRIDE], ['farbe_primaer' => '#123456']);
+pruefe('Vorschau Uebernahme 1: Vereinsfarbe 1 kommt aus gespeicherter Primaer', $beispiel['werte']['vereinsfarbe_1'] === '#123456');
+pruefe('Vorschau Uebernahme 1: Primaer folgt Vereinsfarbe 1 (Spalte nach Uebernahme abgeleitet)', $beispiel['werte']['farbe_primaer'] === '#123456');
+pruefe('Vorschau Uebernahme 1+2: Sekundaer zeigt Vereinsfarbe 2, nicht den Vorlagen-Startwert', $beispiel['werte']['farbe_sekundaer'] === '#abcdef');
+pruefe('Vorschau Uebernahme 1+2: Sekundaer ist nicht der Startwert sport', $beispiel['werte']['farbe_sekundaer'] !== '#4d5a66');
+pruefe('Vorschau Uebernahme 1+2: Akzent aus Vereinsfarbe 3', $beispiel['werte']['farbe_akzent'] === '#fedcba');
+
+// Ohne Rohwerte (Standard) keine Uebernahme: Vorschau wie bisher.
+$ohneRoh = setup_farben_pruefen($beispielEingabe, 'sport', ['farbe_primaer' => DesignSpeicher::MARKIERUNG_OVERRIDE]);
+pruefe('Vorschau ohne Rohwerte: keine Uebernahme in Vereinsfarbe 1', $ohneRoh['werte']['vereinsfarbe_1'] === '');
+
+// Sekundaer-Uebernahme in der Vorschau (E-37): Vereinsfarbe 2 leer, gespeicherte Sekundaer.
+$sekEingabe = setup_farben_eingabe(['vereinsfarbe_1' => '#112233', 'leer_vereinsfarbe_2' => '1'], $standard);
+$sek = setup_farben_pruefen($sekEingabe, '', ['farbe_sekundaer' => DesignSpeicher::MARKIERUNG_OVERRIDE], ['farbe_sekundaer' => '#654321']);
+pruefe('Vorschau Uebernahme 2: Vereinsfarbe 2 kommt aus gespeicherter Sekundaer', $sek['werte']['vereinsfarbe_2'] === '#654321');
+pruefe('Vorschau Uebernahme 2: Sekundaer folgt Vereinsfarbe 2', $sek['werte']['farbe_sekundaer'] === '#654321');
+$formV2 = setup_farben_pruefen(setup_farben_eingabe(['vereinsfarbe_1' => '#112233', 'vereinsfarbe_2' => '#abcdef'], $standard), '', [], ['farbe_sekundaer' => '#654321']);
+pruefe('Vorschau Uebernahme 2: gesetzte Vereinsfarbe 2 im Formular verhindert die Uebernahme', $formV2['werte']['vereinsfarbe_2'] === '#abcdef');
+
+// Reine Logik E-37 (Sekundaer), Gegenstueck zu E-38 unten.
+pruefe('E-37: Uebernahme in Vereinsfarbe 2 bei leerer Vereinsfarbe 2', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '', 'farbe_sekundaer' => '#AABBCC'], '') === '#aabbcc');
+pruefe('E-37: keine Uebernahme, wenn Vereinsfarbe 2 gespeichert ist', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '#112233', 'farbe_sekundaer' => '#aabbcc'], '') === null);
+pruefe('E-37: keine Uebernahme, wenn Vereinsfarbe 2 im Formular gesetzt ist', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '', 'farbe_sekundaer' => '#aabbcc'], '#123456') === null);
+pruefe('E-37: keine Uebernahme ohne gespeicherte Sekundaer', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '', 'farbe_sekundaer' => ''], '') === null);
+pruefe('E-37: ungueltige Sekundaer wird nicht uebernommen', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '', 'farbe_sekundaer' => 'rot'], '') === null);
+
 // --- Verdrahtung (Quelltext, schwach) ---
 $seite = (string) file_get_contents(__DIR__ . '/../web/admin/setup.php');
 $lib = (string) file_get_contents(__DIR__ . '/../web/admin/setup_lib.php');
@@ -295,12 +324,12 @@ pruefe('Seite: CSRF wird geprueft', str_contains($seite, 'vc_admin_csrf_pruefen(
 pruefe('Seite: Name ueber Kern-Schnittstelle', str_contains($seite, "stammdaten_post_verarbeiten(\$_POST, \$benutzer, 'kern_vereinsdaten_speichern')"));
 pruefe('Seite: Logo ueber Kern-Schnittstelle', str_contains($seite, 'kern_logo_hochladen('));
 pruefe('Seite: Farben ueber Kern-Schnittstelle', str_contains($seite, 'dw_speichern($eingabe, $gesehen, $benutzer)'));
-pruefe('Seite: Vorschau liest Markierungen nur lesend (E-31)', str_contains($seite, 'ladeMarkierungen(DW_VEREIN_ID)') && str_contains($seite, 'setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? \'\', $markierungen)'));
+pruefe('Seite: Vorschau liest Markierungen nur lesend (E-31)', str_contains($seite, 'ladeMarkierungen(DW_VEREIN_ID)') && str_contains($seite, 'setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? \'\', $lesen[\'markierungen\'], $lesen[\'roh\'])'));
 $speicher = (string) file_get_contents(__DIR__ . '/../web/kern/gestaltung/DesignSpeicher.php');
 pruefe('Seite: Vorlage wird beim Speichern in Eingabe und Stand uebernommen (E-38)', str_contains($seite, '$gesehen[DesignWerte::DESIGN_SCHLUESSEL] = $vorlage;') && str_contains($seite, 'setup_farben_eingabe($_POST, $gesehen, $vorlage)'));
 pruefe('Speicher: fehlendes design behaelt den gespeicherten Wert', str_contains($speicher, 'if ($designFehlt) {') && str_contains($speicher, '$designNeu = $dbDesign;'));
-pruefe('E-38: Uebernahme laeuft ueber die reine Funktion', str_contains($speicher, 'self::uebernahmeVereinsfarbe1($dbRoh'));
-pruefe('E-38: Vereinsfarbe 1 ist nicht mehr in der Sekundaer-Zuordnung', !str_contains($speicher, "'vereinsfarbe_1' => 'farbe_primaer'"));
+pruefe('E-38: Uebernahme laeuft ueber die gemeinsame reine Regel', str_contains($speicher, 'self::uebernahme($dbRoh'));
+pruefe('E-37/E-38: beide Uebernahmen in einer Zuordnung', str_contains($speicher, "'vereinsfarbe_1' => 'farbe_primaer', 'vereinsfarbe_2' => 'farbe_sekundaer'"));
 pruefe('E-38: Protokoll-Schleife bleibt bestehen', str_contains($speicher, 'INSERT INTO kern_design_werte_protokoll'));
 // Zeilen mit // zaehlen nicht: die Kopfzeile von setup.php nennt den Aufruf nur als Hinweis.
 $seiteOhneKommentare = (string) preg_replace('#^\s*//.*$#m', '', $seite);
