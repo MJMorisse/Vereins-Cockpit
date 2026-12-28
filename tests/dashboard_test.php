@@ -78,9 +78,10 @@ pruefe('Kacheln Personen, Mannschaften (aktiv), Trainingszeiten (aktiv)',
     && str_contains($index, "'mannschaften' => 'Mannschaften (aktiv)'")
     && str_contains($index, "'trainingszeiten' => 'Trainingszeiten (aktiv)'"));
 pruefe('Zaehlung bei Lesefehler: gerade nicht verfügbar', str_contains($index, 'gerade nicht verfügbar'));
-pruefe('Leerzustand Aenderungen', str_contains($index, 'Noch keine Änderungen protokolliert.'));
+pruefe('Block Letzte Änderungen steht nicht mehr auf der Übersicht', !str_contains($index, 'id="h-aenderungen"') && !str_contains($index, 'Noch keine Änderungen protokolliert.'));
 pruefe('Leerzustand Zaehlung 0', str_contains($index, 'Noch keine Einträge.'));
-pruefe('Hinweis bei Lesefehler je Bereich', str_contains($index, 'Für diese Bereiche können die Änderungen gerade nicht geladen werden'));
+pruefe('Kein Lesefehler-Hinweis zu Änderungen auf der Übersicht', !str_contains($index, 'Für diese Bereiche können die Änderungen gerade nicht geladen werden'));
+pruefe('Menüpunkt Letzte Änderungen vorhanden (protokoll.php, Rechteprüfung)', str_contains($index, '<a href="protokoll.php">Letzte Änderungen</a>') && str_contains($index, "kern_recht_seite_erlaubt('protokoll.php'"));
 
 // 7. Reihenfolge: neueste zuerst. Sortierung nach dem Rohzeitpunkt, vor der Formatierung.
 pruefe('Reihenfolge: absteigend nach Zeitpunkt', str_contains($lib, "strcmp(\$b['zeitpunkt'], \$a['zeitpunkt'])"));
