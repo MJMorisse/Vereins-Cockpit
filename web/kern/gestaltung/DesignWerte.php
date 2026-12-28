@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/kontrast.php';
+require_once __DIR__ . '/templates/Templates.php';
 
 /**
  * Designwerte pro Verein (Konzept, Abschnitt 6).
@@ -135,7 +136,8 @@ final class DesignWerte
      *
      * Zusätzlich liefert 'warnungen' je Farbpaar (Schlüssel "text/hintergrund"), wenn der
      * Kontrast unter KONTRAST_SCHWELLE liegt. Warnungen sind keine Fehler: Der Wert bleibt gültig.
-     * Die Kontrastprüfung läuft auf den um Standardwerte ergänzten Farben.
+     * Die Kontrastprüfung läuft auf den Seitenfarben (E-37): Primär aus Vereinsfarbe 1, Sekundär aus Vereinsfarbe 2
+     * (Fallback 1), sonst Startwert der Vorlage bzw. Standard. Explizit gesetzte Werte gewinnen.
      *
      * @param array<array-key, mixed> $eingabe
      * @param string $design Vorlage ('' = keine Vorlage): bestimmt die geprueften Farbpaare.
@@ -195,7 +197,7 @@ final class DesignWerte
         return [
             'werte' => $werte,
             'fehler' => $fehler,
-            'warnungen' => self::kontrastWarnungen(self::vervollstaendigen($werte), self::kontrastPaare($design)),
+            'warnungen' => self::kontrastWarnungen(self::seitenfarben($werte, $design), self::kontrastPaare($design)),
         ];
     }
 
@@ -208,6 +210,20 @@ final class DesignWerte
     public static function vervollstaendigen(array $werte): array
     {
         return array_merge(self::STANDARD, $werte);
+    }
+
+    /**
+     * Seitenfarben fuer die Kontrastpruefung (E-37, Konzept Abschnitt 6.1): Ableitung wie Templates::basis(),
+     * danach die uebrigen Werte. Explizit gesetzte Werte gewinnen. Ohne Vereinsfarbe 1 gelten Vorlage bzw. Standard.
+     *
+     * @param array<string, string> $werte validierte Werte
+     * @return array<string, string>
+     */
+    private static function seitenfarben(array $werte, string $design): array
+    {
+        $basisDesign = in_array($design, self::DESIGNE, true) ? $design : null;
+
+        return array_merge(Templates::basis($basisDesign, $werte), $werte);
     }
 
     /**
