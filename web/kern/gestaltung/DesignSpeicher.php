@@ -25,12 +25,16 @@ final class DesignSpeicher
 
     /** Zuordnung Schluessel-Muster => Bereich fuer die Auswirkungsanzeige. */
     private const AUSWIRKUNG_BEREICHE = [
+        'vereinsfarbe_' => 'Vereinsfarben',
         'farbe_' => 'Farben',
         'schrift_' => 'Schriften',
         'logo_position' => 'Logo-Ausrichtung',
         'abstand' => 'Abstände',
         'design' => 'Vorlage',
     ];
+
+    /** Schluessel mit Overrides gegen den Startwert des Templates. Primaer, Sekundaer und Akzent sind abgeleitet (E-37), nie Override. */
+    private const OVERRIDE_SCHLUESSEL = ['farbe_text', 'farbe_hintergrund', 'schrift_ueberschrift', 'schrift_fliesstext', 'logo_position', 'abstand'];
 
     public function __construct(private PDO $pdo)
     {
@@ -39,7 +43,7 @@ final class DesignSpeicher
     /** @return list<string> */
     public static function schluessel(): array
     {
-        return array_keys(DesignWerte::STANDARD);
+        return [...DesignWerte::VEREINSFARBEN, 'farbe_text', 'farbe_hintergrund', 'schrift_ueberschrift', 'schrift_fliesstext', 'logo_position', 'abstand'];
     }
 
     /**
@@ -164,6 +168,12 @@ final class DesignSpeicher
                 return self::ergebnis(false, false, [], [self::STAND_MELDUNG]);
             }
         }
+        // Unbekannte Felder abweisen (Primaer, Sekundaer und Akzent werden nicht eingegeben, sondern abgeleitet).
+        foreach (array_keys($eingabe) as $schluessel) {
+            if ($schluessel !== DesignWerte::DESIGN_SCHLUESSEL && !in_array((string) $schluessel, self::schluessel(), true)) {
+                return self::ergebnis(false, false, [], [self::EINGABE_MELDUNG]);
+            }
+        }
 
         $designEingabe = array_key_exists(DesignWerte::DESIGN_SCHLUESSEL, $eingabe)
             ? $eingabe[DesignWerte::DESIGN_SCHLUESSEL]
@@ -238,52 +248,60 @@ final class DesignSpeicher
 
             $geaendert = [];
 
+            // Vereinsfarben: je geaendertem Feld eine Protokollzeile, dann Schreiben.
+            foreach (DesignWerte::VEREINSFARBEN as $schluessel) {
+                $rohWert = $dbRoh[$schluessel] ?? '';
+                if ($db[$schluessel] !== $neu[$schluessel]) {
+                    $protokoll->execute([$vereinId, $schluessel, $rohWert, $neu[$schluessel], $benutzer]);
+                    $geaendert[] = $schluessel;
+                }
+                if ($rohWert !== $neu[$schluessel]) {
+                    $upsert->execute([$vereinId, $schluessel, $neu[$schluessel]]);
+                }
+            }
+
+            // Primaer, Sekundaer und Akzent kommen aus den Vereinsfarben (E-37). Gespeicherte Einzelwerte werden ersetzt,
+            // nicht als Override behalten: je gespeichertem Wert eine Protokollzeile und ein leerer Wert (vc_admin hat kein DELETE).
+            foreach (DesignWerte::ABGELEITET as $schluessel) {
+                $rohWert = $dbRoh[$schluessel] ?? '';
+                if ($rohWert !== '') {
+                    $protokoll->execute([$vereinId, $schluessel, $rohWert, '', $benutzer]);
+                    $upsert->execute([$vereinId, $schluessel, '']);
+                    $geaendert[] = $schluessel;
+                }
+            }
+
+            // Templatewechsel (E-34): design wird geschrieben, Overrides nur fuer die vom Benutzer geaenderten Felder.
+            // Ohne Templatewechsel werden alle Overrides zum Zielzustand abgeglichen.
+            $zielFelder = $designNeu !== $dbDesign
+                ? array_values(array_intersect(self::OVERRIDE_SCHLUESSEL, $vomBenutzer))
+                : self::OVERRIDE_SCHLUESSEL;
+
             if ($designNeu !== $dbDesign) {
-                // Templatewechsel (E-34): geschrieben wird design und die vom Benutzer geaenderten Felder.
-                // Bestehende Overrides bleiben unveraendert, andere Schluessel werden nicht angefasst.
                 $upsert->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $designNeu]);
                 $protokoll->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $dbDesign, $designNeu, $benutzer]);
                 $geaendert[] = DesignWerte::DESIGN_SCHLUESSEL;
+            }
 
-                $stilFelder = array_values(array_intersect(self::schluessel(), $vomBenutzer));
-                $wechselOverrides = Templates::overrides(
-                    $designNeu === '' ? null : $designNeu,
-                    array_intersect_key($neu, array_flip($stilFelder))
-                );
-                foreach ($stilFelder as $schluessel) {
-                    $rohWert = $dbRoh[$schluessel] ?? null;
-                    if ($db[$schluessel] !== $neu[$schluessel]) {
-                        // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
-                        $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
-                        $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
-                        $geaendert[] = $schluessel;
-                    }
-                    if (isset($wechselOverrides[$schluessel])) {
-                        if ($rohWert !== $wechselOverrides[$schluessel]) {
-                            $upsert->execute([$vereinId, $schluessel, $wechselOverrides[$schluessel]]);
-                        }
-                    } elseif ($rohWert !== null && $rohWert !== '') {
-                        // Dieser Wert entspricht jetzt dem Startwert: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
-                        $upsert->execute([$vereinId, $schluessel, '']);
-                    }
+            $overrides = Templates::overrides(
+                $designNeu === '' ? null : $designNeu,
+                array_intersect_key($neu, array_flip($zielFelder))
+            );
+            foreach ($zielFelder as $schluessel) {
+                $rohWert = $dbRoh[$schluessel] ?? null;
+                if ($db[$schluessel] !== $neu[$schluessel]) {
+                    // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
+                    $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
+                    $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
+                    $geaendert[] = $schluessel;
                 }
-            } else {
-                foreach (self::schluessel() as $schluessel) {
-                    $rohWert = $dbRoh[$schluessel] ?? null;
-                    if ($db[$schluessel] !== $neu[$schluessel]) {
-                        // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
-                        $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
-                        $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
-                        $geaendert[] = $schluessel;
+                if (isset($overrides[$schluessel])) {
+                    if ($rohWert !== $overrides[$schluessel]) {
+                        $upsert->execute([$vereinId, $schluessel, $overrides[$schluessel]]);
                     }
-                    if (isset($overrides[$schluessel])) {
-                        if ($rohWert !== $overrides[$schluessel]) {
-                            $upsert->execute([$vereinId, $schluessel, $overrides[$schluessel]]);
-                        }
-                    } elseif ($rohWert !== null && $rohWert !== '') {
-                        // Kein Override mehr: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
-                        $upsert->execute([$vereinId, $schluessel, '']);
-                    }
+                } elseif ($rohWert !== null && $rohWert !== '') {
+                    // Kein Override mehr: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
+                    $upsert->execute([$vereinId, $schluessel, '']);
                 }
             }
 
@@ -309,9 +327,13 @@ final class DesignSpeicher
     {
         $gespeichert = self::altwerteAbbilden(self::rohZeilen($zeilen));
         $design = self::designAus($gespeichert);
-        $overrides = DesignWerte::pruefe(array_intersect_key($gespeichert, DesignWerte::STANDARD))['werte'];
+        $overrides = DesignWerte::pruefe(array_intersect_key($gespeichert, array_flip(self::OVERRIDE_SCHLUESSEL)))['werte'];
+        $vereinsfarben = DesignWerte::pruefe(array_intersect_key($gespeichert, array_flip(DesignWerte::VEREINSFARBEN)))['werte'];
 
-        return Templates::vollstaendig($design === '' ? null : $design, $overrides);
+        $werte = Templates::vollstaendig($design === '' ? null : $design, $overrides);
+
+        // Primaer, Sekundaer und Akzent werden aus den Vereinsfarben abgeleitet (E-37) und gelten vor den Templatewerten.
+        return DesignWerte::vervollstaendigen($werte + $vereinsfarben);
     }
 
     /**
