@@ -114,12 +114,21 @@ final class DesignWerte
         ],
     ];
 
+    /** Vereinsfarben (E-15, E-37): bis zu drei Felder. Leer = nicht gesetzt. Eingegeben werden nur diese drei Felder. */
+    public const VEREINSFARBEN = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
+
+    /** Aus den Vereinsfarben abgeleitet (E-37). Nicht eingegeben, nicht gespeichert, nie als Override. */
+    public const ABGELEITET = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'];
+
     private const FARBSCHLUESSEL = [
         'farbe_primaer',
         'farbe_sekundaer',
         'farbe_akzent',
         'farbe_text',
         'farbe_hintergrund',
+        'vereinsfarbe_1',
+        'vereinsfarbe_2',
+        'vereinsfarbe_3',
     ];
 
     /**
@@ -142,12 +151,17 @@ final class DesignWerte
         foreach ($eingabe as $schluessel => $wert) {
             $name = (string) $schluessel;
 
-            if (!array_key_exists($name, self::STANDARD)) {
+            if (!array_key_exists($name, self::STANDARD) && !in_array($name, self::VEREINSFARBEN, true)) {
                 $fehler[$name] = 'Unbekannter Schlüssel.';
                 continue;
             }
             if (!is_string($wert)) {
                 $fehler[$name] = 'Wert muss Text sein.';
+                continue;
+            }
+
+            if (in_array($name, self::VEREINSFARBEN, true) && $wert === '') {
+                $werte[$name] = '';
                 continue;
             }
 
@@ -174,6 +188,15 @@ final class DesignWerte
             }
         }
 
+        // Vereinsfarbe 2 oder 3 ohne Vereinsfarbe 1 ist ungültig: Die Ableitung (E-37) braucht Vereinsfarbe 1.
+        if (
+            !isset($fehler['vereinsfarbe_1'])
+            && ($werte['vereinsfarbe_1'] ?? '') === ''
+            && (($werte['vereinsfarbe_2'] ?? '') !== '' || ($werte['vereinsfarbe_3'] ?? '') !== '')
+        ) {
+            $fehler['vereinsfarbe_1'] = 'Vereinsfarbe 1 muss gesetzt sein, wenn Vereinsfarbe 2 oder 3 gesetzt ist.';
+        }
+
         return [
             'werte' => $werte,
             'fehler' => $fehler,
@@ -182,14 +205,48 @@ final class DesignWerte
     }
 
     /**
-     * Ergänzt fehlende Schlüssel um die Standardwerte.
+     * Ergänzt fehlende Schlüssel um die Standardwerte und leitet Primär, Sekundär und Akzent aus den Vereinsfarben ab (E-37).
+     * Liefert alle Designwerte plus die drei Vereinsfarben (leer = nicht gesetzt).
      *
      * @param array<string, string> $werte bereits validierte Werte
      * @return array<string, string>
      */
     public static function vervollstaendigen(array $werte): array
     {
-        return array_merge(self::STANDARD, $werte);
+        $voll = array_merge(self::STANDARD, array_intersect_key($werte, self::STANDARD));
+        $vereinsfarben = [];
+        foreach (self::VEREINSFARBEN as $schluessel) {
+            $vereinsfarben[$schluessel] = (string) ($werte[$schluessel] ?? '');
+        }
+
+        return array_merge($voll, self::ableiten($vereinsfarben), $vereinsfarben);
+    }
+
+    /**
+     * Ableitung (E-37): Vereinsfarbe 1 = Primär, Vereinsfarbe 2 = Sekundär, Vereinsfarbe 3 = Akzent.
+     * Fehlt 2 oder 3, übernimmt die Rolle die Vereinsfarbe 1. Ist Vereinsfarbe 1 leer, gelten die Standardwerte.
+     *
+     * @param array<string, string> $vereinsfarben Schlüssel vereinsfarbe_1 bis vereinsfarbe_3 (validiert)
+     * @return array<string, string> farbe_primaer, farbe_sekundaer, farbe_akzent
+     */
+    public static function ableiten(array $vereinsfarben): array
+    {
+        $v1 = strtolower((string) ($vereinsfarben['vereinsfarbe_1'] ?? ''));
+        if ($v1 === '') {
+            return [
+                'farbe_primaer' => self::STANDARD['farbe_primaer'],
+                'farbe_sekundaer' => self::STANDARD['farbe_sekundaer'],
+                'farbe_akzent' => self::STANDARD['farbe_akzent'],
+            ];
+        }
+        $v2 = strtolower((string) ($vereinsfarben['vereinsfarbe_2'] ?? ''));
+        $v3 = strtolower((string) ($vereinsfarben['vereinsfarbe_3'] ?? ''));
+
+        return [
+            'farbe_primaer' => $v1,
+            'farbe_sekundaer' => $v2 !== '' ? $v2 : $v1,
+            'farbe_akzent' => $v3 !== '' ? $v3 : $v1,
+        ];
     }
 
     /**
