@@ -115,7 +115,13 @@ if ($schritt === 'name') {
         if ($gesehen === null) {
             $meldungen[] = SETUP_MELDUNG_FARBEN_STAND_FEHLT;
         } else {
-            $eingabe = setup_farben_eingabe($_POST, $gesehen);
+            // Vorlage (design, E-38): Eingabe und Stand bekommen den gespeicherten Wert, damit Speichern design nicht aendert.
+            // Ohne Lesewert (null) fehlt design; DesignSpeicher behaelt dann den gespeicherten Wert.
+            $vorlage = dw_lesen_vorlage();
+            if ($vorlage !== null) {
+                $gesehen[DesignWerte::DESIGN_SCHLUESSEL] = $vorlage;
+            }
+            $eingabe = setup_farben_eingabe($_POST, $gesehen, $vorlage);
             $werte = $eingabe;
             $stand = $gesehen;
             $aktion = is_string($_POST['aktion'] ?? null) ? $_POST['aktion'] : '';
