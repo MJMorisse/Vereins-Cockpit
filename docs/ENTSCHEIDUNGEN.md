@@ -204,7 +204,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-23 Sekundärfarbe (M3-06)
 - Datum: 25.12.2026
 - Frage: Wie wirkt die Sekundärfarbe auf den öffentlichen Seiten?
-- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Vereinsseite, Schlicht) so: Rahmen und Trennlinien: Sekundärfarbe, Akzente: Akzentfarbe. Akzente sind Leisten, Hinweise und Akzentflächen.
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Vereinsseite, Schlicht; ab 28.12.2026 Klubhaus, vormals Vereinsseite) so: Rahmen und Trennlinien: Sekundärfarbe, Akzente: Akzentfarbe. Akzente sind Leisten, Hinweise und Akzentflächen.
 - Begründung: Die Templates brauchen die Sekundärfarbe für Rahmen und Trennlinien; Akzente nutzen die Akzentfarbe. Die frühere Begründung (keine Regel verwendet die Variable) entfällt. Änderung vom 27.12.2026, Status des Eintrags unverändert.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
@@ -262,7 +262,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-30 Designs: Templates
 - Datum: 27.12.2026
 - Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
-- Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist die heutige Darstellung, wenn kein design gesetzt oder ungültig ist (leer oder ungültig = heutige Darstellung; bestaetigt, Projektinhaber im Chat). „Schlicht“ ist ein wählbares Template mit Serif-Überschriften, kein Rückfall. (Änderung laut Freigabe des Projektinhabers vom 27.12.2026, Punkt 1 „Rückfall und Schrift“, Variante c).
+- Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (ab 28.12.2026: „Klubhaus“; Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist die heutige Darstellung, wenn kein design gesetzt oder ungültig ist (leer oder ungültig = heutige Darstellung; bestaetigt, Projektinhaber im Chat). „Schlicht“ ist ein wählbares Template mit Serif-Überschriften, kein Rückfall. (Änderung laut Freigabe des Projektinhabers vom 27.12.2026, Punkt 1 „Rückfall und Schrift“, Variante c).
 - Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist mit E-14 (Änderung vom 27.12.2026) bestaetigt durch Projektinhaber, 27.12.2026 (Chat).
 - Begründung: Auftrag des Projektinhabers (M4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
@@ -306,6 +306,14 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: Asana 1221848936514073; E-30.
 - Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
 - Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
+
+### E-35 Name des Templates „Vereinsseite“ und Designvorgaben
+- Datum: 28.12.2026
+- Frage: Wie heißt das Template „Vereinsseite“, und was ändert sich an den Designvorgaben?
+- Entscheidung: Das Template heißt ab 28.12.2026 „Klubhaus“. Die Templates heißen damit „Sport“, „Klubhaus“ und „Schlicht“. Designwerte werden vor M5 umgesetzt: Vereinsfarben bis zu drei, Hauptübersicht „Designwerte pflegen“ mit drei Bereichen (Template, Vereinsfarben, Schriften, Logo und Abstand), weitere Werte nur im Detailbereich. Meilenstein M4 gilt erst mit einer verkaufsfähigen Plattform (Aussehen und Technik).
+- Begründung: Der Name „Vereinsseite“ war nicht tragfähig. Der Projektinhaber hat die Namensvorlage des Koordinators übernommen.
+- Quelle: Konzept Abschnitt 9, Eintrag vom 28.12.2026; Pull Request #140.
+- Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat: „konzept ist freigegeben“)
 
 ## Offene Betreiberschritte
 
