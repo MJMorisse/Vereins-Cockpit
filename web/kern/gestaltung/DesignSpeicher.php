@@ -237,8 +237,12 @@ final class DesignSpeicher
             }
 
             // Uebernahme (E-37, E-38): Ist Vereinsfarbe 1 bzw. 2 leer, wird der gespeicherte Wert von farbe_primaer
-            // bzw. farbe_sekundaer uebernommen. Die alte Spalte wird danach geleert; das Protokoll hält beides fest.
-            foreach (self::UEBERNAHMEN as $uebZiel => $uebAlt) {
+            // bzw. farbe_sekundaer uebernommen. Sie laeuft nur, wenn beim Speichern Einzelwerte geaendert werden;
+            // ein reiner Templatewechsel loest sie nicht aus. Protokoll: eine Zeile je Uebernahme auf dem Zielfeld;
+            // das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
+            $geleert = [];
+            $uebernahmen = array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== [] ? self::UEBERNAHMEN : [];
+            foreach ($uebernahmen as $uebZiel => $uebAlt) {
                 if (($dbRoh[$uebZiel] ?? '') !== '' || ($dbRoh[$uebAlt] ?? '') === '') {
                     continue;
                 }
@@ -251,6 +255,7 @@ final class DesignSpeicher
                     : $dbRoh[$uebAlt];
                 if (!in_array($uebAlt, $vomBenutzer, true)) {
                     $neu[$uebAlt] = '';
+                    $geleert[] = $uebAlt;
                 }
                 $vomBenutzer[] = $uebZiel;
                 $vomBenutzer[] = $uebAlt;
@@ -283,10 +288,13 @@ final class DesignSpeicher
                     continue;
                 }
                 if ($db[$schluessel] !== $neu[$schluessel]) {
-                    $rohWert = $dbRoh[$schluessel] ?? null;
-                    // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
-                    $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
-                    $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
+                    // Die geleerte alte Spalte einer Uebernahme steht schon in der Zeile des Zielfelds (E-38).
+                    if (!in_array($schluessel, $geleert, true)) {
+                        $rohWert = $dbRoh[$schluessel] ?? null;
+                        // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
+                        $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
+                        $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
+                    }
                     $geaendert[] = $schluessel;
                 }
                 // Zielwert: Abweichung vom Startwert der Basis, sonst leer (Marker; vc_admin hat kein DELETE).
