@@ -362,6 +362,32 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 </div>
 <?php endif; ?>
 
+<?php if (!$lesefehler && $stufe !== 'pruefen'): ?>
+<?php $uebersichtGespeichert = dw_lesen(); $uebersichtVorlage = dw_lesen_vorlage(); ?>
+<?php if ($uebersichtGespeichert === null || $uebersichtVorlage === null): ?>
+<p role="alert" class="fehler"><?= dwa_h(DW_MELDUNG_LESEN) ?></p>
+<?php else: ?>
+<section aria-labelledby="dw-uebersicht">
+<h2 id="dw-uebersicht">&Uuml;bersicht (gespeicherter Stand)</h2>
+<ul>
+<li><strong>Vorlage:</strong> <?= dwa_h(DWA_VORLAGE_NAMEN[$uebersichtVorlage] ?? DWA_VORLAGE_NAMEN[''])  ?> (<a href="#bereich-vorlage">zur Eingabe</a>)</li>
+<li><strong>Vereinsfarben:</strong>
+ 1: <?= dwa_h(dwa_wert_anzeige('vereinsfarbe_1', (string) $uebersichtGespeichert['vereinsfarbe_1'])) ?>,
+ 2: <?= dwa_h(dwa_wert_anzeige('vereinsfarbe_2', (string) $uebersichtGespeichert['vereinsfarbe_2'])) ?>,
+ 3: <?= dwa_h(dwa_wert_anzeige('vereinsfarbe_3', (string) $uebersichtGespeichert['vereinsfarbe_3'])) ?>
+ (<a href="#bereich-vereinsfarben">zur Eingabe</a>)</li>
+<li><strong>Schriften, Logo und Abstand:</strong>
+ &Uuml;berschrift <?= dwa_h(DWA_AUSWAHL['schrift_ueberschrift'][$uebersichtGespeichert['schrift_ueberschrift']] ?? $uebersichtGespeichert['schrift_ueberschrift']) ?>,
+ Flie&szlig;text <?= dwa_h(DWA_AUSWAHL['schrift_fliesstext'][$uebersichtGespeichert['schrift_fliesstext']] ?? $uebersichtGespeichert['schrift_fliesstext']) ?>,
+ Logo <?= dwa_h(DWA_AUSWAHL['logo_position'][$uebersichtGespeichert['logo_position']] ?? $uebersichtGespeichert['logo_position']) ?>,
+ Abstand <?= dwa_h(DWA_AUSWAHL['abstand'][$uebersichtGespeichert['abstand']] ?? $uebersichtGespeichert['abstand']) ?>
+ (<a href="#bereich-schriften">zur Eingabe</a>)</li>
+</ul>
+<p class="hinweis">Gespeicherte Werte wirken nach dem Speichern auf den &ouml;ffentlichen Seiten. Haupt-, Neben-, Akzent-, Text- und Hintergrundfarbe sind im Detailbereich unten einstellbar.</p>
+</section>
+<?php endif; ?>
+<?php endif; ?>
+
 <?php if ($lesefehler): ?>
 <p role="alert" class="fehler"><?= dwa_h(DW_MELDUNG_LESEN) ?></p>
 <p><a href="designwerte.php">Erneut laden</a></p>
