@@ -9,7 +9,7 @@ declare(strict_types=1);
  * Textfarbe und Hintergrundfarbe (nur hier, E-37). Abgeleitete Werte haben einen Haken "Standard verwenden".
  * Ablauf: "Pruefen" zeigt die geaenderten Felder, die Auswirkung und die betroffenen oeffentlichen Seiten.
  * "Speichern" schreibt erst nach der Bestaetigung (Feld bestaetigt=1). Funktioniert ohne JavaScript.
- * Vorschau (E-16, E-31): nur Darstellung der eingegebenen Werte, ohne Speichern. Kontrast (M3-04, E-17): nicht blockierende Hinweise.
+ * Vorschau (E-16, E-31): Darstellung mit Uebernahmen (E-37, E-38) wie beim Speichern, ohne Speichern. Kontrast (M3-04, E-17): nicht blockierende Hinweise.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
@@ -142,6 +142,37 @@ function dwa_farben_verarbeiten(array $eingabe, string $designGueltig): array
     return $eingabe;
 }
 
+/**
+ * Vorschau nach E-31 (M3-07.3): Uebernahmen (E-37, E-38) mit derselben Funktion und derselben Bedingung wie beim Speichern,
+ * danach die wirksamen Werte wie auf der Live-Seite (Templates). Schreibt nichts.
+ * Die gespeicherten Rohwerte kommen ueber DesignSpeicher::ladeMarkierungen(); fehlen sie, gibt es keine Uebernahme.
+ *
+ * @param array<string, string> $neu validierte, vollstaendige neue Werte
+ * @param array<string, string> $alt Werte beim Oeffnen (vollstaendig)
+ * @return array<string, string>
+ */
+function dwa_vorschau_werte(array $neu, array $alt, string $designGesehen, string $designNeu): array
+{
+    $dbRoh = [];
+    try {
+        $dbRoh = (new DesignSpeicher(dw_verbindung()))->ladeMarkierungen(DW_VEREIN_ID)['roh'];
+    } catch (Throwable $e) {
+        error_log('VC Admin Designwerte Vorschau: Lesefehler (Details nicht protokolliert).');
+    }
+    $vomBenutzer = array_column(DesignSpeicher::aenderungen($alt, $neu), 'schluessel');
+    if ($designNeu !== $designGesehen) {
+        $vomBenutzer[] = DesignWerte::DESIGN_SCHLUESSEL;
+    }
+    $uebernahme = DesignSpeicher::uebernahmenAnwenden($dbRoh, $neu, $vomBenutzer);
+    $designZiel = $designNeu === '' ? null : $designNeu;
+    // Leere Overrides sind Marker fuer "kein Override" (E-34): sie zaehlen nicht, der Startwert bzw. die Ableitung gilt.
+    $overrides = array_filter(
+        Templates::overrides($designZiel, $uebernahme['neu']),
+        static fn (string $wert): bool => $wert !== ''
+    );
+    return Templates::vollstaendig($designZiel, $overrides);
+}
+
 $angemeldet = vc_admin_angemeldet();
 if ($angemeldet === null) {
     vc_admin_weiterleiten('login.php');
@@ -156,6 +187,7 @@ $stufe = 'formular';   // formular | pruefen | gespeichert
 $anzeige = null;      // Werte fuer das Formular (null = aus der Datenbank lesen)
 $stand = null;        // Werte beim Oeffnen (Hidden-Felder)
 $standardAn = [];     // Haken "Standard verwenden" je abgeleiteter Seitenfarbe
+$vorschauWerte = null; // Werte der Vorschau nach E-31 (mit Uebernahmen), null = Formularwerte
 $geaendert = [];
 $pruefListe = [];
 $auswirkung = [];
@@ -228,6 +260,7 @@ if ($methode === 'POST') {
                         }
                     }
                     $auswirkung = DesignSpeicher::auswirkungen($geaendert);
+                    $vorschauWerte = dwa_vorschau_werte($neu, $alt, $designGesehen, $designEingabe);
                     $stufe = 'pruefen';
                 }
             } else {
@@ -437,7 +470,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 <section aria-labelledby="dw-vorschau">
 <h2 id="dw-vorschau">Vorschau</h2>
 <p class="hinweis">Die Vorschau zeigt die eingegebenen Werte. Es wird nichts gespeichert.</p>
-<?php try { echo vc_designvorschau_html($anzeige, 'Beispielverein', $anzeigeDesign === '' ? null : $anzeigeDesign); } catch (InvalidArgumentException $ausnahme) { ?>
+<?php try { echo vc_designvorschau_html($vorschauWerte ?? $anzeige, 'Beispielverein', $anzeigeDesign === '' ? null : $anzeigeDesign); } catch (InvalidArgumentException $ausnahme) { ?>
 <p role="status">Die Vorschau ist erst verf&uuml;gbar, wenn alle Eingaben g&uuml;ltig sind.</p>
 <?php } ?>
 </section>
