@@ -173,6 +173,13 @@ pruefe('Farben-Formular: ohne Vorschau kein Vorschau-Abschnitt', !str_contains($
 $html = setup_farben_html($standard, $standard, 'T', [], '<p>VORSCHAUTEST</p>');
 pruefe('Farben-Formular: Vorschau erscheint vor dem Formular', str_contains($html, 'VORSCHAUTEST') && strpos($html, 'VORSCHAUTEST') < strpos($html, '<form'));
 
+// --- Vorschau: nur gesetzte Werte, Overrides bleiben (E-36, Korrektur PR #144) ---
+$mitOverride = setup_farben_pruefen(['vereinsfarbe_1' => '#112233', 'farbe_akzent' => '#ff00ff'], 'sport');
+pruefe('Vorschau: gesetzter Akzent-Override bleibt unberuehrt', $mitOverride['werte']['farbe_akzent'] === '#ff00ff');
+$ohneAkzent = setup_farben_pruefen(['vereinsfarbe_1' => '#112233'], 'sport');
+pruefe('Vorschau: nicht gesetzter Akzent wird aus der Vorlage abgeleitet', $ohneAkzent['werte']['farbe_akzent'] === Templates::basis('sport', ['vereinsfarbe_1' => '#112233'])['farbe_akzent']);
+pruefe('Vorschau: nicht gesetzte Primaerfarbe wird aus Vereinsfarbe 1 abgeleitet', $ohneAkzent['werte']['farbe_primaer'] === '#112233');
+
 // --- Vorschau ---
 $vorschau = setup_vorschau_html($standard, '<Verein>');
 pruefe('Vorschau: Name wird escaped', str_contains($vorschau, '&lt;Verein&gt;') && !str_contains($vorschau, '<Verein>'));
