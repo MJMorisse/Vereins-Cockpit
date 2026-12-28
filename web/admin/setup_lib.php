@@ -215,8 +215,12 @@ function setup_farben_pruefen(array $eingabe, string $design = ''): array
     // Seitenfarben aus den Vereinsfarben (E-37), wie beim Speichern. Vorlage ('' = keine) bestimmt die Startwerte.
     $werte = DesignWerte::vervollstaendigen($pruefung['werte']);
     $abgeleitet = Templates::basis($design === '' ? null : $design, $werte);
+    // Nur Seitenfarben, die nicht in der Eingabe stehen, kommen aus der Ableitung. Gesetzte Werte und gespeicherte
+    // Overrides (z. B. Akzent, E-36) bleiben unberuehrt.
     foreach (['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'] as $schluessel) {
-        $werte[$schluessel] = $abgeleitet[$schluessel];
+        if (!array_key_exists($schluessel, $pruefung['werte'])) {
+            $werte[$schluessel] = $abgeleitet[$schluessel];
+        }
     }
     return [
         'werte' => $werte,
