@@ -336,10 +336,12 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-38 Uebernahme gespeicherter Farben in die Vereinsfarben
 - Datum: 28.12.2026
 - Frage: Was geschieht mit bereits gespeicherten Werten farbe_primaer und farbe_sekundaer, wenn die Vereinsfarben eingefuehrt werden?
-- Entscheidung: Ist vereinsfarbe_1 leer, wird der gespeicherte Wert von farbe_primaer nach vereinsfarbe_1 uebernommen. Entsprechend wird farbe_sekundaer nach vereinsfarbe_2 uebernommen, wenn vereinsfarbe_2 leer ist. Die alte Spalte wird danach geleert. Je Uebernahme entsteht eine Protokollzeile. Die Uebernahme laeuft beim Speichern mit Aenderung, nicht beim Lesen. Eine leere Vereinsfarbe gilt als nicht gesetzt, nicht als #000000.
+- Entscheidung: Ist vereinsfarbe_1 leer, wird der gespeicherte Wert von farbe_primaer nach vereinsfarbe_1 uebernommen. Entsprechend wird farbe_sekundaer nach vereinsfarbe_2 uebernommen, wenn vereinsfarbe_2 leer ist. Die alte Spalte wird danach geleert. Eine leere Vereinsfarbe gilt als nicht gesetzt, nicht als #000000. Die Uebernahme laeuft beim Speichern mit Aenderung von Einzelwerten, nicht beim Lesen und nicht bei einem reinen Templatewechsel.
+- Protokoll: Je Uebernahme entsteht eine Protokollzeile auf dem Zielfeld (vereinsfarbe_1 bzw. vereinsfarbe_2), mit altem Wert leer und neuem Wert. Das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
+- Text-Ausnahme (Korrektur Runde 1, Entscheidung des Projektinhabers, 28.12.2026): Text ist Startwert der Vorlage und nicht Teil der Ableitung nach E-37. Sport: #000000 (Kontrast 4,59:1 zu #1576d6). Klubhaus und Schlicht: #1A1A1A, weil die Kontrastpruefung fuer sie keinen Verstoss meldet. Der Text-Standard #1A1A1A nach E-37 gilt weiter fuer den Designwerte-Standard ohne Vorlage.
 - Begruendung: Nach E-37 sind die Vereinsfarben die Quelle der Seitenfarben. Bereits gespeicherte Werte sollen dabei nicht verloren gehen.
 - Quelle: Asana 1221874753574692 (M3-07.1), Notiz mit Entscheidungen; E-37.
-- Umsetzung: web/kern/gestaltung/DesignSpeicher.php, web/kern/gestaltung/DesignWerte.php, web/kern/gestaltung/templates/Templates.php. Tests: tests/vereinsfarben_test.php, tests/db/designwerte_db_test.php (Fall 11). Die Tests laufen in der CI; lokal nicht ausgefuehrt.
+- Umsetzung: web/kern/gestaltung/DesignSpeicher.php, web/kern/gestaltung/DesignWerte.php, web/kern/gestaltung/templates/Templates.php. Tests: tests/vereinsfarben_test.php, tests/db/designwerte_db_test.php (Fall 10 und 11), tests/kontrast_test.php (Fall 18). Die Tests laufen in der CI; lokal nicht ausgefuehrt.
 - Status: offen zur Bestaetigung durch den Projektinhaber.
 
 
