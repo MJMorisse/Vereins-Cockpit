@@ -102,6 +102,7 @@ select:focus {
   font-size: 1.25rem;
   font-weight: bold;
   color: var(--farbe-akzent);
+  overflow-wrap: normal;
 }
 
 .menue {
