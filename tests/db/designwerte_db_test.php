@@ -278,10 +278,76 @@ try {
         $zeilen = dwdb_zeilen($pdo, $v);
         dwdb_pruefe(($zeilen['vereinsfarbe_1'] ?? null) === '#123456', 'Vereinsfarbe 1 wurde nicht uebernommen.');
         dwdb_pruefe(($zeilen['farbe_primaer'] ?? '') === '', 'Die alte Spalte farbe_primaer wurde nicht geleert.');
+        $anzahl = array_count_values(array_column(dwdb_protokoll($pdo, $v), 'schluessel'));
+        dwdb_pruefe(($anzahl['vereinsfarbe_1'] ?? 0) === 1 && ($anzahl['farbe_primaer'] ?? 0) === 1, 'Protokoll: je eine Zeile fuer die Uebernahme (vereinsfarbe_1) und fuer den Ausgangszustand (farbe_primaer) erwartet.');
         $lade = $speicher->lade($v);
         dwdb_pruefe($lade['farbe_primaer'] === '#123456', 'Die Hauptfarbe folgt nicht der Vereinsfarbe 1.');
         dwdb_pruefe($lade['farbe_sekundaer'] === '#123456', 'Fehlende Vereinsfarbe 2 uebernimmt nicht Vereinsfarbe 1.');
         dwdb_pruefe($lade['farbe_akzent'] === '#654321', 'Der geaenderte Akzent wurde nicht gespeichert.');
+    }) && $alleOk;
+
+    // 12. Uebernahme Vereinsfarbe 2 (E-37): gespeicherte farbe_sekundaer wird Vereinsfarbe 2, wenn diese leer ist; alte Spalte wird geleert, eine Protokollzeile.
+    $ergebnisse[] = dwdb_fall('Uebernahme schreibt Vereinsfarbe 2 aus farbe_sekundaer und leert die Spalte', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
+        $v = dwdb_neue_id($eigeneIds);
+        $start = $standard;
+        $start['farbe_sekundaer'] = '#654321';
+        $e = $speicher->speichere($v, $start, $standard, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Ausgangszustand konnte nicht gespeichert werden.');
+        $gesehen = $speicher->lade($v);
+        $eingabe = $gesehen;
+        $eingabe['farbe_akzent'] = '#112233';
+        $e = $speicher->speichere($v, $eingabe, $gesehen, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Speichern mit Uebernahme ist nicht erfolgreich.');
+        $zeilen = dwdb_zeilen($pdo, $v);
+        dwdb_pruefe(($zeilen['vereinsfarbe_2'] ?? null) === '#654321', 'Vereinsfarbe 2 wurde nicht uebernommen.');
+        dwdb_pruefe(($zeilen['farbe_sekundaer'] ?? '') === '', 'Die alte Spalte farbe_sekundaer wurde nicht geleert.');
+        $anzahl = array_count_values(array_column(dwdb_protokoll($pdo, $v), 'schluessel'));
+        dwdb_pruefe(($anzahl['vereinsfarbe_2'] ?? 0) === 1, 'Die Uebernahme hat nicht genau eine Protokollzeile fuer vereinsfarbe_2.');
+        dwdb_pruefe(($anzahl['farbe_sekundaer'] ?? 0) === 1, 'Das Leeren von farbe_sekundaer wurde zusaetzlich protokolliert (erwartet: nur der Ausgangszustand).');
+        $lade = $speicher->lade($v);
+        dwdb_pruefe($lade['farbe_sekundaer'] === '#654321', 'Die Sekundaerfarbe folgt nicht der Vereinsfarbe 2.');
+        dwdb_pruefe($lade['farbe_akzent'] === '#112233', 'Der geaenderte Akzent wurde nicht gespeichert.');
+    }) && $alleOk;
+
+    // 13. Gesetzte Vereinsfarbe 2 im Formular: keine Uebernahme, farbe_sekundaer bleibt unveraendert.
+    $ergebnisse[] = dwdb_fall('Gesetzte Vereinsfarbe 2 im Formular verhindert die Uebernahme', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
+        $v = dwdb_neue_id($eigeneIds);
+        $start = $standard;
+        $start['farbe_sekundaer'] = '#654321';
+        $e = $speicher->speichere($v, $start, $standard, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Ausgangszustand konnte nicht gespeichert werden.');
+        $gesehen = $speicher->lade($v);
+        $eingabe = $gesehen;
+        $eingabe['vereinsfarbe_2'] = '#abcdef';
+        $eingabe['farbe_akzent'] = '#112233';
+        $e = $speicher->speichere($v, $eingabe, $gesehen, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Speichern mit gesetzter Vereinsfarbe 2 ist nicht erfolgreich.');
+        $zeilen = dwdb_zeilen($pdo, $v);
+        dwdb_pruefe(($zeilen['vereinsfarbe_2'] ?? null) === '#abcdef', 'Die Formularangabe Vereinsfarbe 2 wurde nicht gespeichert.');
+        dwdb_pruefe(($zeilen['farbe_sekundaer'] ?? '') === '#654321', 'farbe_sekundaer wurde trotz gesetzter Vereinsfarbe 2 geleert oder geaendert.');
+        $anzahl = array_count_values(array_column(dwdb_protokoll($pdo, $v), 'schluessel'));
+        dwdb_pruefe(($anzahl['farbe_sekundaer'] ?? 0) === 1, 'Es wurde eine Protokollzeile fuer farbe_sekundaer geschrieben.');
+        dwdb_pruefe(($anzahl['vereinsfarbe_2'] ?? 0) === 1, 'Protokoll fuer vereinsfarbe_2 fehlt oder ist doppelt.');
+    }) && $alleOk;
+
+    // 14. Gespeicherte Vereinsfarbe 2: keine Uebernahme, farbe_sekundaer bleibt unveraendert.
+    $ergebnisse[] = dwdb_fall('Gespeicherte Vereinsfarbe 2 verhindert die Uebernahme', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
+        $v = dwdb_neue_id($eigeneIds);
+        $start = $standard;
+        $start['vereinsfarbe_2'] = '#111111';
+        $start['farbe_sekundaer'] = '#654321';
+        $e = $speicher->speichere($v, $start, $standard, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Ausgangszustand konnte nicht gespeichert werden.');
+        $gesehen = $speicher->lade($v);
+        $eingabe = $gesehen;
+        $eingabe['farbe_akzent'] = '#112233';
+        $e = $speicher->speichere($v, $eingabe, $gesehen, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Speichern bei gespeicherter Vereinsfarbe 2 ist nicht erfolgreich.');
+        $zeilen = dwdb_zeilen($pdo, $v);
+        dwdb_pruefe(($zeilen['vereinsfarbe_2'] ?? null) === '#111111', 'Die gespeicherte Vereinsfarbe 2 wurde ueberschrieben.');
+        dwdb_pruefe(($zeilen['farbe_sekundaer'] ?? '') === '#654321', 'farbe_sekundaer wurde trotz gespeicherter Vereinsfarbe 2 geleert.');
+        $anzahl = array_count_values(array_column(dwdb_protokoll($pdo, $v), 'schluessel'));
+        dwdb_pruefe(($anzahl['farbe_sekundaer'] ?? 0) === 1, 'Es wurde eine Protokollzeile fuer farbe_sekundaer geschrieben.');
     }) && $alleOk;
 
 } catch (Throwable $e) {
