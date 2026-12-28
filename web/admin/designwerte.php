@@ -8,6 +8,7 @@ declare(strict_types=1);
  * "Speichern" schreibt erst nach der Bestaetigung (Feld bestaetigt=1). Funktioniert ohne JavaScript.
  * Vorlage (Feld design): keine Vorlage, Sport, Vereinsseite oder Schlicht (E-30, E-34).
  * Vorschau (M3-03, E-31): nur Darstellung der eingegebenen Werte, ohne Speichern. Kontrast (M3-04): nicht blockierende Hinweise, Regel E-17.
+ * Leere Vereinsfarben sind nicht gesetzt (E-38): Sie bleiben leer, die Vorschau zeigt den Fallback.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
@@ -45,20 +46,23 @@ const DWA_BEZEICHNUNG = [
 const DWA_FARBEN = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
 const DWA_TEXTFARBEN = ['farbe_text', 'farbe_hintergrund'];
 
+/* Platzhalter des Farbwaehlers fuer leere (nicht gesetzte) Felder. Er wird nie als Farbwert gespeichert (E-38). */
+const DWA_PLATZHALTER = '#ffffff';
+
 /* Farbwert fuer den Farbwaehler: gueltiges #RRGGBB, sonst Weiss (Platzhalter fuer leere Vereinsfarben). */
 function dwa_farbwert(string $wert): string
 {
-    return preg_match('/^#[0-9a-fA-F]{6}$/', $wert) === 1 ? strtolower($wert) : '#ffffff';
+    return preg_match('/^#[0-9a-fA-F]{6}$/', $wert) === 1 ? strtolower($wert) : DWA_PLATZHALTER;
 }
 
-/* Abgeleiteter Standard der Akzentfarbe (E-37): Vereinsfarbe 3, sonst Vereinsfarbe 1, sonst Standardfarbe. */
-function dwa_akzent_standard(array $werte): string
+/* Abgeleiteter Standard der Akzentfarbe (E-37, E-38): Vereinsfarbe 3, sonst Vereinsfarbe 1, sonst Startwert der Vorlage. */
+function dwa_akzent_standard(array $werte, string $design): string
 {
     return DesignWerte::ableiten([
         'vereinsfarbe_1' => (string) ($werte['vereinsfarbe_1'] ?? ''),
         'vereinsfarbe_2' => (string) ($werte['vereinsfarbe_2'] ?? ''),
         'vereinsfarbe_3' => (string) ($werte['vereinsfarbe_3'] ?? ''),
-    ])['farbe_akzent'];
+    ], DesignWerte::startwerteFuer($design))['farbe_akzent'];
 }
 
 /* Anzeige eines Farbwerts; leer = nicht gesetzt. */
@@ -68,12 +72,12 @@ function dwa_farbtext(string $wert): string
 }
 
 /* Abgeleitete Rollen (E-37) als Hinweis unter den Vereinsfarben. Nur bei gueltigen Eingaben. */
-function dwa_abgeleitet_html(array $werte): string
+function dwa_abgeleitet_html(array $werte, string $design): string
 {
-    if (DesignWerte::pruefe($werte)['fehler'] !== []) {
+    if (DesignWerte::pruefe($werte, $design)['fehler'] !== []) {
         return '';
     }
-    $voll = DesignWerte::vervollstaendigen($werte);
+    $voll = DesignWerte::vervollstaendigen($werte, $design);
     return '<p class="hinweis">Daraus abgeleitet:</p><ul class="hinweis">'
         . '<li>Hauptfarbe: ' . dwa_h($voll['farbe_primaer']) . '</li>'
         . '<li>Nebenfarbe: ' . dwa_h($voll['farbe_sekundaer']) . '</li>'
@@ -95,7 +99,7 @@ function dwa_kontrast_html(array $werte, string $design): string
     if ($pruefung['fehler'] !== []) {
         return '<p class="hinweis">Der Kontrast wird angezeigt, sobald alle Farben g&uuml;ltig sind.</p>';
     }
-    $voll = DesignWerte::vervollstaendigen($pruefung['werte']);
+    $voll = DesignWerte::vervollstaendigen($pruefung['werte'], $design);
     $html = '<ul class="kontrast">';
     foreach (DesignWerte::kontrastPaare($design) as [$text, $hintergrund]) {
         $bezeichnung = DWA_BEZEICHNUNG[$text] . ' auf ' . DWA_BEZEICHNUNG[$hintergrund];
@@ -155,6 +159,13 @@ if ($methode === 'POST') {
             $eingabe[$s] = '';
         }
     }
+    // Leer bleibt leer (E-38): Ein Vereinsfarben-Feld, das vorher nicht gesetzt war und unveraendert auf dem
+    // Platzhalter steht, bleibt nicht gesetzt. Der Platzhalter wird nie als Farbe gespeichert.
+    foreach (DesignWerte::VEREINSFARBEN as $s) {
+        if (dwa_post('gesehen_' . $s) === '' && strtolower($eingabe[$s]) === DWA_PLATZHALTER) {
+            $eingabe[$s] = '';
+        }
+    }
     $vorlageSchluessel = DesignWerte::DESIGN_SCHLUESSEL;
     $designGesehen = dwa_post('gesehen_' . $vorlageSchluessel);
     $designEingabe = array_key_exists('wert_' . $vorlageSchluessel, $_POST)
@@ -184,8 +195,9 @@ if ($methode === 'POST') {
         } elseif ($gesehenPruefung['fehler'] !== [] || DesignWerte::pruefeDesign($designGesehen) !== null) {
             $meldungen[] = DesignSpeicher::STAND_MELDUNG;
         } else {
-            $neu = DesignWerte::vervollstaendigen($pruefung['werte']);
-            $alt = DesignWerte::vervollstaendigen($gesehenPruefung['werte']);
+            // Startwerte der gewaehlten Vorlage (E-38); der gesehene Stand nutzt die Vorlage beim Oeffnen.
+            $neu = DesignWerte::vervollstaendigen($pruefung['werte'], $designGueltig);
+            $alt = DesignWerte::vervollstaendigen($gesehenPruefung['werte'], $designGesehen);
             $geaendert = array_column(DesignSpeicher::aenderungen($alt, $neu), 'schluessel');
             if ($designEingabe !== $designGesehen) {
                 array_unshift($geaendert, $vorlageSchluessel);
@@ -361,7 +373,7 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 </fieldset>
 <fieldset>
 <legend>Vereinsfarben</legend>
-<p class="hinweis">Bis zu drei Vereinsfarben. Vereinsfarbe 1 ist die Hauptfarbe. Fehlt Vereinsfarbe 2 oder 3, übernimmt die Vereinsfarbe 1 die Rolle. Ist Vereinsfarbe 1 nicht gesetzt, gelten die Standardfarben.</p>
+<p class="hinweis">Bis zu drei Vereinsfarben. Vereinsfarbe 1 ist die Hauptfarbe. Fehlt Vereinsfarbe 2 oder 3, übernimmt die Vereinsfarbe 1 die Rolle. Ist Vereinsfarbe 1 nicht gesetzt, gelten die Startfarben der gewählten Vorlage.</p>
 <?php foreach (DWA_FARBEN as $s): ?>
 <p>
 <label for="wert_<?= dwa_h($s) ?>"><?= dwa_h(DWA_BEZEICHNUNG[$s]) ?></label><br>
@@ -370,7 +382,7 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
 </p>
 <?php endforeach; ?>
-<?= dwa_abgeleitet_html($anzeige) ?>
+<?= dwa_abgeleitet_html($anzeige, $anzeigeDesign) ?>
 </fieldset>
 <fieldset>
 <legend>Schriften, Logo und Abstand</legend>
@@ -401,8 +413,8 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 </fieldset>
 <fieldset>
 <legend>Akzent</legend>
-<?php $akzentStandard = dwa_akzent_standard($anzeige); ?>
-<p class="hinweis">Die Akzentfarbe ist ein eigener Wert. Ohne Eingabe gilt der abgeleitete Standard: Vereinsfarbe 3, sonst Vereinsfarbe 1, sonst Standardfarbe.</p>
+<?php $akzentStandard = dwa_akzent_standard($anzeige, $anzeigeDesign); ?>
+<p class="hinweis">Die Akzentfarbe ist ein eigener Wert. Ohne Eingabe gilt der abgeleitete Standard: Vereinsfarbe 3, sonst Vereinsfarbe 1, sonst Startfarbe der Vorlage.</p>
 <p>
 <label for="wert_farbe_akzent">Akzentfarbe</label><br>
 <input type="color" id="wert_farbe_akzent" name="wert_farbe_akzent" value="<?= dwa_h(dwa_farbwert($anzeige['farbe_akzent'] !== '' ? $anzeige['farbe_akzent'] : $akzentStandard)) ?>">
