@@ -338,11 +338,12 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Frage: Was geschieht mit bereits gespeicherten Werten farbe_primaer und farbe_sekundaer, wenn die Vereinsfarben eingefuehrt werden?
 - Entscheidung: Ist vereinsfarbe_1 leer, wird der gespeicherte Wert von farbe_primaer nach vereinsfarbe_1 uebernommen. Entsprechend wird farbe_sekundaer nach vereinsfarbe_2 uebernommen, wenn vereinsfarbe_2 leer ist. Die alte Spalte wird danach geleert. Eine leere Vereinsfarbe gilt als nicht gesetzt, nicht als #000000. Die Uebernahme laeuft beim Speichern mit Aenderung von Einzelwerten, nicht beim Lesen und nicht bei einem reinen Templatewechsel.
 - Protokoll: Je Uebernahme entsteht eine Protokollzeile auf dem Zielfeld (vereinsfarbe_1 bzw. vereinsfarbe_2), mit altem Wert leer und neuem Wert. Das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
-- Text-Ausnahme (Korrektur Runde 1, Entscheidung des Projektinhabers, 28.12.2026): Text ist Startwert der Vorlage und nicht Teil der Ableitung nach E-37. Sport: #000000 (Kontrast 4,59:1 zu #1576d6). Klubhaus und Schlicht: #1A1A1A, weil die Kontrastpruefung fuer sie keinen Verstoss meldet. Der Text-Standard #1A1A1A nach E-37 gilt weiter fuer den Designwerte-Standard ohne Vorlage.
+- Text-Ausnahme (Korrektur Runde 2, Entscheidung des Projektinhabers): Text ist Startwert der Vorlage und nicht Teil der Ableitung nach E-37. Sport und Klubhaus: #000000 (Kontrast 4,59:1 zu der Hauptfarbe #1576d6). Schlicht bleibt bei #1A1A1A; dazu ist eine Entscheidung des Projektinhabers offen (siehe PR #142). Der Text-Standard #1A1A1A nach E-37 gilt weiter fuer den Designwerte-Standard ohne Vorlage.
+- Aenderung von E-37 (Korrektur Runde 2): E-38 ersetzt in E-37 ausdruecklich den Satz "die heutigen Standardwerte aus dem Code" durch "der vollstaendige Startwert der Vorlage (Sport, Klubhaus, Schlicht)". Ist Vereinsfarbe 1 leer, uebernehmen Sport, Klubhaus und Schlicht damit den vollstaendigen Startwert der Vorlage. Ohne Vorlage (kein design gesetzt) gelten weiterhin die heutigen Standardwerte aus dem Code. E-37 bleibt sonst unveraendert.
 - Begruendung: Nach E-37 sind die Vereinsfarben die Quelle der Seitenfarben. Bereits gespeicherte Werte sollen dabei nicht verloren gehen.
 - Quelle: Asana 1221874753574692 (M3-07.1), Notiz mit Entscheidungen; E-37.
 - Umsetzung: web/kern/gestaltung/DesignSpeicher.php, web/kern/gestaltung/DesignWerte.php, web/kern/gestaltung/templates/Templates.php. Tests: tests/vereinsfarben_test.php, tests/db/designwerte_db_test.php (Fall 10 und 11), tests/kontrast_test.php (Fall 18). Die Tests laufen in der CI; lokal nicht ausgefuehrt.
-- Status: offen zur Bestaetigung durch den Projektinhaber.
+- Status: bestaetigt durch Projektinhaber (Korrektur Runde 2, Chat).
 
 
 ## Offene Betreiberschritte
