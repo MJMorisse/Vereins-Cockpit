@@ -156,17 +156,17 @@ if ($schritt === 'name') {
                 }
             } else {
                 // Vorschau: nur Pruefung und Anzeige, kein Speichern. Wirksamer Wert wie auf der Live-Seite (E-31):
-                // Markierungen (override oder abgeleitet) nur lesend aus der Datenbank.
-                $markierungen = null;
+                // Markierungen (override oder abgeleitet) und Rohwerte (fuer die Uebernahmen E-37, E-38) nur lesend aus der Datenbank.
+                $lesen = null;
                 try {
-                    $markierungen = (new DesignSpeicher(dw_verbindung()))->ladeMarkierungen(DW_VEREIN_ID);
+                    $lesen = (new DesignSpeicher(dw_verbindung()))->ladeMarkierungen(DW_VEREIN_ID);
                 } catch (Throwable $e) {
                     error_log('VC Admin Setup Vorschau: Lesefehler (Details nicht protokolliert).');
                 }
-                if ($markierungen === null) {
+                if ($lesen === null) {
                     $meldungen[] = SETUP_MELDUNG_VORSCHAU_LESEN;
                 } else {
-                    $pruefung = setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? '', $markierungen);
+                    $pruefung = setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? '', $lesen['markierungen'], $lesen['roh']);
                     if ($pruefung['fehler'] !== []) {
                         $meldungen = array_merge($meldungen, $pruefung['fehler']);
                     } else {
