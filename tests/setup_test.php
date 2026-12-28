@@ -97,14 +97,20 @@ pruefe('Logo-Regel: GIF abgelehnt', kern_logo_pruefen('logo.gif', strlen($png), 
 pruefe('Logo-Regel: leere Datei abgelehnt', kern_logo_pruefen('logo.png', 0, '')['ok'] === false);
 
 // --- Farben: Eingabe, Stand, Pruefung ---
-pruefe('Farben: fuenf Farbfelder', count(SETUP_FARBFELDER) === 5);
+pruefe('Farben: drei Vereinsfarben (E-37, E-38)', SETUP_FARBFELDER === ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3']);
 pruefe('Farben: Farbfelder sind Designwerte', array_diff(SETUP_FARBFELDER, array_keys($standard)) === []);
 
-$eingabe = setup_farben_eingabe(['farbe_primaer' => '#123456', 'schrift_ueberschrift' => 'evil'], $standard);
-pruefe('Farben-Eingabe: Farbe aus dem Formular', $eingabe['farbe_primaer'] === '#123456');
+$eingabe = setup_farben_eingabe(['vereinsfarbe_1' => '#123456', 'vereinsfarbe_2' => '#abcdef', 'vereinsfarbe_3' => '#fedcba', 'schrift_ueberschrift' => 'evil'], $standard);
+pruefe('Farben-Eingabe: Fall 1, drei Vereinsfarben aus dem Formular', $eingabe['vereinsfarbe_1'] === '#123456' && $eingabe['vereinsfarbe_2'] === '#abcdef' && $eingabe['vereinsfarbe_3'] === '#fedcba');
 pruefe('Farben-Eingabe: Nicht-Farbe kommt aus dem Stand', $eingabe['schrift_ueberschrift'] === (string) $standard['schrift_ueberschrift']);
+pruefe('Farben-Eingabe: Seitenfarben kommen aus dem Stand', $eingabe['farbe_primaer'] === (string) $standard['farbe_primaer']);
 pruefe('Farben-Eingabe: alle Schluessel vorhanden', count($eingabe) === $anzahlStandard);
-pruefe('Farben-Eingabe: Nicht-Text ergibt leeren Wert', setup_farben_eingabe(['farbe_primaer' => ['x']], $standard)['farbe_primaer'] === '');
+$mitStand = $standard;
+$mitStand['vereinsfarbe_1'] = '#abcdef';
+pruefe('Farben-Eingabe: Nicht-Text ergibt den Stand', setup_farben_eingabe(['vereinsfarbe_1' => ['x']], $mitStand)['vereinsfarbe_1'] === '#abcdef');
+$leer = setup_farben_eingabe(['vereinsfarbe_1' => '#000000', 'leer_vereinsfarbe_1' => '1'], $mitStand);
+pruefe('Farben-Eingabe: Fall 2, leere Farbe 1 wird nicht als #000000 gespeichert', $leer['vereinsfarbe_1'] === '');
+pruefe('Farben-Eingabe: Fall 2, angekreuzte Farbe 2 bleibt leer', setup_farben_eingabe(['leer_vereinsfarbe_2' => '1', 'vereinsfarbe_2' => '#000000'], $mitStand)['vereinsfarbe_2'] === '');
 
 $postStand = [];
 foreach (array_keys($standard) as $schluessel) {
@@ -122,20 +128,32 @@ $lang = $postStand;
 $lang['stand_' . array_key_first($standard)] = str_repeat('a', 65);
 pruefe('Farben-Stand: zu langer Wert ergibt null', setup_farben_stand_aus_post($lang) === null);
 
-$pruefung = setup_farben_pruefen(setup_farben_eingabe(['farbe_primaer' => '#1A2B3C'], $standard));
+$pruefung = setup_farben_pruefen(setup_farben_eingabe(['vereinsfarbe_1' => '#1A2B3C'], $standard));
 pruefe('Farben-Pruefung: gueltige Farbe ohne Fehler', $pruefung['fehler'] === [] && $pruefung['werte'] !== null);
-pruefe('Farben-Pruefung: Farbe wird kleingeschrieben', $pruefung['werte']['farbe_primaer'] === '#1a2b3c');
+pruefe('Farben-Pruefung: Vereinsfarbe 1 wird kleingeschrieben gespeichert', $pruefung['werte']['vereinsfarbe_1'] === '#1a2b3c');
+pruefe('Farben-Pruefung: Vereinsfarbe 1 wird Primaerfarbe (E-37)', $pruefung['werte']['farbe_primaer'] === '#1a2b3c');
 
-$pruefung = setup_farben_pruefen(setup_farben_eingabe(['farbe_primaer' => 'rot'], $standard));
+$pruefung = setup_farben_pruefen(setup_farben_eingabe(['vereinsfarbe_1' => 'rot'], $standard));
 pruefe('Farben-Pruefung: ungueltige Farbe blockiert', $pruefung['werte'] === null && $pruefung['fehler'] !== []);
-pruefe('Farben-Pruefung: Fehler nennt den Schluessel', str_contains(implode(' ', $pruefung['fehler']), 'farbe_primaer'));
+pruefe('Farben-Pruefung: Fehler nennt den Schluessel', str_contains(implode(' ', $pruefung['fehler']), 'vereinsfarbe_1'));
 
-$pruefung = setup_farben_pruefen(setup_farben_eingabe(['farbe_text' => '#ffffff', 'farbe_hintergrund' => '#ffffff'], $standard));
+$pruefung = setup_farben_pruefen(array_merge($standard, ['farbe_text' => '#ffffff', 'farbe_hintergrund' => '#ffffff']));
 pruefe('Farben-Pruefung: schwacher Kontrast ist Warnung, kein Fehler', $pruefung['fehler'] === [] && $pruefung['warnungen'] !== []);
+
+// --- Vereinsfarben, Fall 3: Vorlage bei leerer Farbe 1 (E-38, Templates::basis) ---
+$ohneV1 = ['vereinsfarbe_1' => ''];
+pruefe('Fall 3: leere Farbe 1, Vorlage Sport: Startwerte', Templates::basis('sport', $ohneV1)['farbe_primaer'] === '#1576d6' && Templates::basis('sport', $ohneV1)['farbe_text'] === '#000000');
+pruefe('Fall 3: leere Farbe 1, Vorlage Klubhaus: Startwerte', Templates::basis('vereinsseite', $ohneV1)['farbe_primaer'] === '#1576d6' && Templates::basis('vereinsseite', $ohneV1)['farbe_akzent'] === '#ffb000');
+pruefe('Fall 3: leere Farbe 1, Vorlage Schlicht: Startwerte und Text #1a1a1a', Templates::basis('schlicht', $ohneV1)['farbe_primaer'] === '#1f4e79' && Templates::basis('schlicht', $ohneV1)['farbe_text'] === '#1a1a1a');
+pruefe('Fall 3: gesetzte Farbe 1 gewinnt vor der Vorlage', Templates::basis('sport', ['vereinsfarbe_1' => '#112233'])['farbe_primaer'] === '#112233');
+
+// --- Farben: Formular ---
 
 // --- Farben: Formular ---
 $html = setup_farben_html($standard, $standard, 'T', [], null);
-pruefe('Farben-Formular: fuenf Farbfelder', substr_count($html, 'type="color"') === 5);
+pruefe('Farben-Formular: drei Vereinsfarben-Felder mit Ankreuzfeld', substr_count($html, 'type="color"') === 3 && substr_count($html, 'type="checkbox"') === 3);
+pruefe('Farben-Formular: leere Farbe 1 ist als nicht gesetzt markiert', str_contains($html, 'name="leer_vereinsfarbe_1" value="1" checked'));
+pruefe('Farben-Formular: leere Farbe 1 zeigt nicht #000000', str_contains($html, 'name="vereinsfarbe_1" value="#ffffff"') && !str_contains($html, 'name="vereinsfarbe_1" value="#000000"'));
 pruefe('Farben-Formular: Stand-Feld je Designwert', substr_count($html, 'name="stand_') === $anzahlStandard);
 pruefe('Farben-Formular: Vorschau-Schaltflaeche', str_contains($html, 'name="aktion" value="vorschau"'));
 pruefe('Farben-Formular: Speichern-Schaltflaeche', str_contains($html, 'name="aktion" value="speichern"'));
