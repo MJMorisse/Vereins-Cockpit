@@ -233,6 +233,53 @@ final class DesignSpeicher
     }
 
     /**
+     * Reine Logik E-31: Uebernahmen (E-37, E-38). Vorschau und Speichern rufen diese Funktion mit derselben Bedingung auf:
+     * Uebernahmen laufen nur, wenn mindestens ein Stilfeld geaendert ist (das Feld design zaehlt nicht).
+     * Ohne geaenderte Stilfelder bleiben alle Werte unveraendert.
+     *
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @param array<string, string> $neu validierte, vollstaendige neue Stilwerte
+     * @param list<string> $vomBenutzer geaenderte Schluessel (inkl. design, falls geaendert)
+     * @return array{neu: array<string, string>, vomBenutzer: list<string>, uebernommen: list<string>, geleert: list<string>}
+     */
+    public static function uebernahmenAnwenden(array $dbRoh, array $neu, array $vomBenutzer): array
+    {
+        $ergebnis = ['neu' => $neu, 'vomBenutzer' => $vomBenutzer, 'uebernommen' => [], 'geleert' => []];
+        if (array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) === []) {
+            return $ergebnis;
+        }
+        foreach (self::UEBERNAHMEN as $uebZiel => $uebAlt) {
+            $uebernommen = self::uebernahme($dbRoh, (string) ($ergebnis['neu'][$uebZiel] ?? ''), $uebZiel, $uebAlt);
+            if ($uebernommen === null) {
+                continue;
+            }
+            $ergebnis['neu'][$uebZiel] = $uebernommen;
+            if (!in_array($uebAlt, $ergebnis['vomBenutzer'], true)) {
+                $ergebnis['neu'][$uebAlt] = '';
+                $ergebnis['geleert'][] = $uebAlt;
+            }
+            $ergebnis['uebernommen'][] = $uebZiel;
+            $ergebnis['vomBenutzer'][] = $uebZiel;
+            $ergebnis['vomBenutzer'][] = $uebAlt;
+        }
+        return $ergebnis;
+    }
+
+    /**
+     * Stilwerte aus Rohwerten, so wie lade() sie liefert. Fuer den Vergleich in der Vorschau (E-31).
+     * @param array<string, string> $roh
+     * @return array<string, string>
+     */
+    public static function stilAusRoh(array $roh): array
+    {
+        $zeilen = [];
+        foreach ($roh as $schluessel => $wert) {
+            $zeilen[] = ['schluessel' => (string) $schluessel, 'wert' => (string) $wert];
+        }
+        return self::vollstaendig($zeilen);
+    }
+
+    /**
      * Speichert die Eingabe mit Stand-Schutz und Protokoll.
      *
      * Feld design (optional): fehlt es in der Eingabe, gilt der gesehene Stand. Gespeichert werden nur Abweichungen
@@ -336,27 +383,11 @@ final class DesignSpeicher
                 return self::ergebnis(false, true, [], [self::KONFLIKT_MELDUNG]);
             }
 
-            // Uebernahmen (E-37, E-38): gespeicherte Vereinsfarbe leer und Formularfeld leer, die bisherige Spalte hat einen Wert.
-            // Die bisherige Spalte wird danach geleert. Protokoll: eine Zeile auf dem Zielfeld; das Leeren der alten Spalte
-            // wird nicht zusaetzlich protokolliert. Laeuft nur, wenn beim Speichern Einzelwerte geaendert werden
-            // (ein reiner Templatewechsel loest sie nicht aus).
-            $geleert = [];
-            if (array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== []) {
-                foreach (self::UEBERNAHMEN as $uebZiel => $uebAlt) {
-                    $uebernommen = self::uebernahme($dbRoh, (string) ($neu[$uebZiel] ?? ''), $uebZiel, $uebAlt);
-                    if ($uebernommen === null) {
-                        continue;
-                    }
-                    $neu[$uebZiel] = $uebernommen;
-                    if (!in_array($uebAlt, $vomBenutzer, true)) {
-                        $neu[$uebAlt] = '';
-                        $geleert[] = $uebAlt;
-                    }
-                    $vomBenutzer[] = $uebZiel;
-                    $vomBenutzer[] = $uebAlt;
-                }
-            }
-            $vomBenutzer = array_values(array_unique($vomBenutzer));
+            // Uebernahmen (E-37, E-38) ueber dieselbe reine Funktion wie die Vorschau (E-31): nur bei geaenderten Stilfeldern.
+            $uebernahme = self::uebernahmenAnwenden($dbRoh, $neu, $vomBenutzer);
+            $neu = $uebernahme['neu'];
+            $geleert = $uebernahme['geleert'];
+            $vomBenutzer = array_values(array_unique($uebernahme['vomBenutzer']));
 
             $designZiel = $designNeu === '' ? null : $designNeu;
             // Zielzustand der Abweichungen relativ zur Basis der Vorlage und der Vereinsfarben (E-34, E-37).
