@@ -327,7 +327,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-37 Ableitung der Seitenfarben aus den Vereinsfarben
 - Datum: 28.12.2026
 - Frage: Welche Vereinsfarbe wirkt auf welche Seitenfarbe, und sind Text und Hintergrund einzeln einstellbar?
-- Entscheidung: Vereinsfarbe 1 ist die Primärfarbe, Vereinsfarbe 2 die Sekundärfarbe, Vereinsfarbe 3 der Standardwert der Akzentfarbe (E-36). Text- und Hintergrundfarbe werden automatisch aus der Kontrastregel (E-17) abgeleitet und nicht einzeln eingestellt. Die Auswahl der Vereinsfarben erfolgt über den Farbwähler mit Hex-Prüfung (E-15).
+- Entscheidung: Vereinsfarbe 1 ist die Primärfarbe, Vereinsfarbe 2 die Sekundärfarbe, Vereinsfarbe 3 der Standardwert der Akzentfarbe (E-36). Text- und Hintergrundfarbe sind Designwerte mit abgeleitetem Standardwert. Abweichende Werte sind nur im Detailbereich als Override möglich (E-34). Die Kontrastprüfung (E-17) warnt bei Unterschreitung. Die Berechnung des Standardwerts ist offen (E-37, Abschnitt 6, Punkt 1). Die Auswahl der Vereinsfarben erfolgt über den Farbwähler mit Hex-Prüfung (E-15).
 - Begründung: Empfehlung des Koordinators, vom Projektinhaber übernommen (Chat, 28.12.2026). Hält die Zahl der Felder klein; die Kontrastprüfung bleibt verbindlich.
 - Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 3a; E-15, E-17, E-21, E-36; Pull Request #140.
 - Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat, Empfehlung übernommen)
