@@ -205,18 +205,33 @@ function setup_farben_stand_aus_post(array $post): ?array
  * Wirksamer Wert wie auf der Live-Seite (E-31): Eine Seitenfarbe mit Markierung 'override' bleibt beim gespeicherten Wert
  * (aus $eingabe, dem Stand). Alle anderen Seitenfarben werden aus den Vereinsfarben 1 bis 3 abgeleitet (E-37, E-36).
  * Ist Vereinsfarbe 1 leer, gelten die Startwerte der Vorlage. Fehlt eine Markierung, gilt 'abgeleitet'.
+ * Uebernahmen (E-37, E-38) wie beim Speichern: DesignSpeicher::uebernahmeVereinsfarbe1() und uebernahmeVereinsfarbe2()
+ * mit den gespeicherten Rohwerten $dbRoh. Eine Uebernahme leert die alte Seitenfarbe, sie gilt danach als abgeleitet.
  * Das Feld design (aus dem Formular) gehoert nicht zur Farbpruefung und wird entfernt.
  * @param array<string,string> $eingabe
  * @param array<string,string> $markierungen Farbschluessel => DesignSpeicher::MARKIERUNG_*
+ * @param array<string,string> $dbRoh gespeicherte Rohwerte (DesignSpeicher::ladeMarkierungen()['roh']); leer = keine Uebernahme
  * @return array{werte: ?array<string,string>, fehler: list<string>, warnungen: list<string>}
  */
-function setup_farben_pruefen(array $eingabe, string $design = '', array $markierungen = []): array
+function setup_farben_pruefen(array $eingabe, string $design = '', array $markierungen = [], array $dbRoh = []): array
 {
     unset($eingabe[DesignWerte::DESIGN_SCHLUESSEL]);
-    // Override: der gespeicherte Wert (Stand) bleibt. Abgeleitete Seitenfarben kommen nicht aus der Eingabe.
+    // Uebernahmen wie im Speicherweg (E-37, E-38): dieselbe reine Logik. Die geleerte alte Spalte ist danach abgeleitet.
+    $geleert = [];
+    $uebernahmeV1 = DesignSpeicher::uebernahmeVereinsfarbe1($dbRoh, (string) ($eingabe['vereinsfarbe_1'] ?? ''));
+    if ($uebernahmeV1 !== null) {
+        $eingabe['vereinsfarbe_1'] = $uebernahmeV1;
+        $geleert[] = 'farbe_primaer';
+    }
+    $uebernahmeV2 = DesignSpeicher::uebernahmeVereinsfarbe2($dbRoh, (string) ($eingabe['vereinsfarbe_2'] ?? ''));
+    if ($uebernahmeV2 !== null) {
+        $eingabe['vereinsfarbe_2'] = $uebernahmeV2;
+        $geleert[] = 'farbe_sekundaer';
+    }
+    // Override: der gespeicherte Wert (Stand) bleibt, solange er nicht geleert wurde. Abgeleitete Seitenfarben kommen nicht aus der Eingabe.
     $overrides = [];
     foreach (SETUP_SEITENFARBEN as $schluessel) {
-        if (($markierungen[$schluessel] ?? '') === DesignSpeicher::MARKIERUNG_OVERRIDE && is_string($eingabe[$schluessel] ?? null)) {
+        if (!in_array($schluessel, $geleert, true) && ($markierungen[$schluessel] ?? '') === DesignSpeicher::MARKIERUNG_OVERRIDE && is_string($eingabe[$schluessel] ?? null)) {
             $overrides[$schluessel] = $eingabe[$schluessel];
         }
         unset($eingabe[$schluessel]);
