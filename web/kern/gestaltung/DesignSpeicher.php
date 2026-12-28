@@ -47,7 +47,7 @@ final class DesignSpeicher
     }
 
     /**
-     * Liefert die vollstaendigen, validierten Werte eines Vereins. Fehlende Schluessel = Standardwerte.
+     * Liefert die vollstaendigen, validierten Werte eines Vereins. Fehlende Schluessel = Startwerte der Vorlage (E-38).
      * @return array<string, string>
      */
     public function lade(int $vereinId): array
@@ -147,6 +147,8 @@ final class DesignSpeicher
      * berechnet. Ohne Templatewechsel werden die Overrides zum Zielzustand abgeglichen; nicht mehr benoetigte
      * Overrides werden mit einem leeren Wert markiert, weil vc_admin kein DELETE hat.
      *
+     * Leere Vereinsfarben sind nicht gesetzt (E-38): Sie werden als leerer Wert gespeichert, nie als Farbwert.
+     *
      * @param array<string, mixed> $eingabe Formularwerte (alle Felder)
      * @param array<string, mixed> $gesehen Werte beim Oeffnen der Seite (alle Felder)
      * @return array{ok: bool, konflikt: bool, geaendert: list<string>, fehler: list<string>, warnungen: array<string, string>}
@@ -205,8 +207,9 @@ final class DesignSpeicher
             return self::ergebnis(false, false, [], [self::STAND_MELDUNG]);
         }
 
-        $neu = DesignWerte::vervollstaendigen($pruefung['werte']);
-        $gesehenVoll = DesignWerte::vervollstaendigen($gesehenPruefung['werte']);
+        // Startwerte der jeweils gueltigen Vorlage (E-38): neu = gewaehlte Vorlage, gesehen = Vorlage beim Oeffnen.
+        $neu = DesignWerte::vervollstaendigen($pruefung['werte'], $designFuerPruefung);
+        $gesehenVoll = DesignWerte::vervollstaendigen($gesehenPruefung['werte'], $designGesehen);
         $warnungen = $pruefung['warnungen'];
         $designNeu = $designEingabe;
         // Gespeicherter Rohwert des Akzents (leer = abgeleiteter Standard). Nur Overrides werden geschrieben.
@@ -238,9 +241,6 @@ final class DesignSpeicher
                 return self::ergebnis(false, true, [], [self::KONFLIKT_MELDUNG]);
             }
 
-            // Zielzustand: Overrides relativ zum Startwert der Vorlage (ohne Vorlage: relativ zu DesignWerte::STANDARD).
-            $overrides = Templates::overrides($designNeu === '' ? null : $designNeu, $neu);
-
             $upsert = $this->pdo->prepare(
                 'INSERT INTO vc_design_werte (verein_id, schluessel, wert) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE wert = VALUES(wert)'
             );
@@ -250,7 +250,7 @@ final class DesignSpeicher
 
             $geaendert = [];
 
-            // Vereinsfarben: je geaendertem Feld eine Protokollzeile, dann Schreiben.
+            // Vereinsfarben: je geaendertem Feld eine Protokollzeile, dann Schreiben. Leer bleibt leer (nicht gesetzt, E-38).
             foreach (DesignWerte::VEREINSFARBEN as $schluessel) {
                 $rohWert = $dbRoh[$schluessel] ?? '';
                 if ($db[$schluessel] !== $neu[$schluessel]) {
@@ -329,7 +329,8 @@ final class DesignSpeicher
 
     /**
      * Gespeicherte Stilwerte: Startwert der Vorlage, ueberschrieben durch die Overrides. Leere und ungueltige
-     * Zeilen zaehlen nicht als Override. Fehlende Vorlage = DesignWerte::STANDARD.
+     * Zeilen zaehlen nicht als Override. Fehlende Vorlage = DesignWerte::STANDARD. Vereinsfarben und Akzent
+     * werden nach E-37 und E-38 abgeleitet (Startwerte der gespeicherten Vorlage).
      *
      * @param list<array<string, mixed>> $zeilen
      * @return array<string, string>
@@ -346,8 +347,12 @@ final class DesignSpeicher
         // Akzent: gespeicherter Override, leer = abgeleiteter Standard (vervollstaendigen). Gilt vor den Templatewerten.
         $akzent = DesignWerte::pruefe(['farbe_akzent' => (string) ($gespeichert['farbe_akzent'] ?? '')])['werte'];
 
-        // Primaer und Sekundaer werden aus den Vereinsfarben abgeleitet (E-37) und gelten vor den Templatewerten.
-        return DesignWerte::vervollstaendigen(array_merge($werte, $vereinsfarben, ['farbe_akzent' => $akzent['farbe_akzent'] ?? '']));
+        // Primaer und Sekundaer werden aus den Vereinsfarben abgeleitet (E-37); ohne Vereinsfarbe 1 gelten die Startwerte
+        // der Vorlage (E-38). Die Vorlage bestimmt die Startwerte, deshalb wird sie mitgegeben.
+        return DesignWerte::vervollstaendigen(
+            array_merge($werte, $vereinsfarben, ['farbe_akzent' => $akzent['farbe_akzent'] ?? '']),
+            $design
+        );
     }
 
     /**
