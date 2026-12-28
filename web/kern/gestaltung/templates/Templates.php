@@ -56,7 +56,7 @@ final class Templates
             'farbe_primaer' => '#1576d6',
             'farbe_sekundaer' => '#4d5a66',
             'farbe_akzent' => '#ffb000',
-            'farbe_text' => '#1a1a1a',
+            'farbe_text' => '#000000',
             'farbe_hintergrund' => '#ffffff',
             'schrift_ueberschrift' => 'arial',
             'schrift_fliesstext' => 'arial',
