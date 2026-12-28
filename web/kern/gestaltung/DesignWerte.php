@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/kontrast.php';
+require_once __DIR__ . '/templates/Templates.php';
 
 /**
  * Designwerte pro Verein (Konzept, Abschnitt 6).
@@ -16,7 +17,7 @@ require_once __DIR__ . '/kontrast.php';
  */
 final class DesignWerte
 {
-    /** Erlaubte Schlüssel mit Standardwert. */
+    /** Erlaubte Schlüssel mit Standardwert (Code-Standard, gilt ohne Vorlage). */
     public const STANDARD = [
         'farbe_primaer' => '#1f4e79',
         'farbe_sekundaer' => '#6b7785',
@@ -140,10 +141,10 @@ final class DesignWerte
      *
      * Zusätzlich liefert 'warnungen' je Farbpaar (Schlüssel "text/hintergrund"), wenn der
      * Kontrast unter KONTRAST_SCHWELLE liegt. Warnungen sind keine Fehler: Der Wert bleibt gültig.
-     * Die Kontrastprüfung läuft auf den um Standardwerte ergänzten Farben.
+     * Die Kontrastprüfung läuft auf den um Startwerte der Vorlage ergänzten Farben (E-38).
      *
      * @param array<array-key, mixed> $eingabe
-     * @param string $design Vorlage ('' = keine Vorlage): bestimmt die geprueften Farbpaare.
+     * @param string $design Vorlage ('' = keine Vorlage): bestimmt die geprueften Farbpaare und die Startwerte.
      * @return array{werte: array<string, string>, fehler: array<string, string>, warnungen: array<string, string>}
      */
     public static function pruefe(array $eingabe, string $design = ''): array
@@ -163,7 +164,8 @@ final class DesignWerte
                 continue;
             }
 
-            // Leer = nicht gesetzt. Bei Vereinsfarben und beim Akzent heisst leer: abgeleiteter Standard.
+            // Leer = nicht gesetzt (E-38). Bei Vereinsfarben und beim Akzent heisst leer: abgeleiteter Standard.
+            // Ein leerer Wert wird als leer gespeichert, nie als #000000 oder ein anderer Farbwert.
             if (($name === 'farbe_akzent' || in_array($name, self::VEREINSFARBEN, true)) && $wert === '') {
                 $werte[$name] = '';
                 continue;
@@ -204,26 +206,39 @@ final class DesignWerte
         return [
             'werte' => $werte,
             'fehler' => $fehler,
-            'warnungen' => self::kontrastWarnungen(self::vervollstaendigen($werte), self::kontrastPaare($design)),
+            'warnungen' => self::kontrastWarnungen(self::vervollstaendigen($werte, $design), self::kontrastPaare($design)),
         ];
     }
 
     /**
-     * Ergänzt fehlende Schlüssel um die Standardwerte und leitet Primär und Sekundär aus den Vereinsfarben ab (E-37).
-     * Akzent: gespeicherter Wert (Override) oder, wenn leer, der abgeleitete Standard (Vereinsfarbe 3, sonst 1, sonst Standard).
+     * Startwerte einer Vorlage (E-38). Gewählte Vorlage mit eigenen Startwerten: ihre vollständigen Startwerte.
+     * Keine Vorlage oder unbekannte Vorlage: Code-Standard DesignWerte::STANDARD (heutige Darstellung).
+     *
+     * @return array<string, string>
+     */
+    public static function startwerteFuer(string $design): array
+    {
+        return in_array($design, Templates::AUSWAHL, true) ? Templates::startwerte($design) : self::STANDARD;
+    }
+
+    /**
+     * Ergänzt fehlende Schlüssel um die Startwerte der Vorlage und leitet Primär und Sekundär aus den Vereinsfarben ab (E-37).
+     * Akzent: gespeicherter Wert (Override) oder, wenn leer, der abgeleitete Standard (Vereinsfarbe 3, sonst 1, sonst Startwert der Vorlage).
      * Liefert alle Designwerte plus die drei Vereinsfarben (leer = nicht gesetzt).
      *
      * @param array<string, string> $werte bereits validierte Werte
+     * @param string $design Vorlage ('' = keine Vorlage): bestimmt die Startwerte (E-38)
      * @return array<string, string>
      */
-    public static function vervollstaendigen(array $werte): array
+    public static function vervollstaendigen(array $werte, string $design = ''): array
     {
-        $voll = array_merge(self::STANDARD, array_intersect_key($werte, self::STANDARD));
+        $basis = self::startwerteFuer($design);
+        $voll = array_merge($basis, array_intersect_key($werte, $basis));
         $vereinsfarben = [];
         foreach (self::VEREINSFARBEN as $schluessel) {
             $vereinsfarben[$schluessel] = (string) ($werte[$schluessel] ?? '');
         }
-        $abgeleitet = self::ableiten($vereinsfarben);
+        $abgeleitet = self::ableiten($vereinsfarben, $basis);
         $akzent = strtolower((string) ($werte['farbe_akzent'] ?? ''));
 
         return array_merge(
@@ -236,19 +251,22 @@ final class DesignWerte
 
     /**
      * Ableitung (E-37): Vereinsfarbe 1 = Primär, Vereinsfarbe 2 = Sekundär, Vereinsfarbe 3 = Akzent.
-     * Fehlt 2 oder 3, übernimmt die Rolle die Vereinsfarbe 1. Ist Vereinsfarbe 1 leer, gelten die Standardwerte.
+     * Fehlt 2 oder 3, übernimmt die Rolle die Vereinsfarbe 1. Ist Vereinsfarbe 1 leer, gelten die Startwerte
+     * der Vorlage (E-38); ohne Vorlage (null) der Code-Standard DesignWerte::STANDARD.
      *
      * @param array<string, string> $vereinsfarben Schlüssel vereinsfarbe_1 bis vereinsfarbe_3 (validiert)
+     * @param array<string, string>|null $basis Startwerte der Vorlage (siehe startwerteFuer()); null = Code-Standard
      * @return array<string, string> farbe_primaer, farbe_sekundaer, farbe_akzent
      */
-    public static function ableiten(array $vereinsfarben): array
+    public static function ableiten(array $vereinsfarben, ?array $basis = null): array
     {
+        $basis ??= self::STANDARD;
         $v1 = strtolower((string) ($vereinsfarben['vereinsfarbe_1'] ?? ''));
         if ($v1 === '') {
             return [
-                'farbe_primaer' => self::STANDARD['farbe_primaer'],
-                'farbe_sekundaer' => self::STANDARD['farbe_sekundaer'],
-                'farbe_akzent' => self::STANDARD['farbe_akzent'],
+                'farbe_primaer' => $basis['farbe_primaer'],
+                'farbe_sekundaer' => $basis['farbe_sekundaer'],
+                'farbe_akzent' => $basis['farbe_akzent'],
             ];
         }
         $v2 = strtolower((string) ($vereinsfarben['vereinsfarbe_2'] ?? ''));
