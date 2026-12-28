@@ -38,7 +38,7 @@ vf_pruefe('Ohne Vereinsfarbe 1: Primaer aus Startwert Sport', $sportOhne['farbe_
 $sportNurV2 = Templates::basis('sport', ['vereinsfarbe_2' => '#112233']);
 vf_pruefe('Vereinsfarbe 2 ohne 1 wird ignoriert', $sportNurV2['farbe_sekundaer'] === '#4d5a66');
 vf_pruefe('Text im Startwert Sport ist #000000 (E-38)', $sportOhne['farbe_text'] === '#000000');
-vf_pruefe('Text im Startwert Klubhaus ist #1a1a1a (E-38, keine Kontrastwarnung)', Templates::startwerte('vereinsseite')['farbe_text'] === '#1a1a1a');
+vf_pruefe('Text im Startwert Klubhaus ist #000000 (E-38)', Templates::startwerte('vereinsseite')['farbe_text'] === '#000000');
 vf_pruefe('Schlicht bleibt bei #1a1a1a', Templates::startwerte('schlicht')['farbe_text'] === '#1a1a1a');
 
 // 4. Ableitung mit Vereinsfarbe 1: Primaer, Sekundaer und Akzent folgen der Vereinsfarbe 1 (E-37).
