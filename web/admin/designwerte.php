@@ -2,18 +2,22 @@
 declare(strict_types=1);
 
 /*
- * Adminseite Designwerte (M3-02, Konzept Abschnitt 9, Eintrag vom 25.12.2026; M4-10, E-30 bis E-34).
+ * Adminseite Designwerte (M3-02, Konzept Abschnitt 9, Eintrag vom 25.12.2026; M4-10, E-30 bis E-34; M3-07.3, E-35 bis E-38).
  * Nur nach Anmeldung, mit CSRF-Pruefung. Kein SQL hier: Zugriff nur ueber web/kern/gestaltung/designwerte_schnittstelle.php.
+ * Aufbau: Vorlage, Vereinsfarben (bis zu drei, leer = nicht gesetzt), Schriften, Logo, Abstand.
+ * Detailbereich: Hauptfarbe und Nebenfarbe (abgeleitet aus Vereinsfarbe 1 und 2), Akzentfarbe (Standard = Vereinsfarbe 3, E-36),
+ * Textfarbe und Hintergrundfarbe (nur hier, E-37). Abgeleitete Werte haben einen Haken "Standard verwenden".
  * Ablauf: "Pruefen" zeigt die geaenderten Felder, die Auswirkung und die betroffenen oeffentlichen Seiten.
  * "Speichern" schreibt erst nach der Bestaetigung (Feld bestaetigt=1). Funktioniert ohne JavaScript.
- * Vorlage (Feld design): keine Vorlage, Sport, Vereinsseite oder Schlicht (E-30, E-34).
- * Vorschau (M3-03, E-31): nur Darstellung der eingegebenen Werte, ohne Speichern. Kontrast (M3-04): nicht blockierende Hinweise, Regel E-17.
+ * Vorschau (E-16, E-31): nur Darstellung der eingegebenen Werte, ohne Speichern. Kontrast (M3-04, E-17): nicht blockierende Hinweise.
  */
 require_once __DIR__ . '/anmeldung_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/designwerte_schnittstelle.php';
 require_once __DIR__ . '/../kern/gestaltung/bestaetigung.php';
 require_once __DIR__ . '/../kern/gestaltung/vorschau.php';
 require_once __DIR__ . '/../kern/gestaltung/kontrast.php';
+require_once __DIR__ . '/../kern/gestaltung/DesignSpeicher.php';
+require_once __DIR__ . '/../kern/gestaltung/templates/Templates.php';
 
 function dwa_h(string $text): string
 {
@@ -27,6 +31,9 @@ function dwa_post(string $schluessel): string
 
 const DWA_BEZEICHNUNG = [
     'design' => 'Vorlage',
+    'vereinsfarbe_1' => 'Vereinsfarbe 1 (Hauptfarbe)',
+    'vereinsfarbe_2' => 'Vereinsfarbe 2 (Nebenfarbe)',
+    'vereinsfarbe_3' => 'Vereinsfarbe 3 (Standard der Akzentfarbe)',
     'farbe_primaer' => 'Hauptfarbe',
     'farbe_sekundaer' => 'Nebenfarbe',
     'farbe_akzent' => 'Akzentfarbe',
@@ -38,14 +45,37 @@ const DWA_BEZEICHNUNG = [
     'abstand' => 'Abstand',
 ];
 
-const DWA_FARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
+/* Hauptansicht: Vereinsfarben (E-37). Leer = nicht gesetzt, nicht #000000. */
+const DWA_VEREINSFARBEN = [
+    'vereinsfarbe_1' => 'Vereinsfarbe 1 (Hauptfarbe)',
+    'vereinsfarbe_2' => 'Vereinsfarbe 2 (Nebenfarbe)',
+    'vereinsfarbe_3' => 'Vereinsfarbe 3 (Standard der Akzentfarbe)',
+];
 
-/* Auswahl Vorlage (E-30): Schluessel => Anzeige. Leer = keine Vorlage, heutige Darstellung. */
+/* Detailbereich: Farben in dieser Reihenfolge (E-36, E-37). */
+const DWA_DETAIL_FARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
+
+/* Abgeleitete Seitenfarben mit Haken "Standard verwenden" => Quelle (E-36, E-37). Text und Hintergrund haben keinen Haken. */
+const DWA_ABGELEITET = [
+    'farbe_primaer' => 'vereinsfarbe_1',
+    'farbe_sekundaer' => 'vereinsfarbe_2',
+    'farbe_akzent' => 'vereinsfarbe_3',
+];
+
+/* Auswahl Vorlage (E-30, E-35): Schluessel => Anzeige. Leer = keine Vorlage, heutige Darstellung. */
 const DWA_VORLAGE_NAMEN = [
     '' => 'Keine Vorlage (heutige Darstellung)',
     'sport' => 'Sport',
-    'vereinsseite' => 'Vereinsseite',
+    'vereinsseite' => 'Klubhaus',
     'schlicht' => 'Schlicht',
+];
+
+/* Auswahllisten (Schluessel => Anzeige). Werte kommen aus web/kern/gestaltung/DesignWerte.php. */
+const DWA_AUSWAHL = [
+    'schrift_ueberschrift' => ['serif' => 'Serifenschrift', 'arial' => 'Arial'],
+    'schrift_fliesstext' => ['serif' => 'Serifenschrift', 'arial' => 'Arial'],
+    'logo_position' => ['links' => 'links', 'mitte' => 'Mitte', 'rechts' => 'rechts'],
+    'abstand' => ['kompakt' => 'kompakt', 'normal' => 'normal', 'grosszuegig' => 'großzügig'],
 ];
 
 /* Kontrastanzeige je Vorlage (M3-04, Regel E-17; M4-10, Korrektur 1): nur die Paare, die die Vorlage ausgibt. Nur Hinweis, nie blockierend. */
@@ -53,7 +83,7 @@ function dwa_kontrast_html(array $werte, string $design): string
 {
     $pruefung = DesignWerte::pruefe($werte, $design);
     if ($pruefung['fehler'] !== []) {
-        return '<p class="hinweis">Der Kontrast wird angezeigt, sobald alle Farben g&uuml;ltig sind.</p>';
+        return '<p class="hinweis">Der Kontrast wird angezeigt, sobald alle Farben gültig sind.</p>';
     }
     $voll = DesignWerte::vervollstaendigen($pruefung['werte']);
     $html = '<ul class="kontrast">';
@@ -71,13 +101,46 @@ function dwa_kontrast_html(array $werte, string $design): string
     return $html . '</ul>';
 }
 
-/* Auswahllisten (Schluessel => Anzeige). Werte kommen aus web/kern/gestaltung/DesignWerte.php. */
-const DWA_AUSWAHL = [
-    'schrift_ueberschrift' => ['serif' => 'Serifenschrift', 'arial' => 'Arial'],
-    'schrift_fliesstext' => ['serif' => 'Serifenschrift', 'arial' => 'Arial'],
-    'logo_position' => ['links' => 'links', 'mitte' => 'Mitte', 'rechts' => 'rechts'],
-    'abstand' => ['kompakt' => 'kompakt', 'normal' => 'normal', 'grosszuegig' => 'großzügig'],
-];
+/* Anzeige eines Werts in der Prüfliste: leere Vereinsfarbe heißt "nicht gesetzt". */
+function dwa_wert_anzeige(string $schluessel, string $wert): string
+{
+    if (array_key_exists($schluessel, DWA_VEREINSFARBEN) && $wert === '') {
+        return 'nicht gesetzt';
+    }
+    return $wert;
+}
+
+/**
+ * Farbfelder vor der Prüfung (M3-07.3, E-37, E-38).
+ * "nicht gesetzt" macht eine Vereinsfarbe leer. "Standard verwenden" ersetzt die abgeleitete Seitenfarbe durch den Wert,
+ * den Vereinsfarben und Vorlage ergeben (Templates::basis, dieselbe Ableitung wie bei der Ausgabe).
+ * Fehler in den Vereinsfarben lassen die Eingabe unverändert; die Prüfung meldet sie dann.
+ *
+ * @param array<string, string> $eingabe
+ * @return array<string, string>
+ */
+function dwa_farben_verarbeiten(array $eingabe, string $designGueltig): array
+{
+    foreach (array_keys(DWA_VEREINSFARBEN) as $s) {
+        if (dwa_post('leer_' . $s) === '1') {
+            $eingabe[$s] = '';
+        }
+    }
+    $vorab = DesignWerte::pruefe(array_diff_key($eingabe, DWA_ABGELEITET), $designGueltig);
+    if ($vorab['fehler'] !== []) {
+        return $eingabe;
+    }
+    $abgeleitet = Templates::basis(
+        $designGueltig === '' ? null : $designGueltig,
+        DesignWerte::vervollstaendigen($vorab['werte'])
+    );
+    foreach (array_keys(DWA_ABGELEITET) as $seitenfarbe) {
+        if (dwa_post('standard_' . $seitenfarbe) === '1') {
+            $eingabe[$seitenfarbe] = $abgeleitet[$seitenfarbe];
+        }
+    }
+    return $eingabe;
+}
 
 $angemeldet = vc_admin_angemeldet();
 if ($angemeldet === null) {
@@ -92,6 +155,7 @@ $hinweis = null;
 $stufe = 'formular';   // formular | pruefen | gespeichert
 $anzeige = null;      // Werte fuer das Formular (null = aus der Datenbank lesen)
 $stand = null;        // Werte beim Oeffnen (Hidden-Felder)
+$standardAn = [];     // Haken "Standard verwenden" je abgeleiteter Seitenfarbe
 $geaendert = [];
 $pruefListe = [];
 $auswirkung = [];
@@ -119,11 +183,15 @@ if ($methode === 'POST') {
     if (!vc_admin_csrf_pruefen($gesendet, $token)) {
         $meldungen[] = VC_ADMIN_MELDUNG_CSRF;
     } elseif ($aktion === 'pruefen' || $aktion === 'speichern') {
-        $anzeige = $eingabe;
-        $anzeigeDesign = $designEingabe;
         $stand = $gesehenRoh;
         $standDesign = $designGesehen;
+        $anzeigeDesign = $designEingabe;
         $designGueltig = DesignWerte::pruefeDesign($designEingabe) === null ? $designEingabe : '';
+        $eingabe = dwa_farben_verarbeiten($eingabe, $designGueltig);
+        foreach (array_keys(DWA_ABGELEITET) as $seitenfarbe) {
+            $standardAn[$seitenfarbe] = dwa_post('standard_' . $seitenfarbe) === '1';
+        }
+        $anzeige = $eingabe;
         $pruefung = DesignWerte::pruefe($eingabe, $designGueltig);
         $kontrastHinweise = $pruefung['fehler'] === [] ? $pruefung['warnungen'] : [];
         $gesehenPruefung = DesignWerte::pruefe($gesehenRoh);
@@ -152,7 +220,11 @@ if ($methode === 'POST') {
                         if ($s === $vorlageSchluessel) {
                             $pruefListe[] = [DWA_BEZEICHNUNG[$s], DWA_VORLAGE_NAMEN[$designGesehen], DWA_VORLAGE_NAMEN[$designEingabe]];
                         } else {
-                            $pruefListe[] = [DWA_BEZEICHNUNG[$s], (string) $alt[$s], (string) $neu[$s]];
+                            $pruefListe[] = [
+                                DWA_BEZEICHNUNG[$s],
+                                dwa_wert_anzeige($s, (string) $alt[$s]),
+                                dwa_wert_anzeige($s, (string) $neu[$s]),
+                            ];
                         }
                     }
                     $auswirkung = DesignSpeicher::auswirkungen($geaendert);
@@ -201,6 +273,11 @@ if ($anzeige === null) {
         $stand = $aktuell;
         $anzeigeDesign = $vorlage;
         $standDesign = $vorlage;
+        // Haken "Standard verwenden": gesetzt, wenn der gespeicherte Wert dem abgeleiteten Wert entspricht.
+        $abgeleitetAnzeige = Templates::basis($vorlage === '' ? null : $vorlage, $aktuell);
+        foreach (array_keys(DWA_ABGELEITET) as $seitenfarbe) {
+            $standardAn[$seitenfarbe] = strtolower($aktuell[$seitenfarbe]) === strtolower($abgeleitetAnzeige[$seitenfarbe]);
+        }
     }
 }
 
@@ -223,6 +300,8 @@ button { padding: .5rem 1.2rem; margin-top: .5rem; }
 .fehler { border: 2px solid #b00020; padding: .5rem 1rem; color: #b00020; }
 .hinweis { font-size: .9em; color: #444; }
 fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
+details { border: 1px solid #999; padding: .5rem 1rem; margin-bottom: 1rem; }
+summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -306,15 +385,17 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <p class="hinweis">Die Vorlage legt Layout und Startwerte fest. Gespeichert werden nur Abweichungen. Beim Wechsel bleiben bestehende Abweichungen erhalten.</p>
 </fieldset>
 <fieldset>
-<legend>Farben</legend>
-<?php foreach (DWA_FARBEN as $s): ?>
+<legend>Vereinsfarben</legend>
+<p class="hinweis">Bis zu drei Vereinsfarben: Vereinsfarbe 1 ist die Hauptfarbe, Vereinsfarbe 2 die Nebenfarbe, Vereinsfarbe 3 der Standard der Akzentfarbe. Eine nicht gesetzte Farbe bitte mit "nicht gesetzt" kennzeichnen; sie wird nicht als Schwarz gespeichert.</p>
+<?php foreach (DWA_VEREINSFARBEN as $s => $titel): ?>
+<?php $gesetzt = (string) ($anzeige[$s] ?? ''); ?>
 <p>
-<label for="wert_<?= dwa_h($s) ?>"><?= dwa_h(DWA_BEZEICHNUNG[$s]) ?></label><br>
-<input type="color" id="wert_<?= dwa_h($s) ?>" name="wert_<?= dwa_h($s) ?>" value="<?= dwa_h($anzeige[$s]) ?>">
-<input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
+<label for="wert_<?= dwa_h($s) ?>"><?= dwa_h($titel) ?></label><br>
+<input type="color" id="wert_<?= dwa_h($s) ?>" name="wert_<?= dwa_h($s) ?>" value="<?= dwa_h($gesetzt !== '' ? $gesetzt : '#ffffff') ?>">
+<label><input type="checkbox" name="leer_<?= dwa_h($s) ?>" value="1"<?= $gesetzt === '' ? ' checked' : '' ?>> nicht gesetzt</label>
+<input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h((string) ($stand[$s] ?? '')) ?>">
 </p>
 <?php endforeach; ?>
-<?= dwa_kontrast_html($anzeige, $anzeigeDesign) ?>
 </fieldset>
 <fieldset>
 <legend>Schriften, Logo und Abstand</legend>
@@ -330,6 +411,24 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 </p>
 <?php endforeach; ?>
 </fieldset>
+<details>
+<summary>Detailbereich: Farben</summary>
+<fieldset>
+<legend>Farben</legend>
+<p class="hinweis">Hauptfarbe, Nebenfarbe und Akzentfarbe sind aus den Vereinsfarben abgeleitet. Mit dem Haken "Standard verwenden" gilt die Ableitung; ohne Haken gilt der Wert im Feld als Überschreibung. Textfarbe und Hintergrundfarbe haben feste Standardwerte.</p>
+<?php foreach (DWA_DETAIL_FARBEN as $s): ?>
+<p>
+<label for="wert_<?= dwa_h($s) ?>"><?= dwa_h(DWA_BEZEICHNUNG[$s]) ?></label><br>
+<input type="color" id="wert_<?= dwa_h($s) ?>" name="wert_<?= dwa_h($s) ?>" value="<?= dwa_h($anzeige[$s]) ?>">
+<?php if (array_key_exists($s, DWA_ABGELEITET)): ?>
+<br><label><input type="checkbox" name="standard_<?= dwa_h($s) ?>" value="1"<?= !empty($standardAn[$s]) ? ' checked' : '' ?>> Standard verwenden (aus <?= dwa_h(DWA_BEZEICHNUNG[DWA_ABGELEITET[$s]]) ?>)</label>
+<?php endif; ?>
+<input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
+</p>
+<?php endforeach; ?>
+<?= dwa_kontrast_html($anzeige, $anzeigeDesign) ?>
+</fieldset>
+</details>
 <p class="hinweis">Eine Pr&uuml;fung zeigt vor dem Speichern die Auswirkung. Gespeichert wird erst nach der Best&auml;tigung.</p>
 <button type="submit" name="aktion" value="pruefen">Pr&uuml;fen</button>
 </form>
