@@ -323,19 +323,7 @@ header('Cache-Control: no-store');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Designwerte pflegen</title>
-<style>
-body { font-family: sans-serif; margin: 1rem; line-height: 1.5; max-width: 40rem; }
-input, select, button { font-size: 1rem; min-height: 44px; box-sizing: border-box; }
-input, select { width: 100%; max-width: 30rem; padding: .4rem; }
-input[type=color] { width: 6rem; padding: .2rem; }
-button { padding: .5rem 1.2rem; margin-top: .5rem; }
-:focus-visible { outline: 3px solid #1a5fb4; }
-.fehler { border: 2px solid #b00020; padding: .5rem 1rem; color: #b00020; }
-.hinweis { font-size: .9em; color: #444; }
-fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
-details { border: 1px solid #999; padding: .5rem 1rem; margin-bottom: 1rem; }
-summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
-</style>
+<link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <p><a href="index.php">Zur&uuml;ck zum Adminbereich</a></p>
