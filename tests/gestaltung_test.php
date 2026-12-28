@@ -138,6 +138,13 @@ pruefe('Fehlende Farben: Primaer aus Standard ergaenzt, Warnung fuer Text/Primae
 $e = DesignWerte::pruefe([]);
 pruefe('Leere Eingabe: keine Fehler', $e['fehler'] === []);
 
+// 20. Vereinsfarben (E-37): leer ist zulaessig, sonst #RRGGBB.
+$e = DesignWerte::pruefe(['vereinsfarbe_1' => '', 'vereinsfarbe_2' => '#ABCDEF']);
+pruefe('Vereinsfarbe leer ist zulaessig', $e['fehler'] === [] && ($e['werte']['vereinsfarbe_1'] ?? null) === '');
+pruefe('Vereinsfarbe 2 wird klein geschrieben', ($e['werte']['vereinsfarbe_2'] ?? null) === '#abcdef');
+$e = DesignWerte::pruefe(['vereinsfarbe_3' => 'red']);
+pruefe('Vereinsfarbe ausserhalb #RRGGBB wird abgelehnt', isset($e['fehler']['vereinsfarbe_3']));
+
 echo $anzahl . ' Pruefungen, ' . count($fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
