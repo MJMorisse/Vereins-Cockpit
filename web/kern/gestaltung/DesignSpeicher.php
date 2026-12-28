@@ -33,8 +33,8 @@ final class DesignSpeicher
         'vereinsfarbe_' => 'Farben',
     ];
 
-    /** Uebernahme (E-37, E-38): Vereinsfarbe => bisheriger Schluessel. */
-    private const UEBERNAHMEN = ['vereinsfarbe_1' => 'farbe_primaer', 'vereinsfarbe_2' => 'farbe_sekundaer'];
+    /** Uebernahme Sekundaer (E-37): Vereinsfarbe => bisheriger Schluessel. Vereinsfarbe 1 regelt uebernahmeVereinsfarbe1() (E-38). */
+    private const UEBERNAHMEN = ['vereinsfarbe_2' => 'farbe_sekundaer'];
 
     public function __construct(private PDO $pdo)
     {
@@ -116,6 +116,29 @@ final class DesignSpeicher
         }
 
         return $ergebnis;
+    }
+
+    /**
+     * Reine Logik E-38: Uebernahme von Primaerfarbe in Vereinsfarbe 1.
+     * Nur wenn Vereinsfarbe 1 gespeichert leer ist UND das Formular sie ebenfalls leer laesst. Hat farbe_primaer
+     * einen gespeicherten Wert, wird dieser Wert Vereinsfarbe 1. farbe_primaer bleibt unveraendert (keine Zeile wird geleert).
+     * Ist Primaer leer oder ungueltig, gibt es nichts zu uebernehmen.
+     *
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @param string $neuVereinsfarbe1 Formularwert von Vereinsfarbe 1 ('' = nicht gesetzt)
+     * @return string|null zu uebernehmender Wert, sonst null
+     */
+    public static function uebernahmeVereinsfarbe1(array $dbRoh, string $neuVereinsfarbe1): ?string
+    {
+        if (($dbRoh['vereinsfarbe_1'] ?? '') !== '' || $neuVereinsfarbe1 !== '') {
+            return null;
+        }
+        $primaer = (string) ($dbRoh['farbe_primaer'] ?? '');
+        if ($primaer === '' || DesignWerte::pruefe(['farbe_primaer' => $primaer])['fehler'] !== []) {
+            return null;
+        }
+
+        return strtolower($primaer);
     }
 
     /**
@@ -286,8 +309,18 @@ final class DesignSpeicher
                 return self::ergebnis(false, true, [], [self::KONFLIKT_MELDUNG]);
             }
 
-            // Uebernahme (E-37, E-38): Ist Vereinsfarbe 1 bzw. 2 leer, wird der gespeicherte Wert von farbe_primaer
-            // bzw. farbe_sekundaer uebernommen. Sie laeuft nur, wenn beim Speichern Einzelwerte geaendert werden;
+            // Uebernahme Vereinsfarbe 1 (E-38): nur bei gespeichert leerer Vereinsfarbe 1 und leerem Formularfeld.
+            // farbe_primaer bleibt unveraendert. Die Protokollzeile fuer Vereinsfarbe 1 schreibt die Schleife unten
+            // (Wert '' -> uebernommener Wert). Laeuft nur, wenn beim Speichern Einzelwerte geaendert werden.
+            if (array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== []) {
+                $uebernommen = self::uebernahmeVereinsfarbe1($dbRoh, (string) ($neu['vereinsfarbe_1'] ?? ''));
+                if ($uebernommen !== null) {
+                    $neu['vereinsfarbe_1'] = $uebernommen;
+                    $vomBenutzer[] = 'vereinsfarbe_1';
+                }
+            }
+
+            // Uebernahme Vereinsfarbe 2 (E-37), unveraendert: Sie laeuft nur, wenn beim Speichern Einzelwerte geaendert werden;
             // ein reiner Templatewechsel loest sie nicht aus. Protokoll: eine Zeile je Uebernahme auf dem Zielfeld;
             // das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
             $geleert = [];
