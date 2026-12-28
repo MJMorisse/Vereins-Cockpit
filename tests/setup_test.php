@@ -173,12 +173,61 @@ pruefe('Farben-Formular: ohne Vorschau kein Vorschau-Abschnitt', !str_contains($
 $html = setup_farben_html($standard, $standard, 'T', [], '<p>VORSCHAUTEST</p>');
 pruefe('Farben-Formular: Vorschau erscheint vor dem Formular', str_contains($html, 'VORSCHAUTEST') && strpos($html, 'VORSCHAUTEST') < strpos($html, '<form'));
 
-// --- Vorschau: nur gesetzte Werte, Overrides bleiben (E-36, Korrektur PR #144) ---
-$mitOverride = setup_farben_pruefen(['vereinsfarbe_1' => '#112233', 'farbe_akzent' => '#ff00ff'], 'sport');
-pruefe('Vorschau: gesetzter Akzent-Override bleibt unberuehrt', $mitOverride['werte']['farbe_akzent'] === '#ff00ff');
+// --- Vorschau: Ableitung aus Vereinsfarben 1 bis 3 (E-37, E-36). Gespeicherte Ueberschreibungen zeigt die Vorschau nicht (Option a, PR #144) ---
+// Vollstaendiges Formular-Array wie im echten Formular: alle Schluessel gesetzt, Stand mit abweichenden Seitenfarben.
+$formularPost = ['csrf_token' => 'T', 'aktion' => 'vorschau'];
+foreach (array_keys($standard) as $schluessel) {
+    $formularPost['stand_' . $schluessel] = (string) $standard[$schluessel];
+    $formularPost[$schluessel] = (string) $standard[$schluessel];
+}
+$formularPost['stand_farbe_primaer'] = '#ff0000';
+$formularPost['stand_farbe_sekundaer'] = '#00ff00';
+$formularPost['stand_farbe_akzent'] = '#ff00ff';
+$formularPost['farbe_primaer'] = '#ff0000';
+$formularPost['farbe_sekundaer'] = '#00ff00';
+$formularPost['farbe_akzent'] = '#ff00ff';
+$formularPost['vereinsfarbe_1'] = '#123456';
+$formularPost['vereinsfarbe_2'] = '#abcdef';
+$formularPost['vereinsfarbe_3'] = '#fedcba';
+$formularStand = setup_farben_stand_aus_post($formularPost);
+pruefe('Vorschau Formular: Stand aus dem Formular lesbar', is_array($formularStand));
+$formularEingabe = setup_farben_eingabe($formularPost, $formularStand);
+pruefe('Vorschau Formular: Eingabe enthaelt Stand-Seitenfarbe (Speichern-Pfad)', $formularEingabe['farbe_akzent'] === '#ff00ff');
+$formularVorschau = setup_farben_pruefen($formularEingabe, 'sport');
+pruefe('Vorschau Formular: Vorschau erzeugt', $formularVorschau['fehler'] === [] && is_array($formularVorschau['werte']));
+pruefe('Vorschau Formular: Primaer aus Vereinsfarbe 1', $formularVorschau['werte']['farbe_primaer'] === '#123456');
+pruefe('Vorschau Formular: Sekundaer aus Vereinsfarbe 2', $formularVorschau['werte']['farbe_sekundaer'] === '#abcdef');
+pruefe('Vorschau Formular: Akzent aus Vereinsfarbe 3', $formularVorschau['werte']['farbe_akzent'] === '#fedcba');
+pruefe('Vorschau Formular: Vereinsfarbe 1 bleibt im Ergebnis', $formularVorschau['werte']['vereinsfarbe_1'] === '#123456');
+
+// Leere Vereinsfarbe 1 mit Vorlage: Startwerte der Vorlage, Stand und Vereinsfarben 2 und 3 werden nicht abgeleitet (Fall 3)
+$leerV1 = setup_farben_eingabe(['vereinsfarbe_1' => '#000000', 'leer_vereinsfarbe_1' => '1', 'vereinsfarbe_2' => '#abcdef', 'vereinsfarbe_3' => '#fedcba'], $formularStand);
+$leerVorschau = setup_farben_pruefen($leerV1, 'sport');
+pruefe('Vorschau leere Farbe 1 mit Vorlage sport: Primaer ist Startwert', $leerVorschau['werte']['farbe_primaer'] === '#1576d6');
+pruefe('Vorschau leere Farbe 1 mit Vorlage sport: Sekundaer ist Startwert', $leerVorschau['werte']['farbe_sekundaer'] === '#4d5a66');
+pruefe('Vorschau leere Farbe 1 mit Vorlage sport: Akzent ist Startwert', $leerVorschau['werte']['farbe_akzent'] === '#ffb000');
+pruefe('Vorschau leere Farbe 1: Vereinsfarbe 1 bleibt leer', $leerVorschau['werte']['vereinsfarbe_1'] === '');
+$leerSchlicht = setup_farben_pruefen($leerV1, 'schlicht');
+pruefe('Vorschau leere Farbe 1 mit Vorlage schlicht: Primaer ist Startwert', $leerSchlicht['werte']['farbe_primaer'] === '#1f4e79');
+
+// Gespeicherte Ueberschreibungen: Vorschau zeigt sie nicht (Option a)
+$mitOverride = setup_farben_pruefen(['vereinsfarbe_1' => '#112233', 'farbe_akzent' => '#ff00ff', 'farbe_primaer' => '#ff0000', 'farbe_sekundaer' => '#00ff00'], 'sport');
+pruefe('Vorschau: Akzent-Override wird nicht angezeigt, Akzent kommt aus Vereinsfarbe 1', $mitOverride['werte']['farbe_akzent'] === '#112233');
+pruefe('Vorschau: Primaer-Override wird nicht angezeigt', $mitOverride['werte']['farbe_primaer'] === '#112233');
+pruefe('Vorschau: Sekundaer-Override wird nicht angezeigt', $mitOverride['werte']['farbe_sekundaer'] === '#112233');
 $ohneAkzent = setup_farben_pruefen(['vereinsfarbe_1' => '#112233'], 'sport');
-pruefe('Vorschau: nicht gesetzter Akzent wird aus der Vorlage abgeleitet', $ohneAkzent['werte']['farbe_akzent'] === Templates::basis('sport', ['vereinsfarbe_1' => '#112233'])['farbe_akzent']);
-pruefe('Vorschau: nicht gesetzte Primaerfarbe wird aus Vereinsfarbe 1 abgeleitet', $ohneAkzent['werte']['farbe_primaer'] === '#112233');
+pruefe('Vorschau: ohne Vereinsfarbe 2 nimmt Sekundaer Vereinsfarbe 1', $ohneAkzent['werte']['farbe_sekundaer'] === '#112233');
+pruefe('Vorschau: ohne Vereinsfarbe 3 nimmt Akzent Vereinsfarbe 1', $ohneAkzent['werte']['farbe_akzent'] === '#112233');
+pruefe('Vorschau: Primaer aus Vereinsfarbe 1', $ohneAkzent['werte']['farbe_primaer'] === '#112233');
+
+// Speichern: Ueberschreibungen bleiben in der Speicher-Eingabe unberuehrt (Speichern ist unveraendert)
+$ueberschrieben = $standard;
+$ueberschrieben['farbe_primaer'] = '#ff0000';
+$ueberschrieben['farbe_akzent'] = '#ff00ff';
+$speichernEingabe = setup_farben_eingabe(['vereinsfarbe_1' => '#112233'], $ueberschrieben);
+pruefe('Speichern: Akzent-Override bleibt in der Speicher-Eingabe', $speichernEingabe['farbe_akzent'] === '#ff00ff');
+pruefe('Speichern: Primaer-Override bleibt in der Speicher-Eingabe', $speichernEingabe['farbe_primaer'] === '#ff0000');
+pruefe('Speichern: Vereinsfarbe 1 wird in die Speicher-Eingabe uebernommen', $speichernEingabe['vereinsfarbe_1'] === '#112233');
 
 // --- Vorschau ---
 $vorschau = setup_vorschau_html($standard, '<Verein>');
