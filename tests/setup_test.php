@@ -285,7 +285,9 @@ pruefe('E-38: ungueltige Primaer wird nicht uebernommen', DesignSpeicher::uebern
 
 // --- E-37, E-38: Vorschau wendet dieselben Uebernahmen an wie das Speichern (Punkt 2, 3) ---
 // Beispiel aus dem Auftrag: Vereinsfarbe 1 leer, Primaer gespeichert, Vereinsfarbe 2 gesetzt.
-$beispielEingabe = setup_farben_eingabe(['leer_vereinsfarbe_1' => '1', 'vereinsfarbe_2' => '#abcdef', 'vereinsfarbe_3' => '#fedcba'], $standard);
+// Stand = gespeicherte Werte (wie das Formular sie zeigt), damit nur die Formularaenderungen zaehlen (E-31).
+$beispielStand = DesignSpeicher::stilAusRoh(['farbe_primaer' => '#123456']);
+$beispielEingabe = setup_farben_eingabe(['leer_vereinsfarbe_1' => '1', 'vereinsfarbe_2' => '#abcdef', 'vereinsfarbe_3' => '#fedcba'], $beispielStand);
 $beispiel = setup_farben_pruefen($beispielEingabe, 'sport', ['farbe_primaer' => DesignSpeicher::MARKIERUNG_OVERRIDE], ['farbe_primaer' => '#123456']);
 pruefe('Vorschau Uebernahme 1: Vereinsfarbe 1 kommt aus gespeicherter Primaer', $beispiel['werte']['vereinsfarbe_1'] === '#123456');
 pruefe('Vorschau Uebernahme 1: Primaer folgt Vereinsfarbe 1 (Spalte nach Uebernahme abgeleitet)', $beispiel['werte']['farbe_primaer'] === '#123456');
@@ -298,7 +300,8 @@ $ohneRoh = setup_farben_pruefen($beispielEingabe, 'sport', ['farbe_primaer' => D
 pruefe('Vorschau ohne Rohwerte: keine Uebernahme in Vereinsfarbe 1', $ohneRoh['werte']['vereinsfarbe_1'] === '');
 
 // Sekundaer-Uebernahme in der Vorschau (E-37): Vereinsfarbe 2 leer, gespeicherte Sekundaer.
-$sekEingabe = setup_farben_eingabe(['vereinsfarbe_1' => '#112233', 'leer_vereinsfarbe_2' => '1'], $standard);
+$sekStand = DesignSpeicher::stilAusRoh(['farbe_sekundaer' => '#654321']);
+$sekEingabe = setup_farben_eingabe(['vereinsfarbe_1' => '#112233', 'leer_vereinsfarbe_2' => '1'], $sekStand);
 $sek = setup_farben_pruefen($sekEingabe, '', ['farbe_sekundaer' => DesignSpeicher::MARKIERUNG_OVERRIDE], ['farbe_sekundaer' => '#654321']);
 pruefe('Vorschau Uebernahme 2: Vereinsfarbe 2 kommt aus gespeicherter Sekundaer', $sek['werte']['vereinsfarbe_2'] === '#654321');
 pruefe('Vorschau Uebernahme 2: Sekundaer folgt Vereinsfarbe 2', $sek['werte']['farbe_sekundaer'] === '#654321');
@@ -311,6 +314,23 @@ pruefe('E-37: keine Uebernahme, wenn Vereinsfarbe 2 gespeichert ist', DesignSpei
 pruefe('E-37: keine Uebernahme, wenn Vereinsfarbe 2 im Formular gesetzt ist', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '', 'farbe_sekundaer' => '#aabbcc'], '#123456') === null);
 pruefe('E-37: keine Uebernahme ohne gespeicherte Sekundaer', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '', 'farbe_sekundaer' => ''], '') === null);
 pruefe('E-37: ungueltige Sekundaer wird nicht uebernommen', DesignSpeicher::uebernahmeVereinsfarbe2(['vereinsfarbe_2' => '', 'farbe_sekundaer' => 'rot'], '') === null);
+
+// --- E-31: Vorschau und Speichern nutzen dieselbe Uebernahme-Bedingung ---
+$dbNurPrimaer = ['farbe_primaer' => '#123456'];
+$standNurPrimaer = DesignSpeicher::stilAusRoh($dbNurPrimaer);
+pruefe('E-31: Stand aus Rohwerten enthaelt die gespeicherte Primaerfarbe', $standNurPrimaer['farbe_primaer'] === '#123456');
+$vorschauOhneAenderung = setup_farben_pruefen(setup_farben_eingabe(['leer_vereinsfarbe_1' => '1'], $standNurPrimaer), '', [], $dbNurPrimaer);
+pruefe('E-31 Vorschau: ohne geaenderte Felder wird nichts uebernommen (Vereinsfarbe 1 bleibt leer)', $vorschauOhneAenderung['fehler'] === [] && $vorschauOhneAenderung['werte']['vereinsfarbe_1'] === '');
+$vorschauMitAenderung = setup_farben_pruefen(setup_farben_eingabe(['leer_vereinsfarbe_1' => '1', 'vereinsfarbe_2' => '#abcdef'], $standNurPrimaer), '', [], $dbNurPrimaer);
+pruefe('E-31 Vorschau: mit geaenderten Feldern wird uebernommen (Vereinsfarbe 1 aus Primaerfarbe)', $vorschauMitAenderung['werte']['vereinsfarbe_1'] === '#123456');
+$speichernOhneAenderung = DesignSpeicher::uebernahmenAnwenden($dbNurPrimaer, $standNurPrimaer, []);
+pruefe('E-31 Speichern: ohne geaenderte Felder keine Uebernahme, Werte unveraendert', $speichernOhneAenderung['uebernommen'] === [] && $speichernOhneAenderung['geleert'] === [] && $speichernOhneAenderung['neu'] === $standNurPrimaer);
+$speichernNurVorlage = DesignSpeicher::uebernahmenAnwenden($dbNurPrimaer, $standNurPrimaer, ['design']);
+pruefe('E-31 Speichern: nur die Vorlage geaendert, keine Uebernahme', $speichernNurVorlage['uebernommen'] === []);
+$neuMitAkzent = $standNurPrimaer;
+$neuMitAkzent['farbe_akzent'] = '#112233';
+$speichernMitAenderung = DesignSpeicher::uebernahmenAnwenden($dbNurPrimaer, $neuMitAkzent, ['farbe_akzent']);
+pruefe('E-31 Speichern: mit geaenderten Feldern gilt die Uebernahme (E-38)', $speichernMitAenderung['uebernommen'] === ['vereinsfarbe_1'] && $speichernMitAenderung['geleert'] === ['farbe_primaer'] && $speichernMitAenderung['neu']['vereinsfarbe_1'] === '#123456' && $speichernMitAenderung['neu']['farbe_primaer'] === '');
 
 // --- Verdrahtung (Quelltext, schwach) ---
 $seite = (string) file_get_contents(__DIR__ . '/../web/admin/setup.php');
@@ -331,6 +351,7 @@ pruefe('Speicher: fehlendes design behaelt den gespeicherten Wert', str_contains
 pruefe('E-38: Uebernahme laeuft ueber die gemeinsame reine Regel', str_contains($speicher, 'self::uebernahme($dbRoh'));
 pruefe('E-37/E-38: beide Uebernahmen in einer Zuordnung', str_contains($speicher, "'vereinsfarbe_1' => 'farbe_primaer', 'vereinsfarbe_2' => 'farbe_sekundaer'"));
 pruefe('E-38: Protokoll-Schleife bleibt bestehen', str_contains($speicher, 'INSERT INTO kern_design_werte_protokoll'));
+pruefe('E-31: Vorschau und Speichern rufen dieselbe Uebernahme-Funktion auf', str_contains($lib, 'DesignSpeicher::uebernahmenAnwenden(') && str_contains($speicher, 'self::uebernahmenAnwenden($dbRoh, $neu, $vomBenutzer)'));
 // Zeilen mit // zaehlen nicht: die Kopfzeile von setup.php nennt den Aufruf nur als Hinweis.
 $seiteOhneKommentare = (string) preg_replace('#^\s*//.*$#m', '', $seite);
 pruefe('Seite: kein direkter Vereinsdaten-Schreibaufruf', !str_contains($seiteOhneKommentare, 'kern_vereinsdaten_speichern('));
