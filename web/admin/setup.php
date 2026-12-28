@@ -150,7 +150,7 @@ if ($schritt === 'name') {
                 }
             } else {
                 // Vorschau: nur Pruefung und Anzeige, kein Speichern.
-                $pruefung = setup_farben_pruefen($eingabe);
+                $pruefung = setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? '');
                 if ($pruefung['fehler'] !== []) {
                     $meldungen = array_merge($meldungen, $pruefung['fehler']);
                 } else {
