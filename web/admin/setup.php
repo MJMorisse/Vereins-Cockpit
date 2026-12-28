@@ -155,16 +155,27 @@ if ($schritt === 'name') {
                     }
                 }
             } else {
-                // Vorschau: nur Pruefung und Anzeige, kein Speichern.
-                $pruefung = setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? '');
-                if ($pruefung['fehler'] !== []) {
-                    $meldungen = array_merge($meldungen, $pruefung['fehler']);
+                // Vorschau: nur Pruefung und Anzeige, kein Speichern. Wirksamer Wert wie auf der Live-Seite (E-31):
+                // Markierungen (override oder abgeleitet) nur lesend aus der Datenbank.
+                $markierungen = null;
+                try {
+                    $markierungen = (new DesignSpeicher(dw_verbindung()))->ladeMarkierungen(DW_VEREIN_ID);
+                } catch (Throwable $e) {
+                    error_log('VC Admin Setup Vorschau: Lesefehler (Details nicht protokolliert).');
+                }
+                if ($markierungen === null) {
+                    $meldungen[] = SETUP_MELDUNG_VORSCHAU_LESEN;
                 } else {
-                    foreach ($pruefung['warnungen'] as $text) {
-                        $meldungen[] = SETUP_MELDUNG_KONTRAST . $text;
+                    $pruefung = setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? '', $markierungen);
+                    if ($pruefung['fehler'] !== []) {
+                        $meldungen = array_merge($meldungen, $pruefung['fehler']);
+                    } else {
+                        foreach ($pruefung['warnungen'] as $text) {
+                            $meldungen[] = SETUP_MELDUNG_KONTRAST . $text;
+                        }
+                        $vdName = kern_vereinsdaten_lesen_status(['name']);
+                        $vorschau = setup_vorschau_html($pruefung['werte'], $vdName['name'] ?? null);
                     }
-                    $vdName = kern_vereinsdaten_lesen_status(['name']);
-                    $vorschau = setup_vorschau_html($pruefung['werte'], $vdName['name'] ?? null);
                 }
             }
         }
