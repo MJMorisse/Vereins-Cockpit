@@ -199,11 +199,19 @@ function setup_farben_stand_aus_post(array $post): ?array
 
 /**
  * Pruefung vor der Vorschau, ohne Speichern. Fehler blockieren die Vorschau; Kontrastwarnungen nicht (E-17).
+ * Die Vorschau leitet Primaer, Sekundaer und Akzent immer aus den Vereinsfarben 1 bis 3 ab (E-37, E-36), sofern gesetzt.
+ * Bei leerer Vereinsfarbe 1 gelten die Startwerte der Vorlage. Gespeicherte Ueberschreibungen zeigt die Vorschau
+ * im Setup nicht (bewusste Entscheidung, Setup laeuft nur beim ersten Einrichten). Die Speicherlogik bleibt davon unberuehrt.
  * @param array<string,string> $eingabe
  * @return array{werte: ?array<string,string>, fehler: list<string>, warnungen: list<string>}
  */
 function setup_farben_pruefen(array $eingabe, string $design = ''): array
 {
+    // Seitenfarben aus der Eingabe (sie stammt aus dem Stand) werden weder geprueft noch uebernommen.
+    // Die Vorschau rechnet sie ausschliesslich aus den Vereinsfarben ab.
+    foreach (['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'] as $schluessel) {
+        unset($eingabe[$schluessel]);
+    }
     $pruefung = DesignWerte::pruefe($eingabe, $design);
     if ($pruefung['fehler'] !== []) {
         $fehler = [];
@@ -212,15 +220,11 @@ function setup_farben_pruefen(array $eingabe, string $design = ''): array
         }
         return ['werte' => null, 'fehler' => $fehler, 'warnungen' => []];
     }
-    // Seitenfarben aus den Vereinsfarben (E-37), wie beim Speichern. Vorlage ('' = keine) bestimmt die Startwerte.
+    // Seitenfarben aus den Vereinsfarben (E-37). Vorlage ('' = keine) bestimmt die Startwerte bei leerer Vereinsfarbe 1.
     $werte = DesignWerte::vervollstaendigen($pruefung['werte']);
     $abgeleitet = Templates::basis($design === '' ? null : $design, $werte);
-    // Nur Seitenfarben, die nicht in der Eingabe stehen, kommen aus der Ableitung. Gesetzte Werte und gespeicherte
-    // Overrides (z. B. Akzent, E-36) bleiben unberuehrt.
     foreach (['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'] as $schluessel) {
-        if (!array_key_exists($schluessel, $pruefung['werte'])) {
-            $werte[$schluessel] = $abgeleitet[$schluessel];
-        }
+        $werte[$schluessel] = $abgeleitet[$schluessel];
     }
     return [
         'werte' => $werte,
