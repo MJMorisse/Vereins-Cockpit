@@ -84,9 +84,12 @@ final class DesignSpeicher
     /**
      * Nur lesend (E-31): je Farbe 'override' oder 'abgeleitet', so wie die Live-Seite die Werte wertet.
      * Zeile mit gueltigem Wert = override. Leere Zeile oder keine Zeile = abgeleitet (Vorlage bzw. Vereinsfarben).
-     * Schreibt nichts, keine Schemaaenderung.
+     * Zusaetzlich die gespeicherten Rohwerte (roh), damit die Vorschau dieselben Uebernahmen (E-37, E-38) anwenden
+     * kann wie das Speichern. Schreibt nichts, keine Schemaaenderung.
      *
-     * @return array<string, string> Farbschluessel => MARKIERUNG_OVERRIDE oder MARKIERUNG_ABGELEITET
+     * @return array{markierungen: array<string, string>, roh: array<string, string>}
+     *         markierungen: Farbschluessel => MARKIERUNG_OVERRIDE oder MARKIERUNG_ABGELEITET
+     *         roh: gespeicherte Rohwerte je Schluessel (ohne Abbildung)
      */
     public function ladeMarkierungen(int $vereinId): array
     {
@@ -94,8 +97,9 @@ final class DesignSpeicher
 
         $stmt = $this->pdo->prepare('SELECT schluessel, wert FROM vc_design_werte WHERE verein_id = :verein');
         $stmt->execute(['verein' => $vereinId]);
+        $zeilen = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return self::markierungen($stmt->fetchAll(PDO::FETCH_ASSOC));
+        return ['markierungen' => self::markierungen($zeilen), 'roh' => self::rohZeilen($zeilen)];
     }
 
     /**
