@@ -8,6 +8,7 @@ declare(strict_types=1);
 //   Logo:             kern_logo_hochladen() -> kern_vereinsdaten_speichern()
 //   Farben:           dw_speichern() (web/kern/gestaltung/designwerte_schnittstelle.php, DW_VEREIN_ID)
 // Der Schritt Startseite speichert nichts: Link und Vorschau mit dem gespeicherten Stand.
+// Farben (E-38): Die Setup-Abfrage nennt nur Vereinsfarbe 1 bis 3. Leer = nicht gesetzt.
 require_once __DIR__ . '/stammdaten_lib.php';
 require_once __DIR__ . '/../kern/gestaltung/DesignWerte.php';
 require_once __DIR__ . '/../kern/gestaltung/DesignSpeicher.php';
@@ -20,13 +21,11 @@ const SETUP_SCHRITTE = [
     'startseite' => 'Startseite',
 ];
 const SETUP_STANDARD_SCHRITT = 'name';
-const SETUP_FARBFELDER = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
+const SETUP_FARBFELDER = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
 const SETUP_FARBBEZEICHNUNGEN = [
-    'farbe_primaer' => 'Primärfarbe',
-    'farbe_sekundaer' => 'Sekundärfarbe',
-    'farbe_akzent' => 'Akzentfarbe',
-    'farbe_text' => 'Textfarbe',
-    'farbe_hintergrund' => 'Hintergrundfarbe',
+    'vereinsfarbe_1' => 'Vereinsfarbe 1 (Hauptfarbe)',
+    'vereinsfarbe_2' => 'Vereinsfarbe 2 (Nebenfarbe, sonst Vereinsfarbe 1)',
+    'vereinsfarbe_3' => 'Vereinsfarbe 3 (Akzentfarbe, sonst Vereinsfarbe 1)',
 ];
 
 const SETUP_MELDUNG_LESEN = 'Die Vereinsdaten können gerade nicht geladen werden. Bitte später erneut versuchen.';
@@ -40,6 +39,8 @@ const SETUP_MELDUNG_LOGO_HINWEIS = 'Erlaubt sind PNG, JPG und WebP, höchstens 2
 const SETUP_MELDUNG_STARTSEITE_KEIN_SPEICHERN = 'Dieser Schritt speichert nichts. Die Vorschau zeigt den gespeicherten Stand.';
 const SETUP_MELDUNG_VORSCHAU = 'Die Vorschau kann mit diesen Werten nicht erzeugt werden.';
 const SETUP_BEISPIELNAME = 'Beispielverein';
+/* Platzhalter des Farbwaehlers fuer leere (nicht gesetzte) Vereinsfarben. Er wird nie als Farbe gespeichert (E-38). */
+const SETUP_FARBPLATZHALTER = '#ffffff';
 
 /** Schritt aus der Adresse. Unbekannte oder fehlende Angabe ergibt den Standardschritt. */
 function setup_schritt(?string $angefragt): string
@@ -144,7 +145,8 @@ function setup_logo_html(string $token, string $stand, array $meldungen): string
 }
 
 /**
- * Eingabe fuer dw_speichern(): die Farben aus dem Formular (fehlt eine Farbe, gilt der Stand), alle anderen Designwerte aus dem Stand.
+ * Eingabe fuer dw_speichern(): die Vereinsfarben 1 bis 3 aus dem Formular, alle anderen Designwerte aus dem Stand (E-38).
+ * Leer = nicht gesetzt: Kontrollkaestchen "nicht setzen" oder unveraendert leer auf dem Platzhalter (#ffffff).
  * So enthaelt die Eingabe alle Schluessel, die DesignSpeicher verlangt.
  * @param array<array-key,mixed> $post
  * @param array<string,string> $stand
@@ -153,11 +155,14 @@ function setup_logo_html(string $token, string $stand, array $meldungen): string
 function setup_farben_eingabe(array $post, array $stand): array
 {
     $eingabe = [];
-    foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
+    foreach (DesignSpeicher::schluessel() as $schluessel) {
         if (in_array($schluessel, SETUP_FARBFELDER, true)) {
             // Fehlt das Feld im Formular, gilt der Stand (wie bei den uebrigen Designwerten).
             $wert = array_key_exists($schluessel, $post) ? $post[$schluessel] : ($stand[$schluessel] ?? '');
-            $eingabe[$schluessel] = is_string($wert) ? $wert : '';
+            $wert = is_string($wert) ? $wert : '';
+            $leer = ($post['leer_' . $schluessel] ?? '') === '1'
+                || (($stand[$schluessel] ?? '') === '' && strtolower($wert) === SETUP_FARBPLATZHALTER);
+            $eingabe[$schluessel] = $leer ? '' : $wert;
         } else {
             $eingabe[$schluessel] = (string) ($stand[$schluessel] ?? '');
         }
@@ -173,7 +178,7 @@ function setup_farben_eingabe(array $post, array $stand): array
 function setup_farben_stand_aus_post(array $post): ?array
 {
     $stand = [];
-    foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
+    foreach (DesignSpeicher::schluessel() as $schluessel) {
         $wert = $post['stand_' . $schluessel] ?? null;
         if (!is_string($wert) || strlen($wert) > 64) {
             return null;
@@ -185,12 +190,13 @@ function setup_farben_stand_aus_post(array $post): ?array
 
 /**
  * Pruefung vor der Vorschau, ohne Speichern. Fehler blockieren die Vorschau; Kontrastwarnungen nicht (E-17).
+ * Ohne Vorlage (leer) gelten die Code-Standardwerte; mit Vorlage deren Startwerte (E-38).
  * @param array<string,string> $eingabe
  * @return array{werte: ?array<string,string>, fehler: list<string>, warnungen: list<string>}
  */
-function setup_farben_pruefen(array $eingabe): array
+function setup_farben_pruefen(array $eingabe, string $design = ''): array
 {
-    $pruefung = DesignWerte::pruefe($eingabe);
+    $pruefung = DesignWerte::pruefe($eingabe, $design);
     if ($pruefung['fehler'] !== []) {
         $fehler = [];
         foreach ($pruefung['fehler'] as $schluessel => $text) {
@@ -199,7 +205,7 @@ function setup_farben_pruefen(array $eingabe): array
         return ['werte' => null, 'fehler' => $fehler, 'warnungen' => []];
     }
     return [
-        'werte' => DesignWerte::vervollstaendigen($pruefung['werte']),
+        'werte' => DesignWerte::vervollstaendigen($pruefung['werte'], $design),
         'fehler' => [],
         'warnungen' => array_values($pruefung['warnungen']),
     ];
@@ -220,8 +226,9 @@ function setup_vorschau_html(array $werte, ?string $name): string
 }
 
 /**
- * Formular Farben. Farbfelder sind Farbwaehler (#RRGGBB). Die uebrigen Designwerte bleiben als verstecktes Feld erhalten.
- * @param array<string,string> $werte angezeigte Werte
+ * Formular Farben. Die Vereinsfarben 1 bis 3 sind Farbwaehler (#RRGGBB) mit Kontrollkaestchen "nicht setzen" (E-38).
+ * Die uebrigen Designwerte bleiben als verstecktes Feld erhalten.
+ * @param array<string,string> $werte angezeigte Werte; leer = nicht gesetzt
  * @param array<string,string> $stand Stand beim Oeffnen (alle Designwerte)
  * @param list<string> $meldungen
  */
@@ -238,14 +245,16 @@ function setup_farben_html(array $werte, array $stand, string $token, array $mel
     $h .= "</ul>\n</section>\n";
     $h .= '<form method="post" action="setup.php?schritt=farben" novalidate>' . "\n";
     $h .= '  <input type="hidden" name="csrf_token" value="' . stammdaten_esc($token) . '">' . "\n";
-    foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
+    foreach (DesignSpeicher::schluessel() as $schluessel) {
         $h .= '  <input type="hidden" name="stand_' . $schluessel . '" value="' . stammdaten_esc((string) ($stand[$schluessel] ?? '')) . "\">\n";
     }
     foreach (SETUP_FARBFELDER as $schluessel) {
+        $wert = (string) ($werte[$schluessel] ?? '');
         $h .= '  <label>' . stammdaten_esc(SETUP_FARBBEZEICHNUNGEN[$schluessel]) . ' <input type="color" name="' . $schluessel . '" value="'
-            . stammdaten_esc((string) ($werte[$schluessel] ?? '#000000')) . "\"></label>\n";
+            . stammdaten_esc($wert !== '' ? $wert : SETUP_FARBPLATZHALTER) . '"></label>' . "\n";
+        $h .= '  <label><input type="checkbox" name="leer_' . $schluessel . '" value="1"' . ($wert === '' ? ' checked' : '') . '> nicht setzen</label>' . "\n";
     }
-    foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
+    foreach (DesignSpeicher::schluessel() as $schluessel) {
         if (!in_array($schluessel, SETUP_FARBFELDER, true)) {
             $h .= '  <input type="hidden" name="' . $schluessel . '" value="' . stammdaten_esc((string) ($stand[$schluessel] ?? '')) . "\">\n";
         }
