@@ -286,16 +286,19 @@ try {
         dwdb_pruefe($lade['farbe_akzent'] === '#654321', 'Der geaenderte Akzent wurde nicht gespeichert.');
     }) && $alleOk;
 
-    // 12. Uebernahme Vereinsfarbe 2 (E-37): gespeicherte farbe_sekundaer wird Vereinsfarbe 2, wenn diese leer ist; alte Spalte wird geleert, eine Protokollzeile.
+    // 12. Uebernahme Vereinsfarbe 2 (E-37, E-38): gespeicherte farbe_sekundaer wird Vereinsfarbe 2, wenn diese leer ist; alte Spalte wird geleert, eine Protokollzeile.
+    // Vereinsfarbe 1 ist gesetzt. Ohne Vereinsfarbe 1 gelten nach E-37 fuer die Seitenfarben die Standardwerte (Sekundaer folgt dann nicht Vereinsfarbe 2).
+    // Die Uebernahme selbst (E-38) laeuft unabhaengig davon.
     $ergebnisse[] = dwdb_fall('Uebernahme schreibt Vereinsfarbe 2 aus farbe_sekundaer und leert die Spalte', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
         $v = dwdb_neue_id($eigeneIds);
         $start = $standard;
+        $start['vereinsfarbe_1'] = '#112233';
         $start['farbe_sekundaer'] = '#654321';
         $e = $speicher->speichere($v, $start, $standard, 'DB-Test');
         dwdb_pruefe($e['ok'] === true, 'Ausgangszustand konnte nicht gespeichert werden.');
         $gesehen = $speicher->lade($v);
         $eingabe = $gesehen;
-        $eingabe['farbe_akzent'] = '#112233';
+        $eingabe['farbe_akzent'] = '#445566';
         $e = $speicher->speichere($v, $eingabe, $gesehen, 'DB-Test');
         dwdb_pruefe($e['ok'] === true, 'Speichern mit Uebernahme ist nicht erfolgreich.');
         $zeilen = dwdb_zeilen($pdo, $v);
@@ -306,7 +309,7 @@ try {
         dwdb_pruefe(($anzahl['farbe_sekundaer'] ?? 0) === 1, 'Das Leeren von farbe_sekundaer wurde zusaetzlich protokolliert (erwartet: nur der Ausgangszustand).');
         $lade = $speicher->lade($v);
         dwdb_pruefe($lade['farbe_sekundaer'] === '#654321', 'Die Sekundaerfarbe folgt nicht der Vereinsfarbe 2.');
-        dwdb_pruefe($lade['farbe_akzent'] === '#112233', 'Der geaenderte Akzent wurde nicht gespeichert.');
+        dwdb_pruefe($lade['farbe_akzent'] === '#445566', 'Der geaenderte Akzent wurde nicht gespeichert.');
     }) && $alleOk;
 
     // 13. Gesetzte Vereinsfarbe 2 im Formular: keine Uebernahme, farbe_sekundaer bleibt unveraendert.
