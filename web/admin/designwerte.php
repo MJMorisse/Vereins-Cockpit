@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * Adminseite Designwerte (M3-02, Konzept Abschnitt 9, Eintrag vom 25.12.2026; M4-10, E-30 bis E-34; M3-07.3, E-35 bis E-38).
  * Nur nach Anmeldung, mit CSRF-Pruefung. Kein SQL hier: Zugriff nur ueber web/kern/gestaltung/designwerte_schnittstelle.php.
- * Aufbau: Vorlage, Vereinsfarben (bis zu drei, leer = nicht gesetzt), Schriften, Logo, Abstand.
+ * Aufbau: Hauptübersicht "Designwerte pflegen" mit drei Bereichen: Vorlage, Vereinsfarben (bis zu drei, leer = nicht gesetzt), Schriften, Logo und Abstand (M3-08).
  * Detailbereich: Hauptfarbe und Nebenfarbe (abgeleitet aus Vereinsfarbe 1 und 2), Akzentfarbe (Standard = Vereinsfarbe 3, E-36),
  * Textfarbe und Hintergrundfarbe (nur hier, E-37). Abgeleitete Werte haben einen Haken "Standard verwenden".
  * Ablauf: "Pruefen" zeigt die geaenderten Felder, die Auswirkung und die betroffenen oeffentlichen Seiten.
@@ -322,7 +322,7 @@ header('Cache-Control: no-store');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Designwerte</title>
+<title>Designwerte pflegen</title>
 <style>
 body { font-family: sans-serif; margin: 1rem; line-height: 1.5; max-width: 40rem; }
 input, select, button { font-size: 1rem; min-height: 44px; box-sizing: border-box; }
@@ -339,7 +339,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 </head>
 <body>
 <p><a href="index.php">Zur&uuml;ck zum Adminbereich</a></p>
-<h1>Designwerte</h1>
+<h1>Designwerte pflegen</h1>
 <?php if ($hinweis !== null): ?>
 <p role="status"><?= dwa_h($hinweis) ?></p>
 <?php endif; ?>
@@ -404,7 +404,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 <?php else: ?>
 <form method="post" action="designwerte.php">
 <input type="hidden" name="csrf_token" value="<?= dwa_h($token) ?>">
-<fieldset>
+<fieldset id="bereich-vorlage">
 <legend>Vorlage</legend>
 <p>
 <label for="wert_design">Vorlage</label><br>
@@ -417,7 +417,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 </p>
 <p class="hinweis">Die Vorlage legt Layout und Startwerte fest. Gespeichert werden nur Abweichungen. Beim Wechsel bleiben bestehende Abweichungen erhalten.</p>
 </fieldset>
-<fieldset>
+<fieldset id="bereich-vereinsfarben">
 <legend>Vereinsfarben</legend>
 <p class="hinweis">Bis zu drei Vereinsfarben: Vereinsfarbe 1 ist die Hauptfarbe, Vereinsfarbe 2 die Nebenfarbe, Vereinsfarbe 3 der Standard der Akzentfarbe. Eine nicht gesetzte Farbe bitte mit "nicht gesetzt" kennzeichnen; sie wird nicht als Schwarz gespeichert.</p>
 <?php foreach (DWA_VEREINSFARBEN as $s => $titel): ?>
@@ -430,7 +430,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 </p>
 <?php endforeach; ?>
 </fieldset>
-<fieldset>
+<fieldset id="bereich-schriften">
 <legend>Schriften, Logo und Abstand</legend>
 <?php foreach (['schrift_ueberschrift', 'schrift_fliesstext', 'logo_position', 'abstand'] as $s): ?>
 <p>
