@@ -74,6 +74,50 @@ final class DesignSpeicher
         return self::designAus([DesignWerte::DESIGN_SCHLUESSEL => is_string($wert) ? $wert : '']);
     }
 
+    /** Markierung je Farbe (E-31, nur Vorschau): gespeicherter Wert oder abgeleitet. */
+    public const MARKIERUNG_OVERRIDE = 'override';
+    public const MARKIERUNG_ABGELEITET = 'abgeleitet';
+
+    /** Farben, fuer die eine Markierung geliefert wird. */
+    private const MARKIERUNG_FARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
+
+    /**
+     * Nur lesend (E-31): je Farbe 'override' oder 'abgeleitet', so wie die Live-Seite die Werte wertet.
+     * Zeile mit gueltigem Wert = override. Leere Zeile oder keine Zeile = abgeleitet (Vorlage bzw. Vereinsfarben).
+     * Schreibt nichts, keine Schemaaenderung.
+     *
+     * @return array<string, string> Farbschluessel => MARKIERUNG_OVERRIDE oder MARKIERUNG_ABGELEITET
+     */
+    public function ladeMarkierungen(int $vereinId): array
+    {
+        $this->pruefeVereinId($vereinId);
+
+        $stmt = $this->pdo->prepare('SELECT schluessel, wert FROM vc_design_werte WHERE verein_id = :verein');
+        $stmt->execute(['verein' => $vereinId]);
+
+        return self::markierungen($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Reine Logik zu ladeMarkierungen(): Markierung je Farbe aus den Zeilen der Tabelle.
+     * Ungueltige gespeicherte Werte zaehlen nicht als Override (wie bei lade()).
+     *
+     * @param list<array<string, mixed>> $zeilen
+     * @return array<string, string>
+     */
+    public static function markierungen(array $zeilen): array
+    {
+        $roh = self::rohZeilen($zeilen);
+        $ergebnis = [];
+        foreach (self::MARKIERUNG_FARBEN as $schluessel) {
+            $wert = $roh[$schluessel] ?? '';
+            $gueltig = $wert !== '' && DesignWerte::pruefe([$schluessel => $wert])['fehler'] === [];
+            $ergebnis[$schluessel] = $gueltig ? self::MARKIERUNG_OVERRIDE : self::MARKIERUNG_ABGELEITET;
+        }
+
+        return $ergebnis;
+    }
+
     /**
      * Reine Logik: geaenderte Felder mit altem und neuem Wert.
      * @param array<string, string> $alt
