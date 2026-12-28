@@ -33,7 +33,7 @@ final class DesignSpeicher
         'design' => 'Vorlage',
     ];
 
-    /** Schluessel mit Overrides gegen den Startwert des Templates. Primaer, Sekundaer und Akzent sind abgeleitet (E-37), nie Override. */
+    /** Schluessel mit Overrides gegen den Startwert des Templates. Primaer und Sekundaer sind abgeleitet (E-37), nie Override. Akzent: siehe speichere() und vollstaendig(). */
     private const OVERRIDE_SCHLUESSEL = ['farbe_text', 'farbe_hintergrund', 'schrift_ueberschrift', 'schrift_fliesstext', 'logo_position', 'abstand'];
 
     public function __construct(private PDO $pdo)
@@ -43,7 +43,7 @@ final class DesignSpeicher
     /** @return list<string> */
     public static function schluessel(): array
     {
-        return [...DesignWerte::VEREINSFARBEN, 'farbe_text', 'farbe_hintergrund', 'schrift_ueberschrift', 'schrift_fliesstext', 'logo_position', 'abstand'];
+        return [...DesignWerte::VEREINSFARBEN, 'farbe_akzent', 'farbe_text', 'farbe_hintergrund', 'schrift_ueberschrift', 'schrift_fliesstext', 'logo_position', 'abstand'];
     }
 
     /**
@@ -209,6 +209,8 @@ final class DesignSpeicher
         $gesehenVoll = DesignWerte::vervollstaendigen($gesehenPruefung['werte']);
         $warnungen = $pruefung['warnungen'];
         $designNeu = $designEingabe;
+        // Gespeicherter Rohwert des Akzents (leer = abgeleiteter Standard). Nur Overrides werden geschrieben.
+        $akzentNeuRoh = (string) ($pruefung['werte']['farbe_akzent'] ?? '');
 
         $vomBenutzer = array_column(self::aenderungen($gesehenVoll, $neu), 'schluessel');
         if ($designNeu !== $designGesehen) {
@@ -260,7 +262,7 @@ final class DesignSpeicher
                 }
             }
 
-            // Primaer, Sekundaer und Akzent kommen aus den Vereinsfarben (E-37). Gespeicherte Einzelwerte werden ersetzt,
+            // Primaer und Sekundaer kommen aus den Vereinsfarben (E-37). Gespeicherte Einzelwerte werden ersetzt,
             // nicht als Override behalten: je gespeichertem Wert eine Protokollzeile und ein leerer Wert (vc_admin hat kein DELETE).
             foreach (DesignWerte::ABGELEITET as $schluessel) {
                 $rohWert = $dbRoh[$schluessel] ?? '';
@@ -269,6 +271,15 @@ final class DesignSpeicher
                     $upsert->execute([$vereinId, $schluessel, '']);
                     $geaendert[] = $schluessel;
                 }
+            }
+
+            // Akzent (Override mit abgeleitetem Standard): nur schreiben, wenn der Benutzer das Feld geaendert hat.
+            // Gespeicherte Akzentwerte bleiben sonst unveraendert (nicht loeschen). Leer = abgeleiteter Standard.
+            $rohAkzent = (string) ($dbRoh['farbe_akzent'] ?? '');
+            if (in_array('farbe_akzent', $vomBenutzer, true) && $akzentNeuRoh !== $rohAkzent) {
+                $protokoll->execute([$vereinId, 'farbe_akzent', $rohAkzent !== '' ? $rohAkzent : $db['farbe_akzent'], $akzentNeuRoh, $benutzer]);
+                $upsert->execute([$vereinId, 'farbe_akzent', $akzentNeuRoh]);
+                $geaendert[] = 'farbe_akzent';
             }
 
             // Templatewechsel (E-34): design wird geschrieben, Overrides nur fuer die vom Benutzer geaenderten Felder.
@@ -332,8 +343,11 @@ final class DesignSpeicher
 
         $werte = Templates::vollstaendig($design === '' ? null : $design, $overrides);
 
-        // Primaer, Sekundaer und Akzent werden aus den Vereinsfarben abgeleitet (E-37) und gelten vor den Templatewerten.
-        return DesignWerte::vervollstaendigen($werte + $vereinsfarben);
+        // Akzent: gespeicherter Override, leer = abgeleiteter Standard (vervollstaendigen). Gilt vor den Templatewerten.
+        $akzent = DesignWerte::pruefe(['farbe_akzent' => (string) ($gespeichert['farbe_akzent'] ?? '')])['werte'];
+
+        // Primaer und Sekundaer werden aus den Vereinsfarben abgeleitet (E-37) und gelten vor den Templatewerten.
+        return DesignWerte::vervollstaendigen(array_merge($werte, $vereinsfarben, ['farbe_akzent' => $akzent['farbe_akzent'] ?? '']));
     }
 
     /**
