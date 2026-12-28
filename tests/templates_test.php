@@ -87,7 +87,7 @@ tpl_pruefe('Rundreise: vollstaendig(overrides(vollstaendig)) bleibt gleich', Tem
 // 10. Fehler: nicht waehlbares Template und unbekannter Schluessel.
 tpl_pruefe('Template vereinsseite ist waehlbar', !tpl_wirft(static fn () => Templates::startwerte('vereinsseite')));
 $klubhaus = Templates::startwerte('vereinsseite');
-tpl_pruefe('Vereinsseite: Startwerte wie Sport (Arial, Farben wie Sport), Text bleibt #1a1a1a (E-38)', array_diff_key($klubhaus, ['farbe_text' => '']) === array_diff_key($sport, ['farbe_text' => '']) && $klubhaus['farbe_text'] === '#1a1a1a');
+tpl_pruefe('Vereinsseite (Klubhaus): Startwerte wie Sport (Arial, Farben wie Sport), Text #000000 (E-38)', array_diff_key($klubhaus, ['farbe_text' => '']) === array_diff_key($sport, ['farbe_text' => '']) && $klubhaus['farbe_text'] === '#000000');
 tpl_pruefe('Unbekanntes Template wird abgelehnt', tpl_wirft(static fn () => Templates::startwerte('kachel')));
 tpl_pruefe('Unbekannter Schlüssel in overrides wird abgelehnt', tpl_wirft(static fn () => Templates::overrides('sport', ['css' => 'body{}'])));
 
