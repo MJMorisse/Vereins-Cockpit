@@ -22,7 +22,7 @@ function vc_template_schlicht_css(): string
         '.vc-vk p { margin: 0 0 var(--vc-abstand); line-height: 1.6; }',
         '.vc-sl-kopf { display: flex; align-items: center; justify-content: var(--vc-logo-ausrichtung); gap: var(--vc-abstand); padding: var(--vc-abstand) 0; border-bottom: 1px solid var(--vc-farbe-sekundaer); }',
         '.vc-sl-logo { padding: 0.25rem 0.5rem; border: 1px solid var(--vc-farbe-sekundaer); }',
-        '.vc-sl-name { font-family: var(--vc-schrift-ueberschrift); font-size: 1.3rem; color: var(--vc-farbe-primaer); }',
+        '.vc-sl-name { font-family: var(--vc-schrift-ueberschrift); font-size: 1.3rem; color: var(--vc-farbe-primaer); overflow-wrap: normal; }',
         '.vc-sl-menue ul { display: flex; flex-wrap: wrap; gap: 0.25rem var(--vc-abstand); margin: 0; padding: 0.5rem 0; list-style: none; }',
         '.vc-sl-menue a { color: var(--vc-farbe-primaer); }',
         '.vc-sl-menue a.aktiv { text-decoration: underline; }',
