@@ -287,7 +287,7 @@ try {
     }) && $alleOk;
 
     // 12. Uebernahme Vereinsfarbe 2 (E-37, E-38): gespeicherte farbe_sekundaer wird Vereinsfarbe 2, wenn diese leer ist; alte Spalte wird geleert, eine Protokollzeile.
-    // Vereinsfarbe 1 ist gesetzt. Ohne Vereinsfarbe 1 gelten nach E-37 fuer die Seitenfarben die Standardwerte (Sekundaer folgt dann nicht Vereinsfarbe 2).
+    // Vereinsfarbe 1 ist gesetzt. Ohne Vereinsfarbe 1 zeigt Sekundaer den Vorlagen-Startwert (E-37); dann folgt Sekundaer nicht Vereinsfarbe 2.
     // Die Uebernahme selbst (E-38) laeuft unabhaengig davon.
     $ergebnisse[] = dwdb_fall('Uebernahme schreibt Vereinsfarbe 2 aus farbe_sekundaer und leert die Spalte', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
         $v = dwdb_neue_id($eigeneIds);
