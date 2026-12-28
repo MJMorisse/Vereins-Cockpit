@@ -192,6 +192,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Die Schrift würde den Standard verändern (Standard `systemsans` ist ein anderer Stapel als der Arial-Stapel in `web/basis/style.css`) und braucht eine eigene Entscheidung.
 - Verweis: E-20; Konzept Abschnitt 9, Eintrag vom 25.12.2026.
 - Status: entschieden nach Empfehlung, 25.12.2026
+- Änderung (28.12.2026, Projektinhaber im Chat): Die Seitenfarben (Primär-, Sekundär- und Akzentfarbe) werden aus den Vereinsfarben abgeleitet; Text und Hintergrund haben feste Standardwerte (E-37) (Konzept Abschnitt 6, Punkt 1). Abweichungen davon werden nur als Overrides gespeichert (E-34). Die Akzentfarbe bleibt als Detailwert mit abgeleitetem Standard (E-36). Status der Änderung: bestaetigt durch Projektinhaber, 28.12.2026 (Chat).
 
 ### E-22 Schrift auf öffentlichen Seiten (M3-06)
 - Datum: 25.12.2026
@@ -204,7 +205,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-23 Sekundärfarbe (M3-06)
 - Datum: 25.12.2026
 - Frage: Wie wirkt die Sekundärfarbe auf den öffentlichen Seiten?
-- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Vereinsseite, Schlicht) so: Rahmen und Trennlinien: Sekundärfarbe, Akzente: Akzentfarbe. Akzente sind Leisten, Hinweise und Akzentflächen.
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Vereinsseite, Schlicht; ab 28.12.2026 Klubhaus, vormals Vereinsseite) so: Rahmen und Trennlinien: Sekundärfarbe, Akzente: Akzentfarbe. Akzente sind Leisten, Hinweise und Akzentflächen.
 - Begründung: Die Templates brauchen die Sekundärfarbe für Rahmen und Trennlinien; Akzente nutzen die Akzentfarbe. Die frühere Begründung (keine Regel verwendet die Variable) entfällt. Änderung vom 27.12.2026, Status des Eintrags unverändert.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
@@ -262,7 +263,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-30 Designs: Templates
 - Datum: 27.12.2026
 - Frage: Welche Designs gibt es, wie wählt der Verein eines, und was wird gespeichert?
-- Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist die heutige Darstellung, wenn kein design gesetzt oder ungültig ist (leer oder ungültig = heutige Darstellung; bestaetigt, Projektinhaber im Chat). „Schlicht“ ist ein wählbares Template mit Serif-Überschriften, kein Rückfall. (Änderung laut Freigabe des Projektinhabers vom 27.12.2026, Punkt 1 „Rückfall und Schrift“, Variante c).
+- Entscheidung: Es gibt drei Templates. Jedes Template ist ein festes Layout plus Design. 1. „Sport“ (modern, sportlich; Layout fest). 2. „Vereinsseite“ (ab 28.12.2026: „Klubhaus“; Kachel-Layout mit Topbar, Menü, Einstiegsteaser, Kachelreihe, Nachrichtenkarten, Zahlenband, Spielliste, Sponsorenfeld, Aufruf und Footer mit Login-Feld; Layout fest). 3. „Schlicht“ (ruhige Textseite, schmale Spalte, Serif-Überschriften; Layout fest). Die Grundfarben kommen aus den Einstellungen. Der Verein wählt das Template im Backend über das Feld `design`. Die Templates sind fertige Code-Presets mit Startwerten. Gespeichert werden nur Abweichungen vom Template (Overrides). Das Layout ist je Template fest und nicht pro Verein frei konfigurierbar. Die Template-Layouts dürfen das HTML-Markup unterscheiden, nicht nur das CSS. Umschalten ist jederzeit möglich. Rückfall ist die heutige Darstellung, wenn kein design gesetzt oder ungültig ist (leer oder ungültig = heutige Darstellung; bestaetigt, Projektinhaber im Chat). „Schlicht“ ist ein wählbares Template mit Serif-Überschriften, kein Rückfall. (Änderung laut Freigabe des Projektinhabers vom 27.12.2026, Punkt 1 „Rückfall und Schrift“, Variante c).
 - Hinweis: Die Layout-Unterschiede (Kartenform) berühren E-14 (keine Radien in M3). E-14 wird für Template-Layouts angepasst. Das ist mit E-14 (Änderung vom 27.12.2026) bestaetigt durch Projektinhaber, 27.12.2026 (Chat).
 - Begründung: Auftrag des Projektinhabers (M4-09, GID 1221848936514073). Konzept Abschnitt 6, Punkt 2, wird entsprechend angepasst.
 - Quelle: Asana 1221848936514073; Konzept Abschnitt 6, Punkt 2.
@@ -306,6 +307,30 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: Asana 1221848936514073; E-30.
 - Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
 - Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
+
+### E-35 Name des Templates „Vereinsseite“ und Designvorgaben
+- Datum: 28.12.2026
+- Frage: Wie heißt das Template „Vereinsseite“, und was ändert sich an den Designvorgaben?
+- Entscheidung: Das Template heißt ab 28.12.2026 „Klubhaus“. Die Templates heißen damit „Sport“, „Klubhaus“ und „Schlicht“. Designwerte werden vor M5 umgesetzt: Vereinsfarben bis zu drei, Hauptübersicht „Designwerte pflegen“ mit drei Bereichen (Template, Vereinsfarben, Schriften, Logo und Abstand), weitere Werte nur im Detailbereich. Meilenstein M4 gilt erst mit einer verkaufsfähigen Plattform (Aussehen und Technik).
+- Begründung: Der Name „Vereinsseite“ war nicht tragfähig. Der Projektinhaber hat die Namensvorlage des Koordinators übernommen.
+- Quelle: Konzept Abschnitt 9, Eintrag vom 28.12.2026; Pull Request #140.
+- Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat: „konzept ist freigegeben“)
+
+### E-36 Akzentfarbe als Detailwert bei abgeleiteten Seitenfarben
+- Datum: 28.12.2026
+- Frage: Bleibt die Akzentfarbe ein eigener Wert, obwohl die Seitenfarben aus den Vereinsfarben abgeleitet werden?
+- Entscheidung: Ja. Die Akzentfarbe bleibt als Detailwert mit abgeleitetem Standard aus den Vereinsfarben. Sie ist nur im Detailbereich änderbar, nicht in der Hauptübersicht. Abweichungen davon werden als Overrides gespeichert (E-34).
+- Begründung: Entscheidung des Projektinhabers im Chat (28.12.2026). Ergänzt E-21 (Seitenfarben aus Vereinsfarben abgeleitet) und E-35.
+- Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 9, Eintrag vom 28.12.2026; E-21; Pull Request #140.
+- Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat)
+
+### E-37 Ableitung der Seitenfarben aus den Vereinsfarben
+- Datum: 28.12.2026
+- Frage: Welche Vereinsfarbe wirkt auf welche Seitenfarbe, und sind Text und Hintergrund einzeln einstellbar?
+- Entscheidung: Vereinsfarbe 1 ist die Primärfarbe, Vereinsfarbe 2 die Sekundärfarbe, Vereinsfarbe 3 der Standardwert der Akzentfarbe (E-36). Text- und Hintergrundfarbe sind Designwerte mit festem Standardwert. Abweichende Werte sind nur im Detailbereich als Override möglich (E-34). Die Kontrastprüfung (E-17) warnt bei Unterschreitung. Standardwerte: Hintergrund #FFFFFF, Text #1A1A1A (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen). Fehlt Vereinsfarbe 2 oder 3, übernimmt die fehlende Rolle die Vereinsfarbe 1 (Empfehlung des Koordinators, Festlegung für die Umsetzung). Ist Vereinsfarbe 1 nicht gesetzt, gelten für Primär-, Sekundär- und Akzentfarbe die heutigen Standardwerte aus dem Code (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen); Text und Hintergrund bleiben bei #1A1A1A und #FFFFFF. Die Auswahl der Vereinsfarben erfolgt über den Farbwähler mit Hex-Prüfung (E-15).
+- Begründung: Empfehlung des Koordinators, vom Projektinhaber übernommen (Chat, 28.12.2026). Hält die Zahl der Felder klein; die Kontrastprüfung bleibt verbindlich.
+- Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 3a; E-15, E-17, E-21, E-36; Pull Request #140.
+- Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat, Empfehlung übernommen)
 
 ## Offene Betreiberschritte
 
