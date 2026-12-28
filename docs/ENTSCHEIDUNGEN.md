@@ -331,6 +331,17 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Empfehlung des Koordinators, vom Projektinhaber übernommen (Chat, 28.12.2026). Hält die Zahl der Felder klein; die Kontrastprüfung bleibt verbindlich.
 - Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 3a; E-15, E-17, E-21, E-36; Pull Request #140.
 - Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat, Empfehlung übernommen)
+- Verweis: E-38 (Uebernahme gespeicherter Farben in die Vereinsfarben, Umsetzung M3-07.1).
+
+### E-38 Uebernahme gespeicherter Farben in die Vereinsfarben
+- Datum: 28.12.2026
+- Frage: Was geschieht mit bereits gespeicherten Werten farbe_primaer und farbe_sekundaer, wenn die Vereinsfarben eingefuehrt werden?
+- Entscheidung: Ist vereinsfarbe_1 leer, wird der gespeicherte Wert von farbe_primaer nach vereinsfarbe_1 uebernommen. Entsprechend wird farbe_sekundaer nach vereinsfarbe_2 uebernommen, wenn vereinsfarbe_2 leer ist. Die alte Spalte wird danach geleert. Je Uebernahme entsteht eine Protokollzeile. Die Uebernahme laeuft beim Speichern mit Aenderung, nicht beim Lesen. Eine leere Vereinsfarbe gilt als nicht gesetzt, nicht als #000000.
+- Begruendung: Nach E-37 sind die Vereinsfarben die Quelle der Seitenfarben. Bereits gespeicherte Werte sollen dabei nicht verloren gehen.
+- Quelle: Asana 1221874753574692 (M3-07.1), Notiz mit Entscheidungen; E-37.
+- Umsetzung: web/kern/gestaltung/DesignSpeicher.php, web/kern/gestaltung/DesignWerte.php, web/kern/gestaltung/templates/Templates.php. Tests: tests/vereinsfarben_test.php, tests/db/designwerte_db_test.php (Fall 11). Die Tests laufen in der CI; lokal nicht ausgefuehrt.
+- Status: offen zur Bestaetigung durch den Projektinhaber.
+
 
 ## Offene Betreiberschritte
 
