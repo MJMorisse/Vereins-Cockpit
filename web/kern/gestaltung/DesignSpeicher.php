@@ -33,8 +33,8 @@ final class DesignSpeicher
         'vereinsfarbe_' => 'Farben',
     ];
 
-    /** Uebernahme Sekundaer (E-37): Vereinsfarbe => bisheriger Schluessel. Vereinsfarbe 1 regelt uebernahmeVereinsfarbe1() (E-38). */
-    private const UEBERNAHMEN = ['vereinsfarbe_2' => 'farbe_sekundaer'];
+    /** Uebernahmen (E-37, E-38): Vereinsfarbe => bisheriger Schluessel. Gleiche Regel fuer beide (uebernahme()). */
+    private const UEBERNAHMEN = ['vereinsfarbe_1' => 'farbe_primaer', 'vereinsfarbe_2' => 'farbe_sekundaer'];
 
     public function __construct(private PDO $pdo)
     {
@@ -130,15 +130,38 @@ final class DesignSpeicher
      */
     public static function uebernahmeVereinsfarbe1(array $dbRoh, string $neuVereinsfarbe1): ?string
     {
-        if (($dbRoh['vereinsfarbe_1'] ?? '') !== '' || $neuVereinsfarbe1 !== '') {
+        return self::uebernahme($dbRoh, $neuVereinsfarbe1, 'vereinsfarbe_1', 'farbe_primaer');
+    }
+
+    /**
+     * Reine Logik E-37: Uebernahme von Sekundaerfarbe in Vereinsfarbe 2. Gleiche Regel wie E-38 (uebernahme()).
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @param string $neuVereinsfarbe2 Formularwert von Vereinsfarbe 2 ('' = nicht gesetzt)
+     * @return string|null zu uebernehmender Wert, sonst null
+     */
+    public static function uebernahmeVereinsfarbe2(array $dbRoh, string $neuVereinsfarbe2): ?string
+    {
+        return self::uebernahme($dbRoh, $neuVereinsfarbe2, 'vereinsfarbe_2', 'farbe_sekundaer');
+    }
+
+    /**
+     * Gemeinsame reine Regel (E-37, E-38): Vereinsfarbe wird aus der bisherigen Spalte uebernommen, nur wenn die
+     * gespeicherte Vereinsfarbe leer ist UND das Formularfeld leer bleibt. Die bisherige Spalte muss einen gueltigen
+     * gespeicherten Wert haben. Sonst gibt es nichts zu uebernehmen.
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @return string|null zu uebernehmender Wert (kleingeschrieben), sonst null
+     */
+    public static function uebernahme(array $dbRoh, string $neuZiel, string $ziel, string $alt): ?string
+    {
+        if (($dbRoh[$ziel] ?? '') !== '' || $neuZiel !== '') {
             return null;
         }
-        $primaer = (string) ($dbRoh['farbe_primaer'] ?? '');
-        if ($primaer === '' || DesignWerte::pruefe(['farbe_primaer' => $primaer])['fehler'] !== []) {
+        $wert = (string) ($dbRoh[$alt] ?? '');
+        if ($wert === '' || DesignWerte::pruefe([$alt => $wert])['fehler'] !== []) {
             return null;
         }
 
-        return strtolower($primaer);
+        return strtolower($wert);
     }
 
     /**
@@ -309,43 +332,25 @@ final class DesignSpeicher
                 return self::ergebnis(false, true, [], [self::KONFLIKT_MELDUNG]);
             }
 
-            // Uebernahme Vereinsfarbe 1 (E-38): nur bei gespeichert leerer Vereinsfarbe 1 und leerem Formularfeld.
-            // Die Protokollzeile fuer Vereinsfarbe 1 schreibt die Schleife unten
-            // (Wert '' -> uebernommener Wert). Laeuft nur, wenn beim Speichern Einzelwerte geaendert werden.
-            // Danach wird die alte Spalte farbe_primaer geleert (E-38); ihre Protokollzeile entfaellt (steht im Zielfeld).
+            // Uebernahmen (E-37, E-38): gespeicherte Vereinsfarbe leer und Formularfeld leer, die bisherige Spalte hat einen Wert.
+            // Die bisherige Spalte wird danach geleert. Protokoll: eine Zeile auf dem Zielfeld; das Leeren der alten Spalte
+            // wird nicht zusaetzlich protokolliert. Laeuft nur, wenn beim Speichern Einzelwerte geaendert werden
+            // (ein reiner Templatewechsel loest sie nicht aus).
             $geleert = [];
             if (array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== []) {
-                $uebernommen = self::uebernahmeVereinsfarbe1($dbRoh, (string) ($neu['vereinsfarbe_1'] ?? ''));
-                if ($uebernommen !== null) {
-                    $neu['vereinsfarbe_1'] = $uebernommen;
-                    $neu['farbe_primaer'] = '';
-                    $geleert[] = 'farbe_primaer';
-                    $vomBenutzer[] = 'vereinsfarbe_1';
-                    $vomBenutzer[] = 'farbe_primaer';
+                foreach (self::UEBERNAHMEN as $uebZiel => $uebAlt) {
+                    $uebernommen = self::uebernahme($dbRoh, (string) ($neu[$uebZiel] ?? ''), $uebZiel, $uebAlt);
+                    if ($uebernommen === null) {
+                        continue;
+                    }
+                    $neu[$uebZiel] = $uebernommen;
+                    if (!in_array($uebAlt, $vomBenutzer, true)) {
+                        $neu[$uebAlt] = '';
+                        $geleert[] = $uebAlt;
+                    }
+                    $vomBenutzer[] = $uebZiel;
+                    $vomBenutzer[] = $uebAlt;
                 }
-            }
-
-            // Uebernahme Vereinsfarbe 2 (E-37), unveraendert: Sie laeuft nur, wenn beim Speichern Einzelwerte geaendert werden;
-            // ein reiner Templatewechsel loest sie nicht aus. Protokoll: eine Zeile je Uebernahme auf dem Zielfeld;
-            // das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
-            $uebernahmen = array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== [] ? self::UEBERNAHMEN : [];
-            foreach ($uebernahmen as $uebZiel => $uebAlt) {
-                if (($dbRoh[$uebZiel] ?? '') !== '' || ($dbRoh[$uebAlt] ?? '') === '') {
-                    continue;
-                }
-                if (DesignWerte::pruefe([$uebAlt => $dbRoh[$uebAlt]])['fehler'] !== []) {
-                    continue;
-                }
-                // Hat der Benutzer die Vereinsfarbe selbst gesetzt, gilt sein Wert; sonst der gespeicherte.
-                $neu[$uebZiel] = (in_array($uebZiel, $vomBenutzer, true) && $neu[$uebZiel] !== '')
-                    ? $neu[$uebZiel]
-                    : $dbRoh[$uebAlt];
-                if (!in_array($uebAlt, $vomBenutzer, true)) {
-                    $neu[$uebAlt] = '';
-                    $geleert[] = $uebAlt;
-                }
-                $vomBenutzer[] = $uebZiel;
-                $vomBenutzer[] = $uebAlt;
             }
             $vomBenutzer = array_values(array_unique($vomBenutzer));
 
