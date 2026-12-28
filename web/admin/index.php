@@ -233,9 +233,6 @@ $modulListe = vc_modul_uebersicht(VC_MODUL_REGISTER, $modulFrei ?? [], $modulSpe
 <?php if (kern_recht_seite_erlaubt('protokoll.php', vc_admin_rolle_aktuell())): ?>
 <li><a href="protokoll.php">Letzte Änderungen</a> (Änderungen an Personen und Trainingszeiten, ohne alte und neue Werte)</li>
 <?php endif; ?>
-<?php if (kern_recht_seite_erlaubt('protokoll.php', vc_admin_rolle_aktuell())): ?>
-<li><a href="protokoll.php">Protokoll anzeigen</a> (Änderungen an Personen und Trainingszeiten, ohne alte und neue Werte)</li>
-<?php endif; ?>
 </ul>
 </nav>
 </section>
