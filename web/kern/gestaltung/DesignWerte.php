@@ -28,6 +28,10 @@ final class DesignWerte
         'schrift_fliesstext' => 'arial',
         'logo_position' => 'links',
         'abstand' => 'normal',
+        // Vereinsfarben (E-37): leer = nicht gesetzt. 1 = Primaer, 2 = Sekundaer, 3 = Standard der Akzentfarbe (E-36).
+        'vereinsfarbe_1' => '',
+        'vereinsfarbe_2' => '',
+        'vereinsfarbe_3' => '',
     ];
 
     /** Schriftauswahl: Schlüssel => CSS-Schriftstapel. Keine Webfonts, keine externen Quellen. */
@@ -44,6 +48,9 @@ final class DesignWerte
 
     /** Schlüssel für die Vorlage (Template). Gespeichert wird er in vc_design_werte wie die anderen Schlüssel. */
     public const DESIGN_SCHLUESSEL = 'design';
+
+    /** Vereinsfarben (E-37): drei Felder. Leer = nicht gesetzt. */
+    public const VEREINSFARBEN = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
 
     /** Whitelist der Vorlagen (E-30). Leerer Wert = keine Vorlage, heutige Darstellung. */
     public const DESIGNE = ['sport', 'vereinsseite', 'schlicht'];
@@ -148,6 +155,17 @@ final class DesignWerte
             }
             if (!is_string($wert)) {
                 $fehler[$name] = 'Wert muss Text sein.';
+                continue;
+            }
+
+            if (in_array($name, self::VEREINSFARBEN, true)) {
+                if ($wert === '') {
+                    $werte[$name] = '';
+                } elseif (preg_match('/^#[0-9a-fA-F]{6}$/', $wert) === 1) {
+                    $werte[$name] = strtolower($wert);
+                } else {
+                    $fehler[$name] = 'Farbe muss im Format #RRGGBB angegeben werden.';
+                }
                 continue;
             }
 
