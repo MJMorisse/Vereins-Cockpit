@@ -192,7 +192,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Die Schrift würde den Standard verändern (Standard `systemsans` ist ein anderer Stapel als der Arial-Stapel in `web/basis/style.css`) und braucht eine eigene Entscheidung.
 - Verweis: E-20; Konzept Abschnitt 9, Eintrag vom 25.12.2026.
 - Status: entschieden nach Empfehlung, 25.12.2026
-- Änderung (28.12.2026, Projektinhaber im Chat): Die Seitenfarben (Flächen, Text, Akzente) werden aus den Vereinsfarben abgeleitet (Konzept Abschnitt 6, Punkt 1). Abweichungen davon werden nur als Overrides gespeichert (E-34). Die Akzentfarbe bleibt als Detailwert mit abgeleitetem Standard (E-36). Status der Änderung: bestaetigt durch Projektinhaber, 28.12.2026 (Chat).
+- Änderung (28.12.2026, Projektinhaber im Chat): Die Seitenfarben (Primär-, Sekundär- und Akzentfarbe) werden aus den Vereinsfarben abgeleitet; Text und Hintergrund haben feste Standardwerte (E-37) (Konzept Abschnitt 6, Punkt 1). Abweichungen davon werden nur als Overrides gespeichert (E-34). Die Akzentfarbe bleibt als Detailwert mit abgeleitetem Standard (E-36). Status der Änderung: bestaetigt durch Projektinhaber, 28.12.2026 (Chat).
 
 ### E-22 Schrift auf öffentlichen Seiten (M3-06)
 - Datum: 25.12.2026
@@ -327,7 +327,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-37 Ableitung der Seitenfarben aus den Vereinsfarben
 - Datum: 28.12.2026
 - Frage: Welche Vereinsfarbe wirkt auf welche Seitenfarbe, und sind Text und Hintergrund einzeln einstellbar?
-- Entscheidung: Vereinsfarbe 1 ist die Primärfarbe, Vereinsfarbe 2 die Sekundärfarbe, Vereinsfarbe 3 der Standardwert der Akzentfarbe (E-36). Text- und Hintergrundfarbe sind Designwerte mit abgeleitetem Standardwert. Abweichende Werte sind nur im Detailbereich als Override möglich (E-34). Die Kontrastprüfung (E-17) warnt bei Unterschreitung. Standardwerte: Hintergrund #FFFFFF, Text #1A1A1A (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen). Die Auswahl der Vereinsfarben erfolgt über den Farbwähler mit Hex-Prüfung (E-15).
+- Entscheidung: Vereinsfarbe 1 ist die Primärfarbe, Vereinsfarbe 2 die Sekundärfarbe, Vereinsfarbe 3 der Standardwert der Akzentfarbe (E-36). Text- und Hintergrundfarbe sind Designwerte mit abgeleitetem Standardwert. Abweichende Werte sind nur im Detailbereich als Override möglich (E-34). Die Kontrastprüfung (E-17) warnt bei Unterschreitung. Standardwerte: Hintergrund #FFFFFF, Text #1A1A1A (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen). Fehlt Vereinsfarbe 2 oder 3, übernimmt die fehlende Rolle die Vereinsfarbe 1 (Empfehlung des Koordinators, Festlegung für die Umsetzung). Die Auswahl der Vereinsfarben erfolgt über den Farbwähler mit Hex-Prüfung (E-15).
 - Begründung: Empfehlung des Koordinators, vom Projektinhaber übernommen (Chat, 28.12.2026). Hält die Zahl der Felder klein; die Kontrastprüfung bleibt verbindlich.
 - Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 3a; E-15, E-17, E-21, E-36; Pull Request #140.
 - Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat, Empfehlung übernommen)
