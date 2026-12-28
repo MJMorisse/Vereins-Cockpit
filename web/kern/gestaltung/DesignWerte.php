@@ -117,8 +117,11 @@ final class DesignWerte
     /** Vereinsfarben (E-15, E-37): bis zu drei Felder. Leer = nicht gesetzt. Eingegeben werden nur diese drei Felder. */
     public const VEREINSFARBEN = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
 
-    /** Aus den Vereinsfarben abgeleitet (E-37). Nicht eingegeben, nicht gespeichert, nie als Override. */
-    public const ABGELEITET = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'];
+    /**
+     * Aus den Vereinsfarben abgeleitet (E-37). Nicht eingegeben, nicht gespeichert, nie als Override.
+     * Akzent ist kein Teil davon: farbe_akzent ist ein Override mit abgeleitetem Standard (siehe vervollstaendigen()).
+     */
+    public const ABGELEITET = ['farbe_primaer', 'farbe_sekundaer'];
 
     private const FARBSCHLUESSEL = [
         'farbe_primaer',
@@ -160,7 +163,8 @@ final class DesignWerte
                 continue;
             }
 
-            if (in_array($name, self::VEREINSFARBEN, true) && $wert === '') {
+            // Leer = nicht gesetzt. Bei Vereinsfarben und beim Akzent heisst leer: abgeleiteter Standard.
+            if (($name === 'farbe_akzent' || in_array($name, self::VEREINSFARBEN, true)) && $wert === '') {
                 $werte[$name] = '';
                 continue;
             }
@@ -205,7 +209,8 @@ final class DesignWerte
     }
 
     /**
-     * Ergänzt fehlende Schlüssel um die Standardwerte und leitet Primär, Sekundär und Akzent aus den Vereinsfarben ab (E-37).
+     * Ergänzt fehlende Schlüssel um die Standardwerte und leitet Primär und Sekundär aus den Vereinsfarben ab (E-37).
+     * Akzent: gespeicherter Wert (Override) oder, wenn leer, der abgeleitete Standard (Vereinsfarbe 3, sonst 1, sonst Standard).
      * Liefert alle Designwerte plus die drei Vereinsfarben (leer = nicht gesetzt).
      *
      * @param array<string, string> $werte bereits validierte Werte
@@ -218,8 +223,15 @@ final class DesignWerte
         foreach (self::VEREINSFARBEN as $schluessel) {
             $vereinsfarben[$schluessel] = (string) ($werte[$schluessel] ?? '');
         }
+        $abgeleitet = self::ableiten($vereinsfarben);
+        $akzent = strtolower((string) ($werte['farbe_akzent'] ?? ''));
 
-        return array_merge($voll, self::ableiten($vereinsfarben), $vereinsfarben);
+        return array_merge(
+            $voll,
+            $abgeleitet,
+            $vereinsfarben,
+            ['farbe_akzent' => $akzent !== '' ? $akzent : $abgeleitet['farbe_akzent']]
+        );
     }
 
     /**
