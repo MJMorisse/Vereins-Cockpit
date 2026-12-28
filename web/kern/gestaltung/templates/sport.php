@@ -74,7 +74,8 @@ function vc_template_sport_inhalt_html(string $verein = 'Muster SV e. V.'): stri
  */
 function vc_template_sport_fuss_html(array $verein, bool $mitLogin = false): string
 {
-    $n = htmlspecialchars((string) $verein['name'], ENT_QUOTES, 'UTF-8');
+    $name = trim((string) $verein['name']);
+    $n = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
     $kontakt = [];
     $email = trim((string) ($verein['email'] ?? ''));
     if ($email !== '') {
@@ -90,7 +91,7 @@ function vc_template_sport_fuss_html(array $verein, bool $mitLogin = false): str
         : '';
 
     return '<div class="vc-vk vc-sp-fussbereich">' . "\n"
-        . '<footer class="vc-sp-fuss"><span>' . $n . '</span>'
+        . '<footer class="vc-sp-fuss">' . ($name === '' ? '' : '<span>' . $n . '</span>')
         . ($kontakt === [] ? '' : '<span>' . implode(' | ', $kontakt) . '</span>')
         . $login . "</footer>\n</div>";
 }

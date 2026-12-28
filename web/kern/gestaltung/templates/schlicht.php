@@ -69,8 +69,9 @@ function vc_template_schlicht_inhalt_html(string $verein = 'Muster SV e. V.'): s
  */
 function vc_template_schlicht_fuss_html(array $verein, bool $mitLogin = false): string
 {
-    $n = htmlspecialchars((string) $verein['name'], ENT_QUOTES, 'UTF-8');
-    $zeilen = ['<p>' . $n . '</p>'];
+    $name = trim((string) $verein['name']);
+    $n = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+    $zeilen = $name === '' ? [] : ['<p>' . $n . '</p>'];
     $email = trim((string) ($verein['email'] ?? ''));
     if ($email !== '') {
         $e = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
