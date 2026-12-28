@@ -192,6 +192,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Die Schrift würde den Standard verändern (Standard `systemsans` ist ein anderer Stapel als der Arial-Stapel in `web/basis/style.css`) und braucht eine eigene Entscheidung.
 - Verweis: E-20; Konzept Abschnitt 9, Eintrag vom 25.12.2026.
 - Status: entschieden nach Empfehlung, 25.12.2026
+- Änderung (28.12.2026, Projektinhaber im Chat): Die Seitenfarben (Flächen, Text, Akzente) werden aus den Vereinsfarben abgeleitet (Konzept Abschnitt 6, Punkt 1). Abweichungen davon werden nur als Overrides gespeichert (E-34). Die Akzentfarbe bleibt als Detailwert mit abgeleitetem Standard (E-36). Status der Änderung: bestaetigt durch Projektinhaber, 28.12.2026 (Chat).
 
 ### E-22 Schrift auf öffentlichen Seiten (M3-06)
 - Datum: 25.12.2026
@@ -314,6 +315,14 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Begründung: Der Name „Vereinsseite“ war nicht tragfähig. Der Projektinhaber hat die Namensvorlage des Koordinators übernommen.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 28.12.2026; Pull Request #140.
 - Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat: „konzept ist freigegeben“)
+
+### E-36 Akzentfarbe als Detailwert bei abgeleiteten Seitenfarben
+- Datum: 28.12.2026
+- Frage: Bleibt die Akzentfarbe ein eigener Wert, obwohl die Seitenfarben aus den Vereinsfarben abgeleitet werden?
+- Entscheidung: Ja. Die Akzentfarbe bleibt als Detailwert mit abgeleitetem Standard aus den Vereinsfarben. Sie ist nur im Detailbereich änderbar, nicht in der Hauptübersicht. Abweichungen davon werden als Overrides gespeichert (E-34).
+- Begründung: Entscheidung des Projektinhabers im Chat (28.12.2026). Ergänzt E-21 (Seitenfarben aus Vereinsfarben abgeleitet) und E-35.
+- Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 9, Eintrag vom 28.12.2026; E-21; Pull Request #140.
+- Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat)
 
 ## Offene Betreiberschritte
 
