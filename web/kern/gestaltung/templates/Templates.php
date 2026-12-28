@@ -34,6 +34,7 @@ final class Templates
      * Sport (Entscheidung des Projektinhabers, 27.12.2026, Punkt 3): Knopf = Hauptfarbe mit weissem Text,
      * Link = Hauptfarbe auf Hintergrund, Akzent fuer Leisten, Hinweise und Akzentflaechen. Rahmen und Trennlinien nutzen die Sekundaerfarbe. Die Werte bestehen in der
      * Standardansicht die Kontrastpruefung (WCAG 2.1 AA, 4,5:1) ohne Warnung.
+     * Text ist #000000 (E-38): auf der Hauptfarbe #1576d6 erreicht er 4,59:1, #1a1a1a nur 3,81:1.
      *
      * Vereinsseite (M4-10, 2a): Startwerte wie Sport (Arial, Farben wie Sport). Layout im Template-Markup (templates/vereinsseite.php).
      *
@@ -90,7 +91,32 @@ final class Templates
             throw new InvalidArgumentException('Unbekanntes Template.');
         }
 
-        return self::STARTWERTE[$design];
+        return self::STARTWERTE[$design] + array_fill_keys(DesignWerte::VEREINSFARBEN, '');
+    }
+
+    /**
+     * Basiswerte fuer Overrides und Vollstaendigkeit (E-37): Startwert des Templates, dazu die Seitenfarben aus den
+     * Vereinsfarben. Vereinsfarbe 1 ist Primaer, 2 Sekundaer, 3 der Standard der Akzentfarbe (E-36). Fehlt 2 oder 3,
+     * uebernimmt die fehlende Rolle die Vereinsfarbe 1. Ist 1 leer, gilt der Startwert ohne Ableitung.
+     *
+     * @param array<string, string> $werte
+     * @return array<string, string>
+     */
+    public static function basis(?string $design, array $werte): array
+    {
+        $basis = self::startwerte($design);
+        $v1 = strtolower((string) ($werte['vereinsfarbe_1'] ?? ''));
+        if ($v1 === '') {
+            return $basis;
+        }
+        $v2 = strtolower((string) ($werte['vereinsfarbe_2'] ?? ''));
+        $v3 = strtolower((string) ($werte['vereinsfarbe_3'] ?? ''));
+
+        $basis['farbe_primaer'] = $v1;
+        $basis['farbe_sekundaer'] = $v2 !== '' ? $v2 : $v1;
+        $basis['farbe_akzent'] = $v3 !== '' ? $v3 : $v1;
+
+        return $basis;
     }
 
     /**
@@ -104,7 +130,7 @@ final class Templates
      */
     public static function overrides(?string $design, array $werte): array
     {
-        $basis = self::startwerte($design);
+        $basis = self::basis($design, $werte);
         $ergebnis = [];
         foreach ($werte as $schluessel => $wert) {
             if (!array_key_exists($schluessel, $basis)) {
@@ -127,7 +153,7 @@ final class Templates
      */
     public static function vollstaendig(?string $design, array $overrides): array
     {
-        return array_merge(self::startwerte($design), $overrides);
+        return array_merge(self::basis($design, $overrides), $overrides);
     }
 
     /** True, wenn fuer das Template Markup und CSS vorhanden sind (sonst heutige Darstellung). */

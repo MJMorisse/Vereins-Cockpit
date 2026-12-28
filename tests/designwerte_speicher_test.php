@@ -31,7 +31,7 @@ function lese(string $pfad): string
 $standard = DesignWerte::STANDARD;
 
 // 1. Schluesselliste entspricht den Standardwerten.
-pruefe('schluessel() liefert genau die neun Schluessel', DesignSpeicher::schluessel() === array_keys($standard) && count($standard) === 9);
+pruefe('schluessel() liefert genau die zwoelf Schluessel', DesignSpeicher::schluessel() === array_keys($standard) && count($standard) === 12);
 
 // 2. Ohne Aenderung keine Liste.
 pruefe('Gleiche Werte ergeben keine Aenderung', DesignSpeicher::aenderungen($standard, $standard) === []);
@@ -195,7 +195,7 @@ pruefe('schriftFehler: erlaubte Schriften ergeben keine Meldung', $schriftFehler
 $rohWerte = new ReflectionMethod(DesignSpeicher::class, 'rohWerte');
 $roh = $rohWerte->invoke(null, [['schluessel' => 'schrift_fliesstext', 'wert' => 'systemsans']]);
 pruefe('rohWerte behaelt systemsans fuer das Protokoll', $roh['schrift_fliesstext'] === 'systemsans');
-pruefe('rohWerte ergaenzt fehlende Schluessel um Standardwerte', $roh['farbe_primaer'] === '#1f4e79' && count($roh) === 9);
+pruefe('rohWerte ergaenzt fehlende Schluessel um Standardwerte', $roh['farbe_primaer'] === '#1f4e79' && count($roh) === 12);
 
 if ($fehlgeschlagen !== []) {
     echo 'FEHLGESCHLAGEN (' . count($fehlgeschlagen) . ' von ' . $anzahl . ')' . PHP_EOL;

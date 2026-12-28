@@ -30,7 +30,11 @@ final class DesignSpeicher
         'logo_position' => 'Logo-Ausrichtung',
         'abstand' => 'Abstände',
         'design' => 'Vorlage',
+        'vereinsfarbe_' => 'Farben',
     ];
+
+    /** Uebernahme (E-37, E-38): Vereinsfarbe => bisheriger Schluessel. */
+    private const UEBERNAHMEN = ['vereinsfarbe_1' => 'farbe_primaer', 'vereinsfarbe_2' => 'farbe_sekundaer'];
 
     public function __construct(private PDO $pdo)
     {
@@ -156,6 +160,12 @@ final class DesignSpeicher
         if ($benutzer === '' || mb_strlen($benutzer, 'UTF-8') > 128) {
             return self::ergebnis(false, false, [], [self::BENUTZER_MELDUNG]);
         }
+        // Vereinsfarben sind optional im Formular: fehlt ein Feld, gilt der gesehene Stand.
+        foreach (DesignWerte::VEREINSFARBEN as $schluessel) {
+            if (!array_key_exists($schluessel, $eingabe) && array_key_exists($schluessel, $gesehen)) {
+                $eingabe[$schluessel] = $gesehen[$schluessel];
+            }
+        }
         foreach (self::schluessel() as $schluessel) {
             if (!array_key_exists($schluessel, $eingabe)) {
                 return self::ergebnis(false, false, [], [self::EINGABE_MELDUNG]);
@@ -226,8 +236,35 @@ final class DesignSpeicher
                 return self::ergebnis(false, true, [], [self::KONFLIKT_MELDUNG]);
             }
 
-            // Zielzustand: Overrides relativ zum Startwert der Vorlage (ohne Vorlage: relativ zu DesignWerte::STANDARD).
-            $overrides = Templates::overrides($designNeu === '' ? null : $designNeu, $neu);
+            // Uebernahme (E-37, E-38): Ist Vereinsfarbe 1 bzw. 2 leer, wird der gespeicherte Wert von farbe_primaer
+            // bzw. farbe_sekundaer uebernommen. Sie laeuft nur, wenn beim Speichern Einzelwerte geaendert werden;
+            // ein reiner Templatewechsel loest sie nicht aus. Protokoll: eine Zeile je Uebernahme auf dem Zielfeld;
+            // das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
+            $geleert = [];
+            $uebernahmen = array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== [] ? self::UEBERNAHMEN : [];
+            foreach ($uebernahmen as $uebZiel => $uebAlt) {
+                if (($dbRoh[$uebZiel] ?? '') !== '' || ($dbRoh[$uebAlt] ?? '') === '') {
+                    continue;
+                }
+                if (DesignWerte::pruefe([$uebAlt => $dbRoh[$uebAlt]])['fehler'] !== []) {
+                    continue;
+                }
+                // Hat der Benutzer die Vereinsfarbe selbst gesetzt, gilt sein Wert; sonst der gespeicherte.
+                $neu[$uebZiel] = (in_array($uebZiel, $vomBenutzer, true) && $neu[$uebZiel] !== '')
+                    ? $neu[$uebZiel]
+                    : $dbRoh[$uebAlt];
+                if (!in_array($uebAlt, $vomBenutzer, true)) {
+                    $neu[$uebAlt] = '';
+                    $geleert[] = $uebAlt;
+                }
+                $vomBenutzer[] = $uebZiel;
+                $vomBenutzer[] = $uebAlt;
+            }
+            $vomBenutzer = array_values(array_unique($vomBenutzer));
+
+            $designZiel = $designNeu === '' ? null : $designNeu;
+            // Zielzustand der Abweichungen relativ zur Basis der Vorlage und der Vereinsfarben (E-34, E-37).
+            $overrides = Templates::overrides($designZiel, $neu);
 
             $upsert = $this->pdo->prepare(
                 'INSERT INTO vc_design_werte (verein_id, schluessel, wert) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE wert = VALUES(wert)'
@@ -237,53 +274,33 @@ final class DesignSpeicher
             );
 
             $geaendert = [];
-
             if ($designNeu !== $dbDesign) {
-                // Templatewechsel (E-34): geschrieben wird design und die vom Benutzer geaenderten Felder.
-                // Bestehende Overrides bleiben unveraendert, andere Schluessel werden nicht angefasst.
+                // Templatewechsel (E-34): design wird geschrieben; bestehende Abweichungen bleiben unveraendert.
                 $upsert->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $designNeu]);
                 $protokoll->execute([$vereinId, DesignWerte::DESIGN_SCHLUESSEL, $dbDesign, $designNeu, $benutzer]);
                 $geaendert[] = DesignWerte::DESIGN_SCHLUESSEL;
+            }
 
-                $stilFelder = array_values(array_intersect(self::schluessel(), $vomBenutzer));
-                $wechselOverrides = Templates::overrides(
-                    $designNeu === '' ? null : $designNeu,
-                    array_intersect_key($neu, array_flip($stilFelder))
-                );
-                foreach ($stilFelder as $schluessel) {
-                    $rohWert = $dbRoh[$schluessel] ?? null;
-                    if ($db[$schluessel] !== $neu[$schluessel]) {
-                        // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
-                        $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
-                        $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
-                        $geaendert[] = $schluessel;
-                    }
-                    if (isset($wechselOverrides[$schluessel])) {
-                        if ($rohWert !== $wechselOverrides[$schluessel]) {
-                            $upsert->execute([$vereinId, $schluessel, $wechselOverrides[$schluessel]]);
-                        }
-                    } elseif ($rohWert !== null && $rohWert !== '') {
-                        // Dieser Wert entspricht jetzt dem Startwert: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
-                        $upsert->execute([$vereinId, $schluessel, '']);
-                    }
+            // Geschrieben wird nur, was der Benutzer geaendert hat (oder die Uebernahme betrifft). Unveraenderte
+            // Felder bleiben wie gespeichert (E-34), damit ein abgeleiteter Wert nicht als Abweichung festgeschrieben wird.
+            foreach (self::schluessel() as $schluessel) {
+                if (!in_array($schluessel, $vomBenutzer, true)) {
+                    continue;
                 }
-            } else {
-                foreach (self::schluessel() as $schluessel) {
-                    $rohWert = $dbRoh[$schluessel] ?? null;
-                    if ($db[$schluessel] !== $neu[$schluessel]) {
+                if ($db[$schluessel] !== $neu[$schluessel]) {
+                    // Die geleerte alte Spalte einer Uebernahme steht schon in der Zeile des Zielfelds (E-38).
+                    if (!in_array($schluessel, $geleert, true)) {
+                        $rohWert = $dbRoh[$schluessel] ?? null;
                         // Altwert: gespeicherter Rohwert, sonst der angezeigte Wert (Konzept 5.4).
                         $alt = ($rohWert !== null && $rohWert !== '') ? $rohWert : $db[$schluessel];
                         $protokoll->execute([$vereinId, $schluessel, $alt, $neu[$schluessel], $benutzer]);
-                        $geaendert[] = $schluessel;
                     }
-                    if (isset($overrides[$schluessel])) {
-                        if ($rohWert !== $overrides[$schluessel]) {
-                            $upsert->execute([$vereinId, $schluessel, $overrides[$schluessel]]);
-                        }
-                    } elseif ($rohWert !== null && $rohWert !== '') {
-                        // Kein Override mehr: leerer Wert markiert die Zeile (vc_admin hat kein DELETE).
-                        $upsert->execute([$vereinId, $schluessel, '']);
-                    }
+                    $geaendert[] = $schluessel;
+                }
+                // Zielwert: Abweichung vom Startwert der Basis, sonst leer (Marker; vc_admin hat kein DELETE).
+                $ziel = $overrides[$schluessel] ?? '';
+                if (($dbRoh[$schluessel] ?? '') !== $ziel) {
+                    $upsert->execute([$vereinId, $schluessel, $ziel]);
                 }
             }
 

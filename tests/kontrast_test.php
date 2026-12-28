@@ -165,6 +165,21 @@ $kw = DesignWerte::pruefe($kontrast_gelb, 'schlicht')['warnungen'];
 kontrast_pruefe('Schlicht: keine Knopf-Warnung (kein Knopf-Paar)', !isset($kw['knopf/farbe_primaer']));
 kontrast_pruefe('Schlicht: Link gewarnt', isset($kw['farbe_primaer/farbe_hintergrund']));
 
+// 18. Abgeleitete Seitenfarben (E-37): pruefe() rechnet mit Primaer aus Vereinsfarbe 1, Sekundaer aus Vereinsfarbe 2
+// (Fallback 1), sonst Vorlagen-Startwert bzw. Standard. Eingabe ist die rohe Eingabe, nicht vorab abgeleitet.
+$kw = DesignWerte::pruefe(['vereinsfarbe_1' => '#ffb000'], 'sport')['warnungen'];
+kontrast_pruefe('Vereinsfarbe 1 als Primaer: Knopf gewarnt (weiss auf #ffb000)', isset($kw['knopf/farbe_primaer']));
+kontrast_pruefe('Vereinsfarbe 1 als Primaer: Link gewarnt', isset($kw['farbe_primaer/farbe_hintergrund']));
+$kw = DesignWerte::pruefe(['vereinsfarbe_1' => '#1576d6', 'vereinsfarbe_2' => '#ffffff'], 'vereinsseite')['warnungen'];
+kontrast_pruefe('Vereinsfarbe 2 als Sekundaer: weiss auf weiss gewarnt', isset($kw['farbe_sekundaer/farbe_hintergrund']));
+kontrast_pruefe('Vereinsfarbe 1 als Primaer (#1576d6): keine Knopf-Warnung', !isset($kw['knopf/farbe_primaer']));
+$kw = DesignWerte::pruefe(['vereinsfarbe_1' => '#ffb000'], 'vereinsseite')['warnungen'];
+kontrast_pruefe('Fallback: ohne Vereinsfarbe 2 wirkt Vereinsfarbe 1 als Sekundaer (gewarnt)', isset($kw['farbe_sekundaer/farbe_hintergrund']));
+$kw = DesignWerte::pruefe([], 'sport')['warnungen'];
+kontrast_pruefe('Ohne Vereinsfarbe 1: Vorlagen-Startwert Sport ohne Warnung', $kw === []);
+$kw = DesignWerte::pruefe(['vereinsfarbe_1' => '#ffb000'], '')['warnungen'];
+kontrast_pruefe('Ohne Vorlage: abgeleitete Primaer prueft Knopf und Link', isset($kw['knopf/farbe_primaer']) && isset($kw['farbe_primaer/farbe_hintergrund']));
+
 echo $kontrast_anzahl . ' Pruefungen, ' . count($kontrast_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($kontrast_fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";

@@ -39,14 +39,15 @@ tpl_pruefe('Rueckfall ohne design ist DesignWerte::STANDARD', Templates::startwe
 tpl_pruefe('Rueckfall ist nicht Schlicht', Templates::startwerte(null)['schrift_ueberschrift'] === 'arial');
 tpl_pruefe('Auswahl ist genau sport, vereinsseite, schlicht', Templates::AUSWAHL === ['sport', 'vereinsseite', 'schlicht']);
 
-// 2. Schlicht: nur die Ueberschrift weicht ab (Serif).
+// 2. Schlicht: nur die Ueberschrift (Serif) weicht ab; Text ist #1a1a1a wie der Standard (E-38).
 $abweichend = [];
 foreach ($standard as $schluessel => $wert) {
     if ($schlicht[$schluessel] !== $wert) {
         $abweichend[] = $schluessel;
     }
 }
-tpl_pruefe('Schlicht weicht nur bei der Ueberschrift ab', $abweichend === ['schrift_ueberschrift']);
+sort($abweichend);
+tpl_pruefe('Schlicht weicht nur bei Ueberschrift ab', $abweichend === ['schrift_ueberschrift']);
 tpl_pruefe('Schlicht: Ueberschrift serif', $schlicht['schrift_ueberschrift'] === 'serif');
 
 // 3. Sport: vollstaendig und gueltig.
@@ -86,7 +87,8 @@ tpl_pruefe('Rundreise: vollstaendig(overrides(vollstaendig)) bleibt gleich', Tem
 
 // 10. Fehler: nicht waehlbares Template und unbekannter Schluessel.
 tpl_pruefe('Template vereinsseite ist waehlbar', !tpl_wirft(static fn () => Templates::startwerte('vereinsseite')));
-tpl_pruefe('Vereinsseite: Startwerte wie Sport (Arial, Farben wie Sport)', Templates::startwerte('vereinsseite') === $sport);
+$klubhaus = Templates::startwerte('vereinsseite');
+tpl_pruefe('Vereinsseite (Klubhaus): Startwerte wie Sport (Arial, Farben wie Sport), Text #000000 (E-38)', array_diff_key($klubhaus, ['farbe_text' => '']) === array_diff_key($sport, ['farbe_text' => '']) && $klubhaus['farbe_text'] === '#000000');
 tpl_pruefe('Unbekanntes Template wird abgelehnt', tpl_wirft(static fn () => Templates::startwerte('kachel')));
 tpl_pruefe('Unbekannter Schlüssel in overrides wird abgelehnt', tpl_wirft(static fn () => Templates::overrides('sport', ['css' => 'body{}'])));
 
