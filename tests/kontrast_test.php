@@ -165,6 +165,12 @@ $kw = DesignWerte::pruefe($kontrast_gelb, 'schlicht')['warnungen'];
 kontrast_pruefe('Schlicht: keine Knopf-Warnung (kein Knopf-Paar)', !isset($kw['knopf/farbe_primaer']));
 kontrast_pruefe('Schlicht: Link gewarnt', isset($kw['farbe_primaer/farbe_hintergrund']));
 
+// 18. Abgeleitete Seitenfarben (E-37): Warnung gilt fuer die aus Vereinsfarbe 1 abgeleitete Hauptfarbe.
+$abgeleitet = Templates::basis('sport', ['vereinsfarbe_1' => '#ffb000']);
+$kw = DesignWerte::pruefe($abgeleitet, 'sport')['warnungen'];
+kontrast_pruefe('Abgeleitete Hauptfarbe aus Vereinsfarbe 1: Knopf gewarnt', isset($kw['knopf/farbe_primaer']));
+kontrast_pruefe('Startwert Sport (Text #1a1a1a): keine Warnung', DesignWerte::pruefe(Templates::startwerte('sport'), 'sport')['warnungen'] === []);
+
 echo $kontrast_anzahl . ' Pruefungen, ' . count($kontrast_fehlgeschlagen) . " fehlgeschlagen.\n";
 foreach ($kontrast_fehlgeschlagen as $name) {
     echo 'FEHLER: ' . $name . "\n";
