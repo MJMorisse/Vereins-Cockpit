@@ -39,7 +39,7 @@ tpl_pruefe('Rueckfall ohne design ist DesignWerte::STANDARD', Templates::startwe
 tpl_pruefe('Rueckfall ist nicht Schlicht', Templates::startwerte(null)['schrift_ueberschrift'] === 'arial');
 tpl_pruefe('Auswahl ist genau sport, vereinsseite, schlicht', Templates::AUSWAHL === ['sport', 'vereinsseite', 'schlicht']);
 
-// 2. Schlicht: Text #FFFFFF (E-38) und Ueberschrift (Serif) weichen ab.
+// 2. Schlicht: nur die Ueberschrift (Serif) weicht ab; Text ist #1a1a1a wie der Standard (E-38).
 $abweichend = [];
 foreach ($standard as $schluessel => $wert) {
     if ($schlicht[$schluessel] !== $wert) {
@@ -47,7 +47,7 @@ foreach ($standard as $schluessel => $wert) {
     }
 }
 sort($abweichend);
-tpl_pruefe('Schlicht weicht nur bei Text (E-38) und Ueberschrift ab', $abweichend === ['farbe_text', 'schrift_ueberschrift']);
+tpl_pruefe('Schlicht weicht nur bei Ueberschrift ab', $abweichend === ['schrift_ueberschrift']);
 tpl_pruefe('Schlicht: Ueberschrift serif', $schlicht['schrift_ueberschrift'] === 'serif');
 
 // 3. Sport: vollstaendig und gueltig.
