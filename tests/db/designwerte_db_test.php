@@ -262,6 +262,28 @@ try {
         dwdb_pruefe($speicher->lade($v)['schrift_ueberschrift'] === 'serif', 'Startwert der neuen Vorlage wirkt nicht.');
     }) && $alleOk;
 
+    // 11. Uebernahme (E-37, E-38): gespeicherte farbe_primaer wird Vereinsfarbe 1, wenn diese leer ist.
+    $ergebnisse[] = dwdb_fall('Uebernahme schreibt Vereinsfarbe 1 aus farbe_primaer', function () use ($pdo, $speicher, $standard, &$eigeneIds): void {
+        $v = dwdb_neue_id($eigeneIds);
+        $start = $standard;
+        $start['farbe_primaer'] = '#123456';
+        $e = $speicher->speichere($v, $start, $standard, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Ausgangszustand konnte nicht gespeichert werden.');
+        // Benutzer aendert nur den Akzent; die Uebernahme laeuft im selben Speichervorgang.
+        $gesehen = $speicher->lade($v);
+        $eingabe = $gesehen;
+        $eingabe['farbe_akzent'] = '#654321';
+        $e = $speicher->speichere($v, $eingabe, $gesehen, 'DB-Test');
+        dwdb_pruefe($e['ok'] === true, 'Speichern mit Uebernahme ist nicht erfolgreich.');
+        $zeilen = dwdb_zeilen($pdo, $v);
+        dwdb_pruefe(($zeilen['vereinsfarbe_1'] ?? null) === '#123456', 'Vereinsfarbe 1 wurde nicht uebernommen.');
+        dwdb_pruefe(($zeilen['farbe_primaer'] ?? '') === '', 'Die alte Spalte farbe_primaer wurde nicht geleert.');
+        $lade = $speicher->lade($v);
+        dwdb_pruefe($lade['farbe_primaer'] === '#123456', 'Die Hauptfarbe folgt nicht der Vereinsfarbe 1.');
+        dwdb_pruefe($lade['farbe_sekundaer'] === '#123456', 'Fehlende Vereinsfarbe 2 uebernimmt nicht Vereinsfarbe 1.');
+        dwdb_pruefe($lade['farbe_akzent'] === '#654321', 'Der geaenderte Akzent wurde nicht gespeichert.');
+    }) && $alleOk;
+
 } catch (Throwable $e) {
     $grund = $e instanceof RuntimeException ? $e->getMessage() : 'Datenbankfehler, Code ' . (string) $e->getCode();
     fwrite(STDERR, 'ABBRUCH: ' . get_class($e) . ': ' . $grund . PHP_EOL);
