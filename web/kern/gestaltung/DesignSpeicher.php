@@ -33,7 +33,7 @@ final class DesignSpeicher
         'vereinsfarbe_' => 'Farben',
     ];
 
-    /** Uebernahme (E-37, E-38): Vereinsfarbe => bisheriger Schluessel. */
+    /** Uebernahmen (E-37, E-38): Vereinsfarbe => bisheriger Schluessel. Gleiche Regel fuer beide (uebernahme()). */
     private const UEBERNAHMEN = ['vereinsfarbe_1' => 'farbe_primaer', 'vereinsfarbe_2' => 'farbe_sekundaer'];
 
     public function __construct(private PDO $pdo)
@@ -72,6 +72,100 @@ final class DesignSpeicher
         $wert = $stmt->fetchColumn();
 
         return self::designAus([DesignWerte::DESIGN_SCHLUESSEL => is_string($wert) ? $wert : '']);
+    }
+
+    /** Markierung je Farbe (E-31, nur Vorschau): gespeicherter Wert oder abgeleitet. */
+    public const MARKIERUNG_OVERRIDE = 'override';
+    public const MARKIERUNG_ABGELEITET = 'abgeleitet';
+
+    /** Farben, fuer die eine Markierung geliefert wird. */
+    private const MARKIERUNG_FARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
+
+    /**
+     * Nur lesend (E-31): je Farbe 'override' oder 'abgeleitet', so wie die Live-Seite die Werte wertet.
+     * Zeile mit gueltigem Wert = override. Leere Zeile oder keine Zeile = abgeleitet (Vorlage bzw. Vereinsfarben).
+     * Zusaetzlich die gespeicherten Rohwerte (roh), damit die Vorschau dieselben Uebernahmen (E-37, E-38) anwenden
+     * kann wie das Speichern. Schreibt nichts, keine Schemaaenderung.
+     *
+     * @return array{markierungen: array<string, string>, roh: array<string, string>}
+     *         markierungen: Farbschluessel => MARKIERUNG_OVERRIDE oder MARKIERUNG_ABGELEITET
+     *         roh: gespeicherte Rohwerte je Schluessel (ohne Abbildung)
+     */
+    public function ladeMarkierungen(int $vereinId): array
+    {
+        $this->pruefeVereinId($vereinId);
+
+        $stmt = $this->pdo->prepare('SELECT schluessel, wert FROM vc_design_werte WHERE verein_id = :verein');
+        $stmt->execute(['verein' => $vereinId]);
+        $zeilen = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return ['markierungen' => self::markierungen($zeilen), 'roh' => self::rohZeilen($zeilen)];
+    }
+
+    /**
+     * Reine Logik zu ladeMarkierungen(): Markierung je Farbe aus den Zeilen der Tabelle.
+     * Ungueltige gespeicherte Werte zaehlen nicht als Override (wie bei lade()).
+     *
+     * @param list<array<string, mixed>> $zeilen
+     * @return array<string, string>
+     */
+    public static function markierungen(array $zeilen): array
+    {
+        $roh = self::rohZeilen($zeilen);
+        $ergebnis = [];
+        foreach (self::MARKIERUNG_FARBEN as $schluessel) {
+            $wert = $roh[$schluessel] ?? '';
+            $gueltig = $wert !== '' && DesignWerte::pruefe([$schluessel => $wert])['fehler'] === [];
+            $ergebnis[$schluessel] = $gueltig ? self::MARKIERUNG_OVERRIDE : self::MARKIERUNG_ABGELEITET;
+        }
+
+        return $ergebnis;
+    }
+
+    /**
+     * Reine Logik E-38: Uebernahme von Primaerfarbe in Vereinsfarbe 1.
+     * Nur wenn Vereinsfarbe 1 gespeichert leer ist UND das Formular sie ebenfalls leer laesst. Hat farbe_primaer
+     * einen gespeicherten Wert, wird dieser Wert Vereinsfarbe 1. Danach wird farbe_primaer geleert (E-38).
+     * Ist Primaer leer oder ungueltig, gibt es nichts zu uebernehmen.
+     *
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @param string $neuVereinsfarbe1 Formularwert von Vereinsfarbe 1 ('' = nicht gesetzt)
+     * @return string|null zu uebernehmender Wert, sonst null
+     */
+    public static function uebernahmeVereinsfarbe1(array $dbRoh, string $neuVereinsfarbe1): ?string
+    {
+        return self::uebernahme($dbRoh, $neuVereinsfarbe1, 'vereinsfarbe_1', 'farbe_primaer');
+    }
+
+    /**
+     * Reine Logik E-37: Uebernahme von Sekundaerfarbe in Vereinsfarbe 2. Gleiche Regel wie E-38 (uebernahme()).
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @param string $neuVereinsfarbe2 Formularwert von Vereinsfarbe 2 ('' = nicht gesetzt)
+     * @return string|null zu uebernehmender Wert, sonst null
+     */
+    public static function uebernahmeVereinsfarbe2(array $dbRoh, string $neuVereinsfarbe2): ?string
+    {
+        return self::uebernahme($dbRoh, $neuVereinsfarbe2, 'vereinsfarbe_2', 'farbe_sekundaer');
+    }
+
+    /**
+     * Gemeinsame reine Regel (E-37, E-38): Vereinsfarbe wird aus der bisherigen Spalte uebernommen, nur wenn die
+     * gespeicherte Vereinsfarbe leer ist UND das Formularfeld leer bleibt. Die bisherige Spalte muss einen gueltigen
+     * gespeicherten Wert haben. Sonst gibt es nichts zu uebernehmen.
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @return string|null zu uebernehmender Wert (kleingeschrieben), sonst null
+     */
+    public static function uebernahme(array $dbRoh, string $neuZiel, string $ziel, string $alt): ?string
+    {
+        if (($dbRoh[$ziel] ?? '') !== '' || $neuZiel !== '') {
+            return null;
+        }
+        $wert = (string) ($dbRoh[$alt] ?? '');
+        if ($wert === '' || DesignWerte::pruefe([$alt => $wert])['fehler'] !== []) {
+            return null;
+        }
+
+        return strtolower($wert);
     }
 
     /**
@@ -139,6 +233,53 @@ final class DesignSpeicher
     }
 
     /**
+     * Reine Logik E-31: Uebernahmen (E-37, E-38). Vorschau und Speichern rufen diese Funktion mit derselben Bedingung auf:
+     * Uebernahmen laufen nur, wenn mindestens ein Stilfeld geaendert ist (das Feld design zaehlt nicht).
+     * Ohne geaenderte Stilfelder bleiben alle Werte unveraendert.
+     *
+     * @param array<string, string> $dbRoh gespeicherte Rohwerte
+     * @param array<string, string> $neu validierte, vollstaendige neue Stilwerte
+     * @param list<string> $vomBenutzer geaenderte Schluessel (inkl. design, falls geaendert)
+     * @return array{neu: array<string, string>, vomBenutzer: list<string>, uebernommen: list<string>, geleert: list<string>}
+     */
+    public static function uebernahmenAnwenden(array $dbRoh, array $neu, array $vomBenutzer): array
+    {
+        $ergebnis = ['neu' => $neu, 'vomBenutzer' => $vomBenutzer, 'uebernommen' => [], 'geleert' => []];
+        if (array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) === []) {
+            return $ergebnis;
+        }
+        foreach (self::UEBERNAHMEN as $uebZiel => $uebAlt) {
+            $uebernommen = self::uebernahme($dbRoh, (string) ($ergebnis['neu'][$uebZiel] ?? ''), $uebZiel, $uebAlt);
+            if ($uebernommen === null) {
+                continue;
+            }
+            $ergebnis['neu'][$uebZiel] = $uebernommen;
+            if (!in_array($uebAlt, $ergebnis['vomBenutzer'], true)) {
+                $ergebnis['neu'][$uebAlt] = '';
+                $ergebnis['geleert'][] = $uebAlt;
+            }
+            $ergebnis['uebernommen'][] = $uebZiel;
+            $ergebnis['vomBenutzer'][] = $uebZiel;
+            $ergebnis['vomBenutzer'][] = $uebAlt;
+        }
+        return $ergebnis;
+    }
+
+    /**
+     * Stilwerte aus Rohwerten, so wie lade() sie liefert. Fuer den Vergleich in der Vorschau (E-31).
+     * @param array<string, string> $roh
+     * @return array<string, string>
+     */
+    public static function stilAusRoh(array $roh): array
+    {
+        $zeilen = [];
+        foreach ($roh as $schluessel => $wert) {
+            $zeilen[] = ['schluessel' => (string) $schluessel, 'wert' => (string) $wert];
+        }
+        return self::vollstaendig($zeilen);
+    }
+
+    /**
      * Speichert die Eingabe mit Stand-Schutz und Protokoll.
      *
      * Feld design (optional): fehlt es in der Eingabe, gilt der gesehene Stand. Gespeichert werden nur Abweichungen
@@ -175,9 +316,11 @@ final class DesignSpeicher
             }
         }
 
-        $designEingabe = array_key_exists(DesignWerte::DESIGN_SCHLUESSEL, $eingabe)
-            ? $eingabe[DesignWerte::DESIGN_SCHLUESSEL]
-            : ($gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '');
+        // Fehlt design in der Eingabe, bleibt der gespeicherte Wert erhalten (siehe $designFehlt unten).
+        $designFehlt = !array_key_exists(DesignWerte::DESIGN_SCHLUESSEL, $eingabe);
+        $designEingabe = $designFehlt
+            ? ($gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '')
+            : $eingabe[DesignWerte::DESIGN_SCHLUESSEL];
         $designGesehen = $gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '';
 
         // Das Feld design ist kein Stil-Schluessel: vor der Pruefung der Stilwerte herausnehmen.
@@ -228,6 +371,10 @@ final class DesignSpeicher
             $db = self::vollstaendig($zeilen);                // angezeigte Stilwerte, fuer den Stand-Schutz
             $dbRoh = self::rohZeilen($zeilen);                // Rohwerte der Zeilen (inkl. design), fuer Protokoll und Marker
             $dbDesign = self::designAus($dbRoh);              // gueltige Vorlage aus der Datenbank
+            if ($designFehlt) {
+                // Kein design in der Eingabe: der gespeicherte Wert bleibt (Speichern aendert design nicht, E-38).
+                $designNeu = $dbDesign;
+            }
 
             $dbMitDesign = $db + [DesignWerte::DESIGN_SCHLUESSEL => $dbDesign];
             $gesehenMitDesign = $gesehenVoll + [DesignWerte::DESIGN_SCHLUESSEL => $designGesehen];
@@ -236,31 +383,11 @@ final class DesignSpeicher
                 return self::ergebnis(false, true, [], [self::KONFLIKT_MELDUNG]);
             }
 
-            // Uebernahme (E-37, E-38): Ist Vereinsfarbe 1 bzw. 2 leer, wird der gespeicherte Wert von farbe_primaer
-            // bzw. farbe_sekundaer uebernommen. Sie laeuft nur, wenn beim Speichern Einzelwerte geaendert werden;
-            // ein reiner Templatewechsel loest sie nicht aus. Protokoll: eine Zeile je Uebernahme auf dem Zielfeld;
-            // das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
-            $geleert = [];
-            $uebernahmen = array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== [] ? self::UEBERNAHMEN : [];
-            foreach ($uebernahmen as $uebZiel => $uebAlt) {
-                if (($dbRoh[$uebZiel] ?? '') !== '' || ($dbRoh[$uebAlt] ?? '') === '') {
-                    continue;
-                }
-                if (DesignWerte::pruefe([$uebAlt => $dbRoh[$uebAlt]])['fehler'] !== []) {
-                    continue;
-                }
-                // Hat der Benutzer die Vereinsfarbe selbst gesetzt, gilt sein Wert; sonst der gespeicherte.
-                $neu[$uebZiel] = (in_array($uebZiel, $vomBenutzer, true) && $neu[$uebZiel] !== '')
-                    ? $neu[$uebZiel]
-                    : $dbRoh[$uebAlt];
-                if (!in_array($uebAlt, $vomBenutzer, true)) {
-                    $neu[$uebAlt] = '';
-                    $geleert[] = $uebAlt;
-                }
-                $vomBenutzer[] = $uebZiel;
-                $vomBenutzer[] = $uebAlt;
-            }
-            $vomBenutzer = array_values(array_unique($vomBenutzer));
+            // Uebernahmen (E-37, E-38) ueber dieselbe reine Funktion wie die Vorschau (E-31): nur bei geaenderten Stilfeldern.
+            $uebernahme = self::uebernahmenAnwenden($dbRoh, $neu, $vomBenutzer);
+            $neu = $uebernahme['neu'];
+            $geleert = $uebernahme['geleert'];
+            $vomBenutzer = array_values(array_unique($uebernahme['vomBenutzer']));
 
             $designZiel = $designNeu === '' ? null : $designNeu;
             // Zielzustand der Abweichungen relativ zur Basis der Vorlage und der Vereinsfarben (E-34, E-37).

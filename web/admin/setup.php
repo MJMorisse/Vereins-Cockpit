@@ -115,7 +115,13 @@ if ($schritt === 'name') {
         if ($gesehen === null) {
             $meldungen[] = SETUP_MELDUNG_FARBEN_STAND_FEHLT;
         } else {
-            $eingabe = setup_farben_eingabe($_POST, $gesehen);
+            // Vorlage (design, E-38): Eingabe und Stand bekommen den gespeicherten Wert, damit Speichern design nicht aendert.
+            // Ohne Lesewert (null) fehlt design; DesignSpeicher behaelt dann den gespeicherten Wert.
+            $vorlage = dw_lesen_vorlage();
+            if ($vorlage !== null) {
+                $gesehen[DesignWerte::DESIGN_SCHLUESSEL] = $vorlage;
+            }
+            $eingabe = setup_farben_eingabe($_POST, $gesehen, $vorlage);
             $werte = $eingabe;
             $stand = $gesehen;
             $aktion = is_string($_POST['aktion'] ?? null) ? $_POST['aktion'] : '';
@@ -149,16 +155,27 @@ if ($schritt === 'name') {
                     }
                 }
             } else {
-                // Vorschau: nur Pruefung und Anzeige, kein Speichern.
-                $pruefung = setup_farben_pruefen($eingabe);
-                if ($pruefung['fehler'] !== []) {
-                    $meldungen = array_merge($meldungen, $pruefung['fehler']);
+                // Vorschau: nur Pruefung und Anzeige, kein Speichern. Wirksamer Wert wie auf der Live-Seite (E-31):
+                // Markierungen (override oder abgeleitet) und Rohwerte (fuer die Uebernahmen E-37, E-38) nur lesend aus der Datenbank.
+                $lesen = null;
+                try {
+                    $lesen = (new DesignSpeicher(dw_verbindung()))->ladeMarkierungen(DW_VEREIN_ID);
+                } catch (Throwable $e) {
+                    error_log('VC Admin Setup Vorschau: Lesefehler (Details nicht protokolliert).');
+                }
+                if ($lesen === null) {
+                    $meldungen[] = SETUP_MELDUNG_VORSCHAU_LESEN;
                 } else {
-                    foreach ($pruefung['warnungen'] as $text) {
-                        $meldungen[] = SETUP_MELDUNG_KONTRAST . $text;
+                    $pruefung = setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? '', $lesen['markierungen'], $lesen['roh']);
+                    if ($pruefung['fehler'] !== []) {
+                        $meldungen = array_merge($meldungen, $pruefung['fehler']);
+                    } else {
+                        foreach ($pruefung['warnungen'] as $text) {
+                            $meldungen[] = SETUP_MELDUNG_KONTRAST . $text;
+                        }
+                        $vdName = kern_vereinsdaten_lesen_status(['name']);
+                        $vorschau = setup_vorschau_html($pruefung['werte'], $vdName['name'] ?? null);
                     }
-                    $vdName = kern_vereinsdaten_lesen_status(['name']);
-                    $vorschau = setup_vorschau_html($pruefung['werte'], $vdName['name'] ?? null);
                 }
             }
         }

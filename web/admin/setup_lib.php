@@ -20,14 +20,20 @@ const SETUP_SCHRITTE = [
     'startseite' => 'Startseite',
 ];
 const SETUP_STANDARD_SCHRITT = 'name';
-const SETUP_FARBFELDER = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund'];
+/** Abfrage im Schritt Farben (E-38): nur die drei Vereinsfarben. Die Seitenfarben leitet die Speicherlogik daraus ab (E-37). */
+const SETUP_FARBFELDER = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
+/** Seitenfarben, die aus den Vereinsfarben abgeleitet werden, sofern sie nicht gespeichert ueberschrieben sind (E-31, E-37). */
+const SETUP_SEITENFARBEN = ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent'];
 const SETUP_FARBBEZEICHNUNGEN = [
-    'farbe_primaer' => 'Primärfarbe',
-    'farbe_sekundaer' => 'Sekundärfarbe',
-    'farbe_akzent' => 'Akzentfarbe',
-    'farbe_text' => 'Textfarbe',
-    'farbe_hintergrund' => 'Hintergrundfarbe',
+    'vereinsfarbe_1' => 'Vereinsfarbe 1 (Primärfarbe)',
+    'vereinsfarbe_2' => 'Vereinsfarbe 2 (Sekundärfarbe)',
+    'vereinsfarbe_3' => 'Vereinsfarbe 3 (Standard der Akzentfarbe)',
 ];
+/** Name des Ankreuzfeldes "nicht gesetzt" je Vereinsfarbe. Ein Farbwähler kann nicht leer sein (sonst #000000). */
+const SETUP_LEER_PRAEFIX = 'leer_';
+/** Anzeige im Farbwähler, wenn die Farbe nicht gesetzt ist. Wird nur angezeigt, nicht gespeichert. */
+const SETUP_FARBE_LEER_ANZEIGE = '#ffffff';
+const SETUP_MELDUNG_FARBEN_HINWEIS = 'Ist Vereinsfarbe 1 nicht gesetzt, übernimmt die gewählte Vorlage ihre Startwerte. Eine nicht gesetzte Farbe wird nicht als Schwarz gespeichert.';
 
 const SETUP_MELDUNG_LESEN = 'Die Vereinsdaten können gerade nicht geladen werden. Bitte später erneut versuchen.';
 const SETUP_MELDUNG_DESIGN_LESEN = 'Die Designwerte können gerade nicht geladen werden. Bitte später erneut versuchen.';
@@ -39,6 +45,7 @@ const SETUP_MELDUNG_KONTRAST = 'Hinweis zum Kontrast: ';
 const SETUP_MELDUNG_LOGO_HINWEIS = 'Erlaubt sind PNG, JPG und WebP, höchstens 2 MB. SVG ist nicht erlaubt.';
 const SETUP_MELDUNG_STARTSEITE_KEIN_SPEICHERN = 'Dieser Schritt speichert nichts. Die Vorschau zeigt den gespeicherten Stand.';
 const SETUP_MELDUNG_VORSCHAU = 'Die Vorschau kann mit diesen Werten nicht erzeugt werden.';
+const SETUP_MELDUNG_VORSCHAU_LESEN = 'Die Vorschau kann gerade nicht erstellt werden, weil die gespeicherten Werte nicht gelesen werden konnten. Bitte später erneut versuchen.';
 const SETUP_BEISPIELNAME = 'Beispielverein';
 
 /** Schritt aus der Adresse. Unbekannte oder fehlende Angabe ergibt den Standardschritt. */
@@ -146,21 +153,31 @@ function setup_logo_html(string $token, string $stand, array $meldungen): string
 /**
  * Eingabe fuer dw_speichern(): die Farben aus dem Formular (fehlt eine Farbe, gilt der Stand), alle anderen Designwerte aus dem Stand.
  * So enthaelt die Eingabe alle Schluessel, die DesignSpeicher verlangt.
+ * Vorlage: wird als design uebernommen, wenn $design nicht null ist (E-38). Sonst fehlt der Schluessel,
+ * und DesignSpeicher behaelt den gespeicherten Wert.
  * @param array<array-key,mixed> $post
  * @param array<string,string> $stand
  * @return array<string,string>
  */
-function setup_farben_eingabe(array $post, array $stand): array
+function setup_farben_eingabe(array $post, array $stand, ?string $design = null): array
 {
     $eingabe = [];
     foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
         if (in_array($schluessel, SETUP_FARBFELDER, true)) {
-            // Fehlt das Feld im Formular, gilt der Stand (wie bei den uebrigen Designwerten).
-            $wert = array_key_exists($schluessel, $post) ? $post[$schluessel] : ($stand[$schluessel] ?? '');
-            $eingabe[$schluessel] = is_string($wert) ? $wert : '';
+            // Ankreuzfeld "nicht gesetzt" hat Vorrang: der Wert ist dann leer, nicht #000000 (E-38).
+            if (($post[SETUP_LEER_PRAEFIX . $schluessel] ?? null) === '1') {
+                $eingabe[$schluessel] = '';
+                continue;
+            }
+            // Fehlt das Feld oder ist es kein Text, gilt der Stand.
+            $wert = $post[$schluessel] ?? null;
+            $eingabe[$schluessel] = is_string($wert) ? $wert : (string) ($stand[$schluessel] ?? '');
         } else {
             $eingabe[$schluessel] = (string) ($stand[$schluessel] ?? '');
         }
+    }
+    if ($design !== null) {
+        $eingabe[DesignWerte::DESIGN_SCHLUESSEL] = $design;
     }
     return $eingabe;
 }
@@ -185,12 +202,47 @@ function setup_farben_stand_aus_post(array $post): ?array
 
 /**
  * Pruefung vor der Vorschau, ohne Speichern. Fehler blockieren die Vorschau; Kontrastwarnungen nicht (E-17).
+ * Wirksamer Wert wie auf der Live-Seite (E-31): Eine Seitenfarbe mit Markierung 'override' bleibt beim gespeicherten Wert
+ * (aus $eingabe, dem Stand). Alle anderen Seitenfarben werden aus den Vereinsfarben 1 bis 3 abgeleitet (E-37, E-36).
+ * Ist Vereinsfarbe 1 leer, gelten die Startwerte der Vorlage. Fehlt eine Markierung, gilt 'abgeleitet'.
+ * Uebernahmen (E-37, E-38) wie beim Speichern (E-31): DesignSpeicher::uebernahmenAnwenden() mit den gespeicherten Rohwerten $dbRoh.
+ * Sie laufen nur bei geaenderten Stilfeldern. Eine Uebernahme leert die alte Seitenfarbe, sie gilt danach als abgeleitet.
+ * Das Feld design (aus dem Formular) gehoert nicht zur Farbpruefung und wird entfernt.
  * @param array<string,string> $eingabe
+ * @param array<string,string> $markierungen Farbschluessel => DesignSpeicher::MARKIERUNG_*
+ * @param array<string,string> $dbRoh gespeicherte Rohwerte (DesignSpeicher::ladeMarkierungen()['roh']); leer = keine Uebernahme
  * @return array{werte: ?array<string,string>, fehler: list<string>, warnungen: list<string>}
  */
-function setup_farben_pruefen(array $eingabe): array
+function setup_farben_pruefen(array $eingabe, string $design = '', array $markierungen = [], array $dbRoh = []): array
 {
-    $pruefung = DesignWerte::pruefe($eingabe);
+    unset($eingabe[DesignWerte::DESIGN_SCHLUESSEL]);
+    // Uebernahmen (E-37, E-38) wie beim Speichern (E-31): dieselbe Funktion mit derselben Bedingung (mindestens ein geaendertes Stilfeld).
+    // Vergleich gegen die gespeicherten Werte, weil setup.php den gesehenen Stand nicht an diese Funktion weitergibt.
+    $stand = DesignSpeicher::stilAusRoh($dbRoh);
+    $vorab = DesignWerte::pruefe(array_diff_key($eingabe, array_flip(SETUP_SEITENFARBEN)));
+    if ($vorab['fehler'] !== []) {
+        $fehler = [];
+        foreach ($vorab['fehler'] as $schluessel => $text) {
+            $fehler[] = $schluessel . ': ' . $text;
+        }
+        return ['werte' => null, 'fehler' => $fehler, 'warnungen' => []];
+    }
+    $neuStil = array_merge($stand, $vorab['werte']);
+    $vomBenutzer = array_column(DesignSpeicher::aenderungen($stand, $neuStil), 'schluessel');
+    $uebernahme = DesignSpeicher::uebernahmenAnwenden($dbRoh, $neuStil, $vomBenutzer);
+    foreach (array_merge($uebernahme['uebernommen'], $uebernahme['geleert']) as $schluessel) {
+        $eingabe[$schluessel] = $uebernahme['neu'][$schluessel];
+    }
+    $geleert = $uebernahme['geleert'];
+    // Override: der gespeicherte Wert (Stand) bleibt, solange er nicht geleert wurde. Abgeleitete Seitenfarben kommen nicht aus der Eingabe.
+    $overrides = [];
+    foreach (SETUP_SEITENFARBEN as $schluessel) {
+        if (!in_array($schluessel, $geleert, true) && ($markierungen[$schluessel] ?? '') === DesignSpeicher::MARKIERUNG_OVERRIDE && is_string($eingabe[$schluessel] ?? null)) {
+            $overrides[$schluessel] = $eingabe[$schluessel];
+        }
+        unset($eingabe[$schluessel]);
+    }
+    $pruefung = DesignWerte::pruefe($eingabe + $overrides, $design);
     if ($pruefung['fehler'] !== []) {
         $fehler = [];
         foreach ($pruefung['fehler'] as $schluessel => $text) {
@@ -198,8 +250,16 @@ function setup_farben_pruefen(array $eingabe): array
         }
         return ['werte' => null, 'fehler' => $fehler, 'warnungen' => []];
     }
+    $werte = DesignWerte::vervollstaendigen($pruefung['werte']);
+    // Abgeleitete Seitenfarben aus den Vereinsfarben (E-37). Vorlage ('' = keine) bestimmt die Startwerte bei leerer Vereinsfarbe 1.
+    $abgeleitet = Templates::basis($design === '' ? null : $design, $werte);
+    foreach (SETUP_SEITENFARBEN as $schluessel) {
+        $werte[$schluessel] = array_key_exists($schluessel, $overrides)
+            ? $pruefung['werte'][$schluessel]
+            : $abgeleitet[$schluessel];
+    }
     return [
-        'werte' => DesignWerte::vervollstaendigen($pruefung['werte']),
+        'werte' => $werte,
         'fehler' => [],
         'warnungen' => array_values($pruefung['warnungen']),
     ];
@@ -236,14 +296,18 @@ function setup_farben_html(array $werte, array $stand, string $token, array $mel
         $h .= '<li>' . stammdaten_esc($text) . "</li>\n";
     }
     $h .= "</ul>\n</section>\n";
+    $h .= '<p>' . stammdaten_esc(SETUP_MELDUNG_FARBEN_HINWEIS) . "</p>\n";
     $h .= '<form method="post" action="setup.php?schritt=farben" novalidate>' . "\n";
     $h .= '  <input type="hidden" name="csrf_token" value="' . stammdaten_esc($token) . '">' . "\n";
     foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
         $h .= '  <input type="hidden" name="stand_' . $schluessel . '" value="' . stammdaten_esc((string) ($stand[$schluessel] ?? '')) . "\">\n";
     }
     foreach (SETUP_FARBFELDER as $schluessel) {
+        $gesetzt = (string) ($werte[$schluessel] ?? '');
         $h .= '  <label>' . stammdaten_esc(SETUP_FARBBEZEICHNUNGEN[$schluessel]) . ' <input type="color" name="' . $schluessel . '" value="'
-            . stammdaten_esc((string) ($werte[$schluessel] ?? '#000000')) . "\"></label>\n";
+            . stammdaten_esc($gesetzt !== '' ? $gesetzt : SETUP_FARBE_LEER_ANZEIGE) . "\"></label>\n";
+        $h .= '  <label><input type="checkbox" name="' . SETUP_LEER_PRAEFIX . $schluessel . '" value="1"'
+            . ($gesetzt === '' ? ' checked' : '') . '> nicht gesetzt</label>' . "\n";
     }
     foreach (array_keys(DesignWerte::STANDARD) as $schluessel) {
         if (!in_array($schluessel, SETUP_FARBFELDER, true)) {
