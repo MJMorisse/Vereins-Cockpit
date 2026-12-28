@@ -95,23 +95,6 @@ small { color: #4a4a4a; }
 <h1>Übersicht</h1>
 <p>Angemeldet als <?= htmlspecialchars($benutzer, ENT_QUOTES, 'UTF-8') ?></p>
 
-<section aria-labelledby="h-aenderungen">
-<h2 id="h-aenderungen">Letzte Änderungen</h2>
-<?php if ($daten['lesefehler'] !== []): ?>
-<p class="hinweis" role="status">Für diese Bereiche können die Änderungen gerade nicht geladen werden: <?= htmlspecialchars(implode(', ', array_map(static fn (string $k): string => VC_DASHBOARD_BEREICHE_NAMEN[$k] ?? $k, $daten['lesefehler'])), ENT_QUOTES, 'UTF-8') ?>. Bitte später erneut versuchen.</p>
-<?php endif; ?>
-<?php if ($daten['aenderungen'] === []): ?>
-<p>Noch keine Änderungen protokolliert.</p>
-<?php else: ?>
-<ul class="liste">
-<?php foreach ($daten['aenderungen'] as $z): ?>
-  <li><strong><?= htmlspecialchars($z['bereich'], ENT_QUOTES, 'UTF-8') ?></strong>: <?= htmlspecialchars($z['was'], ENT_QUOTES, 'UTF-8') ?><br>
-  <small><?= htmlspecialchars($z['zeitpunkt'], ENT_QUOTES, 'UTF-8') ?>, Benutzer: <?= htmlspecialchars($z['benutzer'], ENT_QUOTES, 'UTF-8') ?></small></li>
-<?php endforeach; ?>
-</ul>
-<?php endif; ?>
-</section>
-
 <section aria-labelledby="h-bestand">
 <h2 id="h-bestand">Bestand</h2>
 <div class="kennzahlen">
