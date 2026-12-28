@@ -121,7 +121,7 @@ final class DesignSpeicher
     /**
      * Reine Logik E-38: Uebernahme von Primaerfarbe in Vereinsfarbe 1.
      * Nur wenn Vereinsfarbe 1 gespeichert leer ist UND das Formular sie ebenfalls leer laesst. Hat farbe_primaer
-     * einen gespeicherten Wert, wird dieser Wert Vereinsfarbe 1. farbe_primaer bleibt unveraendert (keine Zeile wird geleert).
+     * einen gespeicherten Wert, wird dieser Wert Vereinsfarbe 1. Danach wird farbe_primaer geleert (E-38).
      * Ist Primaer leer oder ungueltig, gibt es nichts zu uebernehmen.
      *
      * @param array<string, string> $dbRoh gespeicherte Rohwerte
@@ -310,20 +310,24 @@ final class DesignSpeicher
             }
 
             // Uebernahme Vereinsfarbe 1 (E-38): nur bei gespeichert leerer Vereinsfarbe 1 und leerem Formularfeld.
-            // farbe_primaer bleibt unveraendert. Die Protokollzeile fuer Vereinsfarbe 1 schreibt die Schleife unten
+            // Die Protokollzeile fuer Vereinsfarbe 1 schreibt die Schleife unten
             // (Wert '' -> uebernommener Wert). Laeuft nur, wenn beim Speichern Einzelwerte geaendert werden.
+            // Danach wird die alte Spalte farbe_primaer geleert (E-38); ihre Protokollzeile entfaellt (steht im Zielfeld).
+            $geleert = [];
             if (array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== []) {
                 $uebernommen = self::uebernahmeVereinsfarbe1($dbRoh, (string) ($neu['vereinsfarbe_1'] ?? ''));
                 if ($uebernommen !== null) {
                     $neu['vereinsfarbe_1'] = $uebernommen;
+                    $neu['farbe_primaer'] = '';
+                    $geleert[] = 'farbe_primaer';
                     $vomBenutzer[] = 'vereinsfarbe_1';
+                    $vomBenutzer[] = 'farbe_primaer';
                 }
             }
 
             // Uebernahme Vereinsfarbe 2 (E-37), unveraendert: Sie laeuft nur, wenn beim Speichern Einzelwerte geaendert werden;
             // ein reiner Templatewechsel loest sie nicht aus. Protokoll: eine Zeile je Uebernahme auf dem Zielfeld;
             // das Leeren der alten Spalte wird nicht zusaetzlich protokolliert.
-            $geleert = [];
             $uebernahmen = array_diff($vomBenutzer, [DesignWerte::DESIGN_SCHLUESSEL]) !== [] ? self::UEBERNAHMEN : [];
             foreach ($uebernahmen as $uebZiel => $uebAlt) {
                 if (($dbRoh[$uebZiel] ?? '') !== '' || ($dbRoh[$uebAlt] ?? '') === '') {
