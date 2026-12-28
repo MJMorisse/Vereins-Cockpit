@@ -41,7 +41,7 @@ const DWA_BEZEICHNUNG = [
     'abstand' => 'Abstand',
 ];
 
-/* Eingabe: bis zu drei Vereinsfarben (E-15, E-37) sowie Text und Hintergrund (Standard E-37). */
+/* Eingabe: bis zu drei Vereinsfarben (E-15, E-37), Text und Hintergrund (Standard E-37) sowie Akzent (Override mit abgeleitetem Standard, E-37; Detailbereich). */
 const DWA_FARBEN = ['vereinsfarbe_1', 'vereinsfarbe_2', 'vereinsfarbe_3'];
 const DWA_TEXTFARBEN = ['farbe_text', 'farbe_hintergrund'];
 
@@ -49,6 +49,16 @@ const DWA_TEXTFARBEN = ['farbe_text', 'farbe_hintergrund'];
 function dwa_farbwert(string $wert): string
 {
     return preg_match('/^#[0-9a-fA-F]{6}$/', $wert) === 1 ? strtolower($wert) : '#ffffff';
+}
+
+/* Abgeleiteter Standard der Akzentfarbe (E-37): Vereinsfarbe 3, sonst Vereinsfarbe 1, sonst Standardfarbe. */
+function dwa_akzent_standard(array $werte): string
+{
+    return DesignWerte::ableiten([
+        'vereinsfarbe_1' => (string) ($werte['vereinsfarbe_1'] ?? ''),
+        'vereinsfarbe_2' => (string) ($werte['vereinsfarbe_2'] ?? ''),
+        'vereinsfarbe_3' => (string) ($werte['vereinsfarbe_3'] ?? ''),
+    ])['farbe_akzent'];
 }
 
 /* Anzeige eines Farbwerts; leer = nicht gesetzt. */
@@ -67,7 +77,6 @@ function dwa_abgeleitet_html(array $werte): string
     return '<p class="hinweis">Daraus abgeleitet:</p><ul class="hinweis">'
         . '<li>Hauptfarbe: ' . dwa_h($voll['farbe_primaer']) . '</li>'
         . '<li>Nebenfarbe: ' . dwa_h($voll['farbe_sekundaer']) . '</li>'
-        . '<li>Akzentfarbe: ' . dwa_h($voll['farbe_akzent']) . '</li>'
         . '</ul>';
 }
 
@@ -140,8 +149,8 @@ if ($methode === 'POST') {
         $eingabe[$s] = dwa_post('wert_' . $s);
         $gesehenRoh[$s] = dwa_post('gesehen_' . $s);
     }
-    // Vereinsfarbe "nicht setzen": Der Farbwaehler liefert immer einen Wert, deshalb gilt das Kontrollkaestchen.
-    foreach (DesignWerte::VEREINSFARBEN as $s) {
+    // "Nicht setzen" bzw. "Standard verwenden": Der Farbwaehler liefert immer einen Wert, deshalb gilt das Kontrollkaestchen.
+    foreach (array_merge(DesignWerte::VEREINSFARBEN, ['farbe_akzent']) as $s) {
         if (dwa_post('leer_' . $s) === '1') {
             $eingabe[$s] = '';
         }
@@ -364,17 +373,6 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 <?= dwa_abgeleitet_html($anzeige) ?>
 </fieldset>
 <fieldset>
-<legend>Text und Hintergrund</legend>
-<?php foreach (DWA_TEXTFARBEN as $s): ?>
-<p>
-<label for="wert_<?= dwa_h($s) ?>"><?= dwa_h(DWA_BEZEICHNUNG[$s]) ?></label><br>
-<input type="color" id="wert_<?= dwa_h($s) ?>" name="wert_<?= dwa_h($s) ?>" value="<?= dwa_h(dwa_farbwert($anzeige[$s])) ?>">
-<input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
-</p>
-<?php endforeach; ?>
-<?= dwa_kontrast_html($anzeige, $anzeigeDesign) ?>
-</fieldset>
-<fieldset>
 <legend>Schriften, Logo und Abstand</legend>
 <?php foreach (['schrift_ueberschrift', 'schrift_fliesstext', 'logo_position', 'abstand'] as $s): ?>
 <p>
@@ -388,6 +386,31 @@ fieldset { border: 1px solid #999; padding: 1rem; margin-bottom: 1rem; }
 </p>
 <?php endforeach; ?>
 </fieldset>
+<details<?= ($meldungen !== [] || $kontrastHinweise !== []) ? ' open' : '' ?>>
+<summary>Text, Hintergrund und Akzent (Detailbereich)</summary>
+<fieldset>
+<legend>Text und Hintergrund</legend>
+<?php foreach (DWA_TEXTFARBEN as $s): ?>
+<p>
+<label for="wert_<?= dwa_h($s) ?>"><?= dwa_h(DWA_BEZEICHNUNG[$s]) ?></label><br>
+<input type="color" id="wert_<?= dwa_h($s) ?>" name="wert_<?= dwa_h($s) ?>" value="<?= dwa_h(dwa_farbwert($anzeige[$s])) ?>">
+<input type="hidden" name="gesehen_<?= dwa_h($s) ?>" value="<?= dwa_h($stand[$s]) ?>">
+</p>
+<?php endforeach; ?>
+<?= dwa_kontrast_html($anzeige, $anzeigeDesign) ?>
+</fieldset>
+<fieldset>
+<legend>Akzent</legend>
+<?php $akzentStandard = dwa_akzent_standard($anzeige); ?>
+<p class="hinweis">Die Akzentfarbe ist ein eigener Wert. Ohne Eingabe gilt der abgeleitete Standard: Vereinsfarbe 3, sonst Vereinsfarbe 1, sonst Standardfarbe.</p>
+<p>
+<label for="wert_farbe_akzent">Akzentfarbe</label><br>
+<input type="color" id="wert_farbe_akzent" name="wert_farbe_akzent" value="<?= dwa_h(dwa_farbwert($anzeige['farbe_akzent'] !== '' ? $anzeige['farbe_akzent'] : $akzentStandard)) ?>">
+<label><input type="checkbox" name="leer_farbe_akzent" value="1"<?= ($anzeige['farbe_akzent'] === '' || $anzeige['farbe_akzent'] === $akzentStandard) ? ' checked' : '' ?>> Standard verwenden (abgeleitet)</label>
+<input type="hidden" name="gesehen_farbe_akzent" value="<?= dwa_h($stand['farbe_akzent']) ?>">
+</p>
+</fieldset>
+</details>
 <p class="hinweis">Eine Pr&uuml;fung zeigt vor dem Speichern die Auswirkung. Gespeichert wird erst nach der Best&auml;tigung.</p>
 <button type="submit" name="aktion" value="pruefen">Pr&uuml;fen</button>
 </form>
