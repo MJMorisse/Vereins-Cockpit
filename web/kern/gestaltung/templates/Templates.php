@@ -34,6 +34,7 @@ final class Templates
      * Sport (Entscheidung des Projektinhabers, 27.12.2026, Punkt 3): Knopf = Hauptfarbe mit weissem Text,
      * Link = Hauptfarbe auf Hintergrund, Akzent fuer Leisten, Hinweise und Akzentflaechen. Rahmen und Trennlinien nutzen die Sekundaerfarbe. Die Werte bestehen in der
      * Standardansicht die Kontrastpruefung (WCAG 2.1 AA, 4,5:1) ohne Warnung.
+     * Text ist #000000 (E-38): auf der Hauptfarbe #1576d6 erreicht er 4,59:1, #1a1a1a nur 3,81:1.
      *
      * Vereinsseite (M4-10, 2a): Startwerte wie Sport (Arial, Farben wie Sport). Layout im Template-Markup (templates/vereinsseite.php).
      *
@@ -44,7 +45,7 @@ final class Templates
             'farbe_primaer' => '#1576d6',
             'farbe_sekundaer' => '#4d5a66',
             'farbe_akzent' => '#ffb000',
-            'farbe_text' => '#1a1a1a',
+            'farbe_text' => '#000000',
             'farbe_hintergrund' => '#ffffff',
             'schrift_ueberschrift' => 'arial',
             'schrift_fliesstext' => 'arial',
