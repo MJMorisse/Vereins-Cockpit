@@ -122,7 +122,6 @@ function seite_start_inhalt_html(?array $aktuelles, ?array $mannschaften = null)
 {
     $h = "<p class=\"intro\">Willkommen auf der Homepage Ihres Vereins.</p>\n"
         . "<div class=\"bereiche\">\n"
-        . "<section class=\"bereich\"><h2>Termine</h2><p>folgt in Kürze</p></section>\n"
         . "<section class=\"bereich\"><h2>Mannschaften</h2>\n" . seite_mannschaften_liste_html($mannschaften) . "</section>\n"
         . "<section class=\"bereich\"><h2>Aktuelles</h2>\n";
     if ($aktuelles === null) {
