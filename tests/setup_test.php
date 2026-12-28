@@ -7,7 +7,7 @@ declare(strict_types=1);
 // Logo (Formular und Regeln ueber kern_logo_pruefen), Farben (Eingabe, Stand, Pruefung, Formular, Vorschau),
 // Startseite ohne Formular, und die Verdrahtung (Quelltext, schwach).
 // NICHT geprueft (nur mit echter Datenbank, auf test.vereinscockpit.app): Schreiben ueber die Kern-Schnittstellen,
-// Stand-Konflikte gegen die Tabelle, Lesefehler gegen die echte Datenbank, Protokolleintrag,
+// Stand-Konflikte gegen die Tabelle, Lesefehler gegen die echte Datenbank, Protokolleintrag, Markierung aus der Tabelle (ladeMarkierungen),
 // design bleibt beim Speichern mit Vorlage (Datenbankebene).
 
 require_once __DIR__ . '/../web/admin/setup_lib.php';
@@ -173,7 +173,7 @@ pruefe('Farben-Formular: ohne Vorschau kein Vorschau-Abschnitt', !str_contains($
 $html = setup_farben_html($standard, $standard, 'T', [], '<p>VORSCHAUTEST</p>');
 pruefe('Farben-Formular: Vorschau erscheint vor dem Formular', str_contains($html, 'VORSCHAUTEST') && strpos($html, 'VORSCHAUTEST') < strpos($html, '<form'));
 
-// --- Vorschau: Ableitung aus Vereinsfarben 1 bis 3 (E-37, E-36). Gespeicherte Ueberschreibungen zeigt die Vorschau nicht (Option a, PR #144) ---
+// --- Vorschau: wirksamer Wert wie auf der Live-Seite (E-31), abgeleitet aus Vereinsfarben 1 bis 3 (E-37, E-36) ---
 // Vollstaendiges Formular-Array wie im echten Formular: alle Schluessel gesetzt, Stand mit abweichenden Seitenfarben.
 $formularPost = ['csrf_token' => 'T', 'aktion' => 'vorschau'];
 foreach (array_keys($standard) as $schluessel) {
@@ -210,11 +210,36 @@ pruefe('Vorschau leere Farbe 1: Vereinsfarbe 1 bleibt leer', $leerVorschau['wert
 $leerSchlicht = setup_farben_pruefen($leerV1, 'schlicht');
 pruefe('Vorschau leere Farbe 1 mit Vorlage schlicht: Primaer ist Startwert', $leerSchlicht['werte']['farbe_primaer'] === '#1f4e79');
 
-// Gespeicherte Ueberschreibungen: Vorschau zeigt sie nicht (Option a)
-$mitOverride = setup_farben_pruefen(['vereinsfarbe_1' => '#112233', 'farbe_akzent' => '#ff00ff', 'farbe_primaer' => '#ff0000', 'farbe_sekundaer' => '#00ff00'], 'sport');
-pruefe('Vorschau: Akzent-Override wird nicht angezeigt, Akzent kommt aus Vereinsfarbe 1', $mitOverride['werte']['farbe_akzent'] === '#112233');
-pruefe('Vorschau: Primaer-Override wird nicht angezeigt', $mitOverride['werte']['farbe_primaer'] === '#112233');
-pruefe('Vorschau: Sekundaer-Override wird nicht angezeigt', $mitOverride['werte']['farbe_sekundaer'] === '#112233');
+// Markierungen wie DesignSpeicher::markierungen() sie aus der Tabelle liefert (reine Funktion, ohne Datenbank).
+$zeilenOverride = [['schluessel' => 'farbe_akzent', 'wert' => '#ff00ff']];
+$markAkzent = DesignSpeicher::markierungen($zeilenOverride);
+pruefe('Markierung: Zeile mit Wert ist Override', $markAkzent['farbe_akzent'] === DesignSpeicher::MARKIERUNG_OVERRIDE);
+pruefe('Markierung: keine Zeile ist abgeleitet', $markAkzent['farbe_primaer'] === DesignSpeicher::MARKIERUNG_ABGELEITET);
+pruefe('Markierung: leere Zeile ist abgeleitet', DesignSpeicher::markierungen([['schluessel' => 'farbe_akzent', 'wert' => '']])['farbe_akzent'] === DesignSpeicher::MARKIERUNG_ABGELEITET);
+pruefe('Markierung: ungueltiger Wert zaehlt nicht als Override', DesignSpeicher::markierungen([['schluessel' => 'farbe_primaer', 'wert' => 'rot']])['farbe_primaer'] === DesignSpeicher::MARKIERUNG_ABGELEITET);
+pruefe('Markierung: je Farbe ein Eintrag', array_keys(DesignSpeicher::markierungen([])) === ['farbe_primaer', 'farbe_sekundaer', 'farbe_akzent', 'farbe_text', 'farbe_hintergrund']);
+
+// Override (Fehler aus dem Test-Agenten): Vorschau zeigte die neue Vereinsfarbe 1, die Speicherung behielt den alten Override.
+// Jetzt zeigt die Vorschau den gespeicherten Akzent; Primaer und Sekundaer folgen den neuen Vereinsfarben.
+$vorStand = array_merge($standard, ['farbe_akzent' => '#ff00ff']);
+$formOverride = setup_farben_eingabe(['vereinsfarbe_1' => '#123456', 'vereinsfarbe_2' => '#abcdef'], $vorStand);
+$vorOverride = setup_farben_pruefen($formOverride, '', $markAkzent);
+pruefe('Override: Vorschau behaelt den gespeicherten Akzent', $vorOverride['werte']['farbe_akzent'] === '#ff00ff');
+pruefe('Override: Vorschau Primaer aus neuer Vereinsfarbe 1', $vorOverride['werte']['farbe_primaer'] === '#123456');
+pruefe('Override: Vorschau Sekundaer aus Vereinsfarbe 2', $vorOverride['werte']['farbe_sekundaer'] === '#abcdef');
+pruefe('Override: ohne Markierung waere der Akzent abgeleitet', setup_farben_pruefen($formOverride, '')['werte']['farbe_akzent'] === '#123456');
+
+// Override ohne Vereinsfarbe 1 (Vorlage sport): der gespeicherte Wert gewinnt vor der Vorlage, abgeleitet nimmt den Startwert.
+$mitPrimaer = array_merge($standard, ['farbe_primaer' => '#0a0b0c']);
+$ohneV1 = setup_farben_eingabe(['leer_vereinsfarbe_1' => '1'], $mitPrimaer);
+pruefe('Override ohne Vereinsfarbe 1: gespeicherte Primaer bleibt', setup_farben_pruefen($ohneV1, 'sport', ['farbe_primaer' => DesignSpeicher::MARKIERUNG_OVERRIDE])['werte']['farbe_primaer'] === '#0a0b0c');
+pruefe('Abgeleitet ohne Vereinsfarbe 1: Startwert der Vorlage', setup_farben_pruefen($ohneV1, 'sport', ['farbe_primaer' => DesignSpeicher::MARKIERUNG_ABGELEITET])['werte']['farbe_primaer'] === '#1576d6');
+
+// Formular liefert design mit (setup.php reicht die Vorlage in die Eingabe). Das darf die Vorschau nicht blockieren.
+$mitDesign = setup_farben_eingabe(['vereinsfarbe_1' => '#123456'], $standard, 'sport');
+$vorMitDesign = setup_farben_pruefen($mitDesign, 'sport');
+pruefe('Vorschau: design aus dem Formular blockiert nicht', $vorMitDesign['fehler'] === [] && is_array($vorMitDesign['werte']));
+pruefe('Vorschau: Primaer aus Vereinsfarbe 1 trotz design in der Eingabe', $vorMitDesign['werte']['farbe_primaer'] === '#123456');
 $ohneAkzent = setup_farben_pruefen(['vereinsfarbe_1' => '#112233'], 'sport');
 pruefe('Vorschau: ohne Vereinsfarbe 2 nimmt Sekundaer Vereinsfarbe 1', $ohneAkzent['werte']['farbe_sekundaer'] === '#112233');
 pruefe('Vorschau: ohne Vereinsfarbe 3 nimmt Akzent Vereinsfarbe 1', $ohneAkzent['werte']['farbe_akzent'] === '#112233');
@@ -261,6 +286,7 @@ pruefe('Seite: CSRF wird geprueft', str_contains($seite, 'vc_admin_csrf_pruefen(
 pruefe('Seite: Name ueber Kern-Schnittstelle', str_contains($seite, "stammdaten_post_verarbeiten(\$_POST, \$benutzer, 'kern_vereinsdaten_speichern')"));
 pruefe('Seite: Logo ueber Kern-Schnittstelle', str_contains($seite, 'kern_logo_hochladen('));
 pruefe('Seite: Farben ueber Kern-Schnittstelle', str_contains($seite, 'dw_speichern($eingabe, $gesehen, $benutzer)'));
+pruefe('Seite: Vorschau liest Markierungen nur lesend (E-31)', str_contains($seite, 'ladeMarkierungen(DW_VEREIN_ID)') && str_contains($seite, 'setup_farben_pruefen($eingabe, dw_lesen_vorlage() ?? \'\', $markierungen)'));
 $speicher = (string) file_get_contents(__DIR__ . '/../web/kern/gestaltung/DesignSpeicher.php');
 pruefe('Seite: Vorlage wird beim Speichern in Eingabe und Stand uebernommen (E-38)', str_contains($seite, '$gesehen[DesignWerte::DESIGN_SCHLUESSEL] = $vorlage;') && str_contains($seite, 'setup_farben_eingabe($_POST, $gesehen, $vorlage)'));
 pruefe('Speicher: fehlendes design behaelt den gespeicherten Wert', str_contains($speicher, 'if ($designFehlt) {') && str_contains($speicher, '$designNeu = $dbDesign;'));
