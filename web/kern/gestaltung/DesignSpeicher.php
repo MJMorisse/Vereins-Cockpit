@@ -175,9 +175,11 @@ final class DesignSpeicher
             }
         }
 
-        $designEingabe = array_key_exists(DesignWerte::DESIGN_SCHLUESSEL, $eingabe)
-            ? $eingabe[DesignWerte::DESIGN_SCHLUESSEL]
-            : ($gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '');
+        // Fehlt design in der Eingabe, bleibt der gespeicherte Wert erhalten (siehe $designFehlt unten).
+        $designFehlt = !array_key_exists(DesignWerte::DESIGN_SCHLUESSEL, $eingabe);
+        $designEingabe = $designFehlt
+            ? ($gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '')
+            : $eingabe[DesignWerte::DESIGN_SCHLUESSEL];
         $designGesehen = $gesehen[DesignWerte::DESIGN_SCHLUESSEL] ?? '';
 
         // Das Feld design ist kein Stil-Schluessel: vor der Pruefung der Stilwerte herausnehmen.
@@ -228,6 +230,10 @@ final class DesignSpeicher
             $db = self::vollstaendig($zeilen);                // angezeigte Stilwerte, fuer den Stand-Schutz
             $dbRoh = self::rohZeilen($zeilen);                // Rohwerte der Zeilen (inkl. design), fuer Protokoll und Marker
             $dbDesign = self::designAus($dbRoh);              // gueltige Vorlage aus der Datenbank
+            if ($designFehlt) {
+                // Kein design in der Eingabe: der gespeicherte Wert bleibt (Speichern aendert design nicht, E-38).
+                $designNeu = $dbDesign;
+            }
 
             $dbMitDesign = $db + [DesignWerte::DESIGN_SCHLUESSEL => $dbDesign];
             $gesehenMitDesign = $gesehenVoll + [DesignWerte::DESIGN_SCHLUESSEL => $designGesehen];
