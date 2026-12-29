@@ -91,7 +91,7 @@ function vc_template_sport_fuss_html(array $verein, bool $mitLogin = false): str
         : '';
 
     return '<div class="vc-vk vc-sp-fussbereich">' . "\n"
-        . '<footer class="vc-sp-fuss">' . ($name === '' ? '' : '<span>' . $n . '</span>')
-        . ($kontakt === [] ? '' : '<span>' . implode(' | ', $kontakt) . '</span>')
+        . '<footer class="vc-sp-fuss">'
+        . (($name === '' && $kontakt === []) ? '' : '<span>' . implode(' | ', array_merge($name === '' ? [] : [$n], $kontakt)) . '</span>')
         . $login . "</footer>\n</div>";
 }
