@@ -147,13 +147,22 @@ final class Templates
 
     /**
      * Vollstaendige Werte: Startwert des Templates, ueberschrieben durch die Overrides.
+     * E-39: Ist Vereinsfarbe 1 gesetzt, gilt sie fuer die Primaerfarbe. Ein gespeicherter Primaer-Override
+     * wird dann ignoriert, bleibt aber in den Overrides erhalten (overrides() liefert ihn weiter). Ist
+     * Vereinsfarbe 1 nicht gesetzt, gilt der Override, sonst der Startwert.
      *
      * @param array<string, string> $overrides
      * @return array<string, string>
      */
     public static function vollstaendig(?string $design, array $overrides): array
     {
-        return array_merge(self::basis($design, $overrides), $overrides);
+        $werte = array_merge(self::basis($design, $overrides), $overrides);
+        $v1 = strtolower((string) ($overrides['vereinsfarbe_1'] ?? ''));
+        if ($v1 !== '') {
+            $werte['farbe_primaer'] = $v1;
+        }
+
+        return $werte;
     }
 
     /** True, wenn fuer das Template Markup und CSS vorhanden sind (sonst heutige Darstellung). */

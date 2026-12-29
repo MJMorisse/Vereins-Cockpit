@@ -307,6 +307,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: Asana 1221848936514073; E-30.
 - Status: bestaetigt durch Projektinhaber, 27.12.2026 (Chat)
 - Vermerk: bestaetigt durch Projektinhaber im Chat, 27.12.2026.
+- Verweis E-39: Bei gesetzter Vereinsfarbe 1 regelt E-39 die Priorität bei Primär (Vereinsfarbe 1 gewinnt, Primär-Override bleibt erhalten).
 
 ### E-35 Name des Templates „Vereinsseite“ und Designvorgaben
 - Datum: 28.12.2026
@@ -332,6 +333,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 3a; E-15, E-17, E-21, E-36; Pull Request #140.
 - Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat, Empfehlung übernommen)
 - Verweis: E-38 (Uebernahme gespeicherter Farben in die Vereinsfarben, Umsetzung M3-07.1).
+- Verweis E-39: E-39 regelt die Priorität bei Primär (Vereinsfarbe 1 gewinnt).
 
 ### E-38 Uebernahme gespeicherter Farben in die Vereinsfarben
 - Datum: 28.12.2026
@@ -346,6 +348,14 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Umsetzung: web/kern/gestaltung/DesignSpeicher.php, web/kern/gestaltung/DesignWerte.php, web/kern/gestaltung/templates/Templates.php. Tests: tests/vereinsfarben_test.php, tests/db/designwerte_db_test.php (Fall 10 und 11), tests/kontrast_test.php (Fall 18). Die Tests laufen in der CI; lokal nicht ausgefuehrt.
 - Status: bestaetigt durch Projektinhaber (Korrektur Runde 2, Chat).
 
+
+### E-39 Vereinsfarbe 1 und Primärfarbe
+- Datum: 29.12.2026
+- Frage: Welche Quelle gilt für die Primärfarbe, wenn Vereinsfarbe 1 gesetzt ist und ein Primär-Override gespeichert ist?
+- Entscheidung: Ist Vereinsfarbe 1 gesetzt, gilt sie für die Primärfarbe. Ein Primär-Override wird ignoriert und bleibt in der DB erhalten. Ist Vereinsfarbe 1 nicht gesetzt, gilt Override, sonst Vorlagen-Startwert.
+- Begründung: Entscheidung des Projektinhabers (Variante 2, Auftrag im Chat, 29.12.2026). Sekundär- und Akzentfarbe bleiben unverändert (E-36, E-37).
+- Umsetzung: `web/kern/gestaltung/templates/Templates.php` (vollstaendig()), Hinweis in `web/admin/designwerte.php`, Tests in `tests/designwerte_primaer_test.php`.
+- Status: bestaetigt durch Projektinhaber (Variante 2, Chat, 29.12.2026)
 
 ## Offene Betreiberschritte
 
