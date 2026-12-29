@@ -357,6 +357,15 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Umsetzung: `web/kern/gestaltung/templates/Templates.php` (vollstaendig()), Hinweis in `web/admin/designwerte.php`, Tests in `tests/designwerte_primaer_test.php`.
 - Status: bestaetigt durch Projektinhaber (Variante 2, Chat, 29.12.2026)
 
+### E-40 Vorschau und Live-Seite: gemeinsame Datenquelle
+- Datum: 29.12.2026
+- Frage: Woher bezieht die Vorschau ihre Werte, und darf sie aus der Datenbank lesen?
+- Entscheidung: Vorschau und Live-Seite nutzen dieselbe Datenquelle: die Datenbank, also die gespeicherten Werte. Die Vorschau darf aus der Datenbank lesen. E-16 Satz „keine Datenbankverbindung“ wird durch E-40 ersetzt; E-16 bleibt sonst gültig.
+- Begründung: Entscheidung des Projektinhabers, 29.12.2026, Empfehlung übernommen.
+- Verweis: E-16 (Umfang und Platzierung der Vorschau), E-31 (Vorschau und Live-Seite nutzen dieselbe Quelle).
+- Quelle: Entscheidung des Projektinhabers, 29.12.2026.
+- Status: entschieden durch Projektinhaber, 29.12.2026 (Empfehlung übernommen)
+
 ## Offene Betreiberschritte
 
 Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben keinen Datenbankzugang.
@@ -398,4 +407,3 @@ Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben
 - Begründung: Ausdrücklicher Auftrag des Projektinhabers; die Abhängigkeit zwischen M3-02, M3-03 und M3-04 bleibt sichtbar.
 - Status: entschieden durch Projektinhaber 25.12.2026
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026; Konzept Abschnitt 9, Eintrag vom 25.12.2026 (Ausnahme Branch-Basis, Stapel M3).
-
