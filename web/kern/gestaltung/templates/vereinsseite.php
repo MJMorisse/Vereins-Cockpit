@@ -39,6 +39,7 @@ function vc_template_vereinsseite_css(): string
         '.vc-vk-aufruf { margin: var(--vc-abstand) 0; padding: var(--vc-abstand); border-top: 4px solid var(--vc-farbe-akzent); }',
         '.vc-vk-knopf { display: inline-block; padding: 0.4rem var(--vc-abstand); background: var(--vc-farbe-primaer); color: var(--vc-farbe-hintergrund); }',
         '.vc-vk-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--vc-abstand); padding-top: var(--vc-abstand); border-top: 1px solid var(--vc-farbe-sekundaer); font-size: 0.85rem; }',
+        '.vc-vk-footer a { color: var(--vc-farbe-text); text-decoration: underline; }',
         '.vc-vk-login input { margin-left: 0.25rem; }',
     ]);
 }
