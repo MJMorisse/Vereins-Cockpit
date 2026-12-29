@@ -17,6 +17,7 @@ function vc_template_vereinsseite_css(): string
     return implode("\n", [
         '.vc-vk { box-sizing: border-box; max-width: 48rem; padding: var(--vc-abstand); background: var(--vc-farbe-hintergrund); color: var(--vc-farbe-text); font-family: var(--vc-schrift-fliesstext); }',
         '.vc-vk-kopf { display: flex; align-items: center; justify-content: var(--vc-logo-ausrichtung); gap: var(--vc-abstand); padding: var(--vc-abstand) 0; }',
+        '.vc-vk-kopf img { display: block; width: auto; height: auto; max-width: 100%; max-height: 5rem; object-fit: contain; flex-shrink: 1; margin-top: 0.5rem; }',
         '.vc-vk-logo { padding: 0.25rem 0.5rem; border: 2px dashed var(--vc-farbe-sekundaer); font-weight: bold; }',
         '.vc-vk-name { font-family: var(--vc-schrift-ueberschrift); font-size: 1.25rem; color: var(--vc-farbe-primaer); overflow-wrap: normal; }',
         '.vc-vk-menue { background: var(--vc-farbe-primaer); color: var(--vc-farbe-hintergrund); }',
