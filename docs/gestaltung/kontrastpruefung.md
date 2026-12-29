@@ -2,6 +2,8 @@
 
 Status: Beschreibung des Stands aus Pull Request #8 (Branch `umsetzung/gestaltung-kontrast`). Stand M3-04 (Branch `umsetzung/m3-04-kontrast`): Regel und Anzeige ergänzt.
 
+Stand-Hinweis (29.12.2026): Die Entscheidung E-17 (Änderung vom 27.12.2026) und E-32 sehen zusätzlich Buttons (Text auf Button-Hintergrund) und Links (Link auf Hintergrund) als Prüfpaare vor, für jedes Template. Dieser Abschnitt beschreibt den Stand mit zwei Paaren. Ob der Code die erweiterten Paare bereits prüft, ist hier nicht belegt. Die Regel pro Template ist offen zur Bestätigung (E-17).
+
 ## Was die Prüfung leistet
 
 Beim Speichern der Designwerte eines Vereins prüft das System, wie gut der Text auf den Hintergrundfarben lesbar ist. Grundlage ist WCAG 2.1 (Kontrastverhältnis zwischen 1:1 und 21:1). Die Mindestschwelle für Fließtext ist 4,5:1 (Stufe AA).
@@ -21,7 +23,7 @@ Nicht geprüft werden Akzent-, Sekundär- und Schriftfarben.
 
 Fehlt ein Wert, wird der Standardwert eingesetzt, bevor geprüft wird.
 
-## Regel (E-17, offen zur Bestätigung)
+## Regel (E-17; Grundregel bestätigt 27.12.2026, Regel pro Template offen)
 
 - WCAG 2.1 AA: Text mindestens 4,5:1, großer Text mindestens 3:1.
 - Großer Text ist in `kontrast.php` hinterlegt, wird aber nicht angewendet, weil es keine Schriftgrößen-Designwerte gibt.
