@@ -18,7 +18,7 @@ function vc_template_sport_css(): string
     return implode("\n", [
         '.vc-vk { box-sizing: border-box; width: 100%; max-width: none; background: var(--vc-farbe-hintergrund); color: var(--vc-farbe-text); font-family: var(--vc-schrift-fliesstext); }',
         '.vc-vk h2 { margin: 0 0 0.5rem; font-family: var(--vc-schrift-ueberschrift); font-size: 1.8rem; line-height: 1.1; text-transform: uppercase; color: var(--vc-farbe-primaer); }',
-        '.vc-sp-kopf { position: relative; padding: var(--vc-abstand) var(--vc-abstand) 3rem; background: var(--vc-farbe-primaer); color: var(--vc-farbe-hintergrund); clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%); }',
+        '.vc-sp-kopf { position: relative; padding: var(--vc-abstand) var(--vc-abstand) 3rem; background: var(--vc-farbe-primaer); color: var(--vc-farbe-hintergrund); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.5rem), 0 100%); }',
         '.vc-sp-kopfzeile { display: flex; align-items: center; justify-content: var(--vc-logo-ausrichtung); gap: var(--vc-abstand); }',
         '.vc-sp-logo { padding: 0.25rem 0.5rem; border: 2px dashed var(--vc-farbe-sekundaer); font-weight: bold; }',
         '.vc-sp-name { font-family: var(--vc-schrift-ueberschrift); font-size: 1.4rem; font-weight: bold; text-transform: uppercase; overflow-wrap: normal; }',
