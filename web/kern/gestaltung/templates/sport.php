@@ -33,6 +33,7 @@ function vc_template_sport_css(): string
         '.vc-sp-akzent { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--vc-farbe-akzent); }',
         '.vc-sp-karte h3 { margin: 0 0 0.25rem; font-family: var(--vc-schrift-ueberschrift); font-size: 1.1rem; color: var(--vc-farbe-primaer); }',
         '.vc-sp-fuss { padding: var(--vc-abstand); background: var(--vc-farbe-text); color: var(--vc-farbe-hintergrund); font-size: 0.85rem; }',
+        '.vc-sp-fuss a { color: var(--vc-farbe-hintergrund); text-decoration: underline; }',
         '.vc-sp-login input { margin-left: 0.25rem; }',
     ]);
 }
