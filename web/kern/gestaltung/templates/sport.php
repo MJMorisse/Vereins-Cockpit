@@ -16,7 +16,7 @@ require_once __DIR__ . '/menue.php';
 function vc_template_sport_css(): string
 {
     return implode("\n", [
-        '.vc-vk { box-sizing: border-box; max-width: 52rem; background: var(--vc-farbe-hintergrund); color: var(--vc-farbe-text); font-family: var(--vc-schrift-fliesstext); }',
+        '.vc-vk { box-sizing: border-box; width: 100%; max-width: none; background: var(--vc-farbe-hintergrund); color: var(--vc-farbe-text); font-family: var(--vc-schrift-fliesstext); }',
         '.vc-vk h2 { margin: 0 0 0.5rem; font-family: var(--vc-schrift-ueberschrift); font-size: 1.8rem; line-height: 1.1; text-transform: uppercase; color: var(--vc-farbe-primaer); }',
         '.vc-sp-kopf { position: relative; padding: var(--vc-abstand) var(--vc-abstand) 3rem; background: var(--vc-farbe-primaer); color: var(--vc-farbe-hintergrund); clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%); }',
         '.vc-sp-kopfzeile { display: flex; align-items: center; justify-content: var(--vc-logo-ausrichtung); gap: var(--vc-abstand); }',
