@@ -28,6 +28,7 @@ function vc_template_schlicht_css(): string
         '.vc-sl-menue a.aktiv { text-decoration: underline; }',
         '.vc-sl-fuss { margin-top: var(--vc-abstand); padding-top: var(--vc-abstand); border-top: 1px solid var(--vc-farbe-sekundaer); font-size: 0.9rem; color: var(--vc-farbe-sekundaer); }',
         '.vc-sl-fuss p { margin: 0 0 0.25rem; }',
+        '.vc-sl-fuss a { color: var(--vc-farbe-text); text-decoration: underline; }',
         '.vc-sl-login input { margin-left: 0.25rem; }',
     ]);
 }
