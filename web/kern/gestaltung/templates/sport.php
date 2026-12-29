@@ -21,6 +21,7 @@ function vc_template_sport_css(): string
         '.vc-sp-kopf { position: relative; padding: var(--vc-abstand) var(--vc-abstand) 3rem; background: var(--vc-farbe-primaer); color: var(--vc-farbe-hintergrund); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.5rem), 0 100%); }',
         '.vc-sp-kopfzeile { display: flex; align-items: center; justify-content: var(--vc-logo-ausrichtung); gap: var(--vc-abstand); }',
         '.vc-sp-logo { padding: 0.25rem 0.5rem; border: 2px dashed var(--vc-farbe-sekundaer); font-weight: bold; }',
+        '.vc-sp-kopfzeile img { display: block; width: auto; height: auto; max-width: 100%; max-height: 5rem; object-fit: contain; flex-shrink: 1; margin-top: 0.5rem; }',
         '.vc-sp-name { font-family: var(--vc-schrift-ueberschrift); font-size: 1.4rem; font-weight: bold; text-transform: uppercase; overflow-wrap: normal; }',
         '.vc-sp-menue ul { display: flex; flex-wrap: wrap; gap: 0.5rem var(--vc-abstand); margin: 0.5rem 0 0; padding: 0; list-style: none; }',
         '.vc-sp-menue a { color: inherit; font-weight: bold; text-transform: uppercase; }',
