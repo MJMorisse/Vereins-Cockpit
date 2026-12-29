@@ -66,6 +66,7 @@ header('Cache-Control: no-store');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Logo hochladen</title>
+<link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <p><a href="index.php">Zurück zum Adminbereich</a></p>

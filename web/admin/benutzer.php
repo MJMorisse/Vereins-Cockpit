@@ -57,23 +57,7 @@ $e = static fn (string $wert): string => htmlspecialchars($wert, ENT_QUOTES, 'UT
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Benutzer - Adminbereich</title>
-<style>
-body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 1rem; background: #ffffff; color: #1a1a1a; }
-main { max-width: 40rem; margin: 0 auto; }
-h1 { font-size: 1.5rem; color: #1f4e79; }
-h2 { font-size: 1.2rem; color: #1f4e79; margin-top: 2rem; }
-label { display: block; margin-top: 0.85rem; font-weight: bold; }
-input[type=text], input[type=password] { width: 100%; max-width: 100%; padding: 0.5rem; font-size: 1rem; box-sizing: border-box; border: 1px solid #6b6b6b; }
-button { margin-top: 1rem; min-height: 44px; padding: 0.6rem 1.2rem; font-size: 1rem; background: #1f4e79; color: #ffffff; border: 0; cursor: pointer; }
-button:disabled { background: #6b6b6b; cursor: not-allowed; }
-a:focus, button:focus, input:focus { outline: 3px solid #1f4e79; outline-offset: 2px; }
-.hilfe { font-size: 0.9rem; color: #4a4a4a; margin: 0.25rem 0 0; }
-.fehler { margin-top: 1rem; padding: 0.75rem; border: 2px solid #8a1c1c; background: #fbeaea; color: #1a1a1a; }
-.erfolg { margin-top: 1rem; padding: 0.75rem; border: 2px solid #1f4e79; background: #e8f0f8; color: #1a1a1a; }
-ul.konten { list-style: none; padding: 0; margin: 0; }
-li.konto { border: 1px solid #6b6b6b; padding: 0.75rem; margin: 0 0 1rem 0; overflow-wrap: anywhere; }
-.status { font-weight: normal; margin-left: 0.5rem; }
-</style>
+<link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <main>

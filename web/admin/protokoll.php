@@ -19,17 +19,7 @@ header('Cache-Control: no-store');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Protokoll - Adminbereich</title>
-<style>
-body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 1rem; background: #ffffff; color: #1a1a1a; line-height: 1.4; }
-main { max-width: 720px; margin: 0 auto; }
-h1 { font-size: 1.4rem; color: #1f4e79; margin: 0.5rem 0; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid #c8c8c8; vertical-align: top; overflow-wrap: anywhere; }
-th { color: #1f4e79; }
-.hinweis { border: 2px solid #8a1c1c; background: #fbeaea; padding: 0.6rem; }
-a:focus { outline: 3px solid #1f4e79; outline-offset: 2px; }
-small { color: #4a4a4a; }
-</style>
+<link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <main>

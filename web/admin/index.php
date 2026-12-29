@@ -70,25 +70,7 @@ header('Cache-Control: no-store');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Übersicht - Adminbereich</title>
-<style>
-body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 1rem; background: #ffffff; color: #1a1a1a; line-height: 1.4; }
-main { max-width: 720px; margin: 0 auto; }
-h1 { font-size: 1.4rem; color: #1f4e79; margin: 0.5rem 0; }
-h2 { font-size: 1.15rem; color: #1f4e79; margin: 1.5rem 0 0.5rem; }
-ul.liste { list-style: none; padding: 0; margin: 0; }
-ul.liste li { border-bottom: 1px solid #c8c8c8; padding: 0.6rem 0; overflow-wrap: anywhere; }
-.kennzahlen { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
-@media (min-width: 480px) { .kennzahlen { grid-template-columns: repeat(3, 1fr); } }
-.kachel { border: 1px solid #6b6b6b; padding: 0.75rem; overflow-wrap: anywhere; }
-.kachel strong { display: block; font-size: 1.5rem; }
-.platzhalter { border: 1px dashed #6b6b6b; padding: 0.75rem; background: #f4f4f4; margin: 0; }
-.erfolg { border: 2px solid #1f4e79; background: #e8f0f8; padding: 0.6rem; }
-.hinweis { border: 2px solid #8a1c1c; background: #fbeaea; padding: 0.6rem; }
-nav ul { padding-left: 1.2rem; }
-a:focus, button:focus { outline: 3px solid #1f4e79; outline-offset: 2px; }
-button { padding: 0.6rem 1.2rem; font-size: 1rem; background: #1f4e79; color: #ffffff; border: 0; cursor: pointer; min-height: 44px; }
-small { color: #4a4a4a; }
-</style>
+<link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <main>

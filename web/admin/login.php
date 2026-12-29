@@ -93,15 +93,7 @@ header('Cache-Control: no-store');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Anmeldung - Adminbereich</title>
-<style>
-body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 2rem 1rem; background: #ffffff; color: #1a1a1a; }
-main { max-width: 360px; margin: 0 auto; }
-h1 { font-size: 1.5rem; color: #1f4e79; }
-label { display: block; margin-top: 1rem; font-weight: bold; }
-input[type=text], input[type=password] { width: 100%; padding: 0.5rem; font-size: 1rem; box-sizing: border-box; border: 1px solid #6b6b6b; }
-button { margin-top: 1.25rem; padding: 0.6rem 1.2rem; font-size: 1rem; background: #1f4e79; color: #ffffff; border: 0; cursor: pointer; }
-.fehler { margin-top: 1rem; padding: 0.75rem; border: 2px solid #8a1c1c; background: #fbeaea; color: #1a1a1a; }
-</style>
+<link rel="stylesheet" href="admin.css">
 </head>
 <body>
 <main>
