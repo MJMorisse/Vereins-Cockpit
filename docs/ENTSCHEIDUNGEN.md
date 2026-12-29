@@ -1,6 +1,6 @@
 # Entscheidungs-Sammelliste
 
-Stand: 27.12.2026
+Stand: 29.12.2026
 
 Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammelt bestätigt. Sie ergänzt Abschnitt 9 des Konzepts (docs/KONZEPT.md) und ersetzt ihn nicht. Eine Entscheidung gilt erst, wenn sie im Konzept steht (Abschnitt 8).
 
@@ -205,7 +205,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-23 Sekundärfarbe (M3-06)
 - Datum: 25.12.2026
 - Frage: Wie wirkt die Sekundärfarbe auf den öffentlichen Seiten?
-- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Vereinsseite, Schlicht; ab 28.12.2026 Klubhaus, vormals Vereinsseite) so: Rahmen und Trennlinien: Sekundärfarbe, Akzente: Akzentfarbe. Akzente sind Leisten, Hinweise und Akzentflächen.
+- Entscheidung: Entschieden nach Empfehlung, 25.12.2026. Die Sekundärfarbe wird als CSS-Variable ausgegeben. Sie wirkt in den Templates (Sport, Klubhaus, Schlicht; bis 27.12.2026 unter dem Namen Vereinsseite, vgl. E-35) so: Rahmen und Trennlinien: Sekundärfarbe, Akzente: Akzentfarbe. Akzente sind Leisten, Hinweise und Akzentflächen.
 - Begründung: Die Templates brauchen die Sekundärfarbe für Rahmen und Trennlinien; Akzente nutzen die Akzentfarbe. Die frühere Begründung (keine Regel verwendet die Variable) entfällt. Änderung vom 27.12.2026, Status des Eintrags unverändert.
 - Quelle: Konzept Abschnitt 9, Eintrag vom 25.12.2026 (M3-06); PR #130.
 - Status: entschieden nach Empfehlung, 25.12.2026
@@ -223,7 +223,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 - Datum: 25.12.2026
 - Frage: Wird die Freischaltung je Modul protokolliert?
 - Entscheidung: Ja. Das Änderungsprotokoll wird eingeführt. Jede Änderung einer Modul-Freischaltung hält Zeitpunkt, Admin (Benutzer), Modul sowie alten und neuen Wert fest, in derselben Transaktion wie die Änderung. Konzept Abschnitt 4 wird angepasst: Der Hinweis „kein Änderungsprotokoll“ für die Modul-Freischaltung entfällt.
-- Tabelle: kern_module_protokoll (Migration 0017, db/migrations/0017_kern_module_protokoll.sql; Entwurf auf umsetzung/m4-02-module, PR #133).
+- Tabelle: kern_module_protokoll (Migration 0017, db/migrations/0017_kern_module_protokoll.sql; Umsetzung in PR #133 (Branch umsetzung/m4-02-module, gemergt 27.12.2026)).
 - Begründung: Abschnitt 5, Punkt 4 des Konzepts verlangt, dass nachvollziehbar ist, wer wann was geändert hat. Die Freischaltung wirkt auf Navigation und Adminbereich.
 - Quelle: Konzept Abschnitt 4 (Zeile Freischaltung je Modul), Abschnitt 5, Punkt 4.
 - Status: entschieden nach Empfehlung, 25.12.2026
@@ -328,7 +328,7 @@ Diese Datei sammelt alle Entscheidungen, die der Projektinhaber am Ende gesammel
 ### E-37 Ableitung der Seitenfarben aus den Vereinsfarben
 - Datum: 28.12.2026
 - Frage: Welche Vereinsfarbe wirkt auf welche Seitenfarbe, und sind Text und Hintergrund einzeln einstellbar?
-- Entscheidung: Vereinsfarbe 1 ist die Primärfarbe, Vereinsfarbe 2 die Sekundärfarbe, Vereinsfarbe 3 der Standardwert der Akzentfarbe (E-36). Text- und Hintergrundfarbe sind Designwerte mit festem Standardwert. Abweichende Werte sind nur im Detailbereich als Override möglich (E-34). Die Kontrastprüfung (E-17) warnt bei Unterschreitung. Standardwerte: Hintergrund #FFFFFF, Text #1A1A1A (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen). Fehlt Vereinsfarbe 2 oder 3, übernimmt die fehlende Rolle die Vereinsfarbe 1 (Empfehlung des Koordinators, Festlegung für die Umsetzung). Ist Vereinsfarbe 1 nicht gesetzt, gelten für Primär-, Sekundär- und Akzentfarbe die heutigen Standardwerte aus dem Code (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen); Text und Hintergrund bleiben bei #1A1A1A und #FFFFFF. Die Auswahl der Vereinsfarben erfolgt über den Farbwähler mit Hex-Prüfung (E-15).
+- Entscheidung: Vereinsfarbe 1 ist die Primärfarbe, Vereinsfarbe 2 die Sekundärfarbe, Vereinsfarbe 3 der Standardwert der Akzentfarbe (E-36). Text- und Hintergrundfarbe sind Designwerte mit festem Standardwert. Abweichende Werte sind nur im Detailbereich als Override möglich (E-34). Die Kontrastprüfung (E-17) warnt bei Unterschreitung. Standardwerte: Hintergrund #FFFFFF, Text #1A1A1A (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen). Fehlt Vereinsfarbe 2 oder 3, übernimmt die fehlende Rolle die Vereinsfarbe 1 (Empfehlung des Koordinators, Festlegung für die Umsetzung). Ist Vereinsfarbe 1 nicht gesetzt, gilt für Primär-, Sekundär- und Akzentfarbe der vollständige Startwert der Vorlage (Sport, Klubhaus, Schlicht; Ersatz des Code-Standards durch E-38; ohne Vorlage gelten die heutigen Standardwerte aus dem Code) (Entscheidung des Projektinhabers, 28.12.2026, Empfehlung übernommen). Text und Hintergrund bleiben bei #1A1A1A und #FFFFFF; Text der Vorlagen Sport und Klubhaus nach E-38 (#000000). Bei gesetzter Vereinsfarbe 1 gilt für die Primärfarbe E-39. Die Auswahl der Vereinsfarben erfolgt über den Farbwähler mit Hex-Prüfung (E-15).
 - Begründung: Empfehlung des Koordinators, vom Projektinhaber übernommen (Chat, 28.12.2026). Hält die Zahl der Felder klein; die Kontrastprüfung bleibt verbindlich.
 - Quelle: Konzept Abschnitt 6, Punkt 1 und Abschnitt 3a; E-15, E-17, E-21, E-36; Pull Request #140.
 - Status: bestaetigt durch Projektinhaber, 28.12.2026 (Chat, Empfehlung übernommen)
