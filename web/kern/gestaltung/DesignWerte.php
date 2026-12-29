@@ -214,7 +214,8 @@ final class DesignWerte
 
     /**
      * Seitenfarben fuer die Kontrastpruefung (E-37, Konzept Abschnitt 6.1): Ableitung wie Templates::basis(),
-     * danach die uebrigen Werte. Explizit gesetzte Werte gewinnen. Ohne Vereinsfarbe 1 gelten Vorlage bzw. Standard.
+     * danach die uebrigen Werte. Explizit gesetzte Werte gewinnen, ausser Primaer: Ist Vereinsfarbe 1 gesetzt,
+     * gilt sie fuer Primaer (E-39), ein Primaer-Override wird ignoriert. Ohne Vereinsfarbe 1 gelten Vorlage bzw. Standard.
      *
      * @param array<string, string> $werte validierte Werte
      * @return array<string, string>
@@ -222,8 +223,16 @@ final class DesignWerte
     private static function seitenfarben(array $werte, string $design): array
     {
         $basisDesign = in_array($design, self::DESIGNE, true) ? $design : null;
+        $seiten = array_merge(Templates::basis($basisDesign, $werte), $werte);
 
-        return array_merge(Templates::basis($basisDesign, $werte), $werte);
+        // E-39: Ist Vereinsfarbe 1 gesetzt, gilt sie fuer die Primaerfarbe. Ein Primaer-Override in $werte
+        // wird dann nicht verwendet (er bleibt gespeichert). Ist Vereinsfarbe 1 leer, bleibt es beim Override bzw. Startwert.
+        $v1 = strtolower((string) ($werte['vereinsfarbe_1'] ?? ''));
+        if ($v1 !== '') {
+            $seiten['farbe_primaer'] = $v1;
+        }
+
+        return $seiten;
     }
 
     /**
