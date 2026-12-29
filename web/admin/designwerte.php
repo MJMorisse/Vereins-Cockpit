@@ -467,6 +467,9 @@ header('Cache-Control: no-store');
 <p>
 <label for="wert_<?= dwa_h($s) ?>"><?= dwa_h(DWA_BEZEICHNUNG[$s]) ?></label><br>
 <input type="color" id="wert_<?= dwa_h($s) ?>" name="wert_<?= dwa_h($s) ?>" value="<?= dwa_h($anzeige[$s]) ?>">
+<?php if ($s === 'farbe_primaer' && (string) ($anzeige['vereinsfarbe_1'] ?? '') !== ''): ?>
+<br><span class="hinweis">Die Hauptfarbe folgt Vereinsfarbe 1.</span>
+<?php endif; ?>
 <?php if (array_key_exists($s, DWA_ABGELEITET)): ?>
 <br><label><input type="checkbox" name="standard_<?= dwa_h($s) ?>" value="1"<?= !empty($standardAn[$s]) ? ' checked' : '' ?>> Standard verwenden (aus <?= dwa_h(DWA_BEZEICHNUNG[DWA_ABGELEITET[$s]]) ?>)</label>
 <?php endif; ?>
