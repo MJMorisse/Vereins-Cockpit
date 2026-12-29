@@ -407,3 +407,4 @@ Diese Schritte führt der Betreiber aus. Agenten vergeben keine Rechte und haben
 - Begründung: Ausdrücklicher Auftrag des Projektinhabers; die Abhängigkeit zwischen M3-02, M3-03 und M3-04 bleibt sichtbar.
 - Status: entschieden durch Projektinhaber 25.12.2026
 - Quelle: Auftrag des Projektinhabers vom 25.12.2026; Konzept Abschnitt 9, Eintrag vom 25.12.2026 (Ausnahme Branch-Basis, Stapel M3).
+
